@@ -1,10 +1,11 @@
 /**
  * Street View image for a marketplace card.
  *
- * Looks up lat/lng from Flask, calls the metadata endpoint, and streams
- * the static image only when that status is OK. The API key stays on the
- * server. Anything else redirects to the branded placeholder. The bytes
- * are not written to disk or the database.
+ * Uses lat/lng from the card URL when the deal payload included them.
+ * Otherwise looks them up on the Flask deal. Calls the metadata endpoint
+ * and streams the static image only when that status is OK. The API key
+ * stays on the server. Anything else redirects to the branded placeholder.
+ * The bytes are not written to disk or the database.
  */
 
 import { NextResponse } from "next/server"
@@ -17,7 +18,15 @@ import { marketplaceUpstreamUrl, safeMarketplaceId } from "@/lib/marketplace/ups
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
+const STRATEGIES = new Set(["btl", "hmo", "brrrr", "flip", "sa", "r2r", "development"])
+
 type Ctx = { params: Promise<{ id: string }> }
+
+function queryCoord(value: string | null): number | null {
+  if (value == null || value.trim() === "") return null
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : null
+}
 
 function placeholderRedirect(request: Request, strategy: string) {
   const url = new URL(placeholderForStrategy(strategy), request.url)
@@ -38,22 +47,28 @@ export async function GET(request: Request, ctx: Ctx) {
   if (auth.status !== "signed_in") return placeholderRedirect(request, "btl")
 
   const key = process.env.GOOGLE_MAPS_API_KEY?.trim()
-  let strategy = "btl"
-  let lat: number | null = null
-  let lng: number | null = null
-  try {
-    const detail = await fetch(marketplaceUpstreamUrl(`deals/${id}`), {
-      headers: { Accept: "application/json", Authorization: `Bearer ${auth.accessToken}` },
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    })
-    if (!detail.ok) return placeholderRedirect(request, strategy)
-    const body = (await detail.json()) as MarketplaceDetailResponse
-    strategy = body.deal?.strategy || strategy
-    lat = body.deal?.image?.lat ?? null
-    lng = body.deal?.image?.lng ?? null
-  } catch {
-    return placeholderRedirect(request, strategy)
+  const incoming = new URL(request.url)
+  const askedStrategy = incoming.searchParams.get("strategy")
+  let strategy = STRATEGIES.has(askedStrategy ?? "") ? (askedStrategy as string) : "btl"
+  const queryLat = queryCoord(incoming.searchParams.get("lat"))
+  const queryLng = queryCoord(incoming.searchParams.get("lng"))
+  let lat: number | null = queryLat
+  let lng: number | null = queryLng
+  if (lat == null || lng == null) {
+    try {
+      const detail = await fetch(marketplaceUpstreamUrl(`deals/${id}`), {
+        headers: { Accept: "application/json", Authorization: `Bearer ${auth.accessToken}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (!detail.ok) return placeholderRedirect(request, strategy)
+      const body = (await detail.json()) as MarketplaceDetailResponse
+      strategy = body.deal?.strategy || strategy
+      lat = body.deal?.image?.lat ?? null
+      lng = body.deal?.image?.lng ?? null
+    } catch {
+      return placeholderRedirect(request, strategy)
+    }
   }
 
   if (!key || lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) {

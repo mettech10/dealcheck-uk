@@ -41,7 +41,7 @@ const STRATEGY_LABEL: Record<string, string> = {
 
 export function DealCard({ deal }: { deal: MarketplaceCard }) {
   const advisor = useAdvisor()
-  const pictureKey = `${deal.id}:${deal.image_source ?? ""}:${deal.image_url ?? ""}`
+  const pictureKey = `${deal.id}:${deal.image?.source ?? ""}:${deal.image?.url ?? ""}:${deal.image?.lat ?? ""}:${deal.image?.lng ?? ""}`
   const [stage, setStage] = useState<CardImageStage>(() => initialCardImageStage(deal))
   const [seenKey, setSeenKey] = useState(pictureKey)
   if (seenKey !== pictureKey) {

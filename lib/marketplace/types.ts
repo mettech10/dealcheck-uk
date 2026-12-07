@@ -4,12 +4,15 @@ export type MarketplaceBadge = "Good" | "Fair" | "Poor"
 
 export type MarketplaceImageSource = "listing" | "streetview" | "placeholder"
 
+/** Photo on GET /v1/marketplace/deals and /deals/<id>. */
 export interface MarketplaceImage {
-  kind?: "streetview" | "placeholder" | "listing"
-  source?: MarketplaceImageSource
-  url?: string | null
-  lat?: number | null
-  lng?: number | null
+  source: MarketplaceImageSource
+  /** Same value as source. */
+  kind: MarketplaceImageSource
+  /** Listing photo, hot-linked. Null for Street View and the placeholder. */
+  url: string | null
+  lat: number | null
+  lng: number | null
 }
 
 export interface MarketplaceCard {
@@ -31,11 +34,7 @@ export interface MarketplaceCard {
   compConfidence: string | null
   summary: string
   flags: EngineFlag[]
-  /** Listing photo URL from Flask. Hot-linked in the browser, never re-hosted. */
-  image_url?: string | null
-  /** 'listing' | 'streetview' | 'placeholder' */
-  image_source?: MarketplaceImageSource | null
-  image?: MarketplaceImage
+  image: MarketplaceImage
   firstSeen: string
   methodologyVersion: string
 }

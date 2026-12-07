@@ -20,7 +20,7 @@ function detail() {
       deal: {
         id: "deal-1",
         strategy: "hmo",
-        image: { kind: "streetview", lat: 53.45, lng: -2.22 },
+        image: { source: "streetview", kind: "streetview", url: null, lat: 53.45, lng: -2.22 },
       },
       disclaimer: { status: "approved", text: null },
     }),
@@ -104,5 +104,31 @@ describe("street view route", () => {
     expect(body).toBe("jpeg-bytes")
     expect(body).not.toContain(KEY)
     expect(JSON.stringify([...res.headers.entries()])).not.toContain(KEY)
+  })
+
+  test("lat and lng on the request are the Street View location", async () => {
+    enable()
+    const fetchMock = vi.fn(async (input: string | URL) => {
+      const href = String(input)
+      if (href.includes("/metadata")) {
+        return new Response(JSON.stringify({ status: "ZERO_RESULTS" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        })
+      }
+      throw new Error(`unexpected ${href}`)
+    })
+    vi.stubGlobal("fetch", fetchMock)
+    const res = await GET(
+      new Request("http://localhost/api/marketplace/streetview/deal-1?lat=51.5&lng=-0.12&strategy=btl"),
+      ctx(),
+    )
+    expect(res.status).toBe(302)
+    expect(res.headers.get("location")).toBe("http://localhost/marketplace/placeholder-btl.svg")
+    const metadata = String((fetchMock.mock.calls[0] as unknown as [string])[0])
+    expect(metadata).toContain("location=51.5%2C-0.12")
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes("/v1/marketplace/"))).toBe(false)
+    expect(metadata).toContain(KEY)
+    expect(res.headers.get("location")).not.toContain(KEY)
   })
 })

@@ -35,7 +35,7 @@ function deal(overrides: Partial<MarketplaceCard> = {}): MarketplaceCard {
       { code: "article4", severity: "warning", message: "Article 4 direction" },
       { code: "licence_unknown", severity: "warning", message: "Licence needed before exchange" },
     ],
-    image: { kind: "placeholder", lat: null, lng: null },
+    image: { source: "placeholder", kind: "placeholder", url: null, lat: null, lng: null },
     firstSeen: "2026-12-07T00:00:00Z",
     methodologyVersion: "2026.12-v1",
     ...overrides,
@@ -63,9 +63,7 @@ describe("marketplace card", () => {
   test("renders the listing photo, credit and alt text, and ignores other photo fields", () => {
     const listing = "https://media.rightmove.co.uk/property-photo/listing.jpg"
     const card = deal({
-      image_source: "listing",
-      image_url: listing,
-      image: { kind: "placeholder", lat: null, lng: null },
+      image: { source: "listing", kind: "listing", url: listing, lat: null, lng: null },
     })
     const html = renderToStaticMarkup(
       React.createElement(DealCard, {
@@ -88,9 +86,13 @@ describe("marketplace card", () => {
 
   test("a missing listing URL falls back to Street View, then the placeholder", () => {
     const withPhoto = deal({
-      image_source: "listing",
-      image_url: "https://lid.zoocdn.com/photo.jpg",
-      image: { lat: 53.45, lng: -2.22 },
+      image: {
+        source: "listing",
+        kind: "listing",
+        url: "https://lid.zoocdn.com/photo.jpg",
+        lat: 53.45,
+        lng: -2.22,
+      },
     })
     expect(listingPhotoUrl(withPhoto)).toBe("https://lid.zoocdn.com/photo.jpg")
     expect(initialCardImageStage(withPhoto)).toBe("listing")
@@ -98,15 +100,36 @@ describe("marketplace card", () => {
     expect(fallbackCardImageStage("streetview")).toBe("placeholder")
     expect(fallbackCardImageStage("placeholder")).toBe("placeholder")
 
-    const broken = deal({ image_source: "listing", image_url: "javascript:alert(1)" })
+    const httpPhoto = deal({
+      image: { source: "listing", kind: "listing", url: "http://media.onthemarket.com/a.jpg", lat: null, lng: null },
+    })
+    expect(listingPhotoUrl(httpPhoto)).toBe("http://media.onthemarket.com/a.jpg")
+
+    const broken = deal({
+      image: { source: "listing", kind: "listing", url: "javascript:alert(1)", lat: 53.45, lng: -2.22 },
+    })
     expect(listingPhotoUrl(broken)).toBeNull()
     expect(initialCardImageStage(broken)).toBe("streetview")
 
     const proxied = deal({
-      image_source: "listing",
-      image_url: "https://metalyzi.co.uk/api/scraper/image-proxy?url=1",
+      image: {
+        source: "listing",
+        kind: "listing",
+        url: "https://metalyzi.co.uk/api/scraper/image-proxy?url=1",
+        lat: null,
+        lng: null,
+      },
     })
     expect(listingPhotoUrl(proxied)).toBeNull()
+    expect(initialCardImageStage(proxied)).toBe("placeholder")
+
+    const legacy = {
+      ...deal(),
+      image_source: "listing",
+      image_url: "https://media.rightmove.co.uk/legacy.jpg",
+      image: undefined,
+    } as unknown as MarketplaceCard
+    expect(listingPhotoUrl(legacy)).toBe("https://media.rightmove.co.uk/legacy.jpg")
 
     const plain = deal()
     expect(initialCardImageStage(plain)).toBe("placeholder")
@@ -119,14 +142,15 @@ describe("marketplace card", () => {
     const html = renderToStaticMarkup(
       React.createElement(DealCard, {
         deal: deal({
-          image_source: "streetview",
-          image: { kind: "streetview", lat: 53.45, lng: -2.22 },
+          image: { source: "streetview", kind: "streetview", url: null, lat: 53.45, lng: -2.22 },
           compConfidence: "high",
           flags: [],
         }),
       }),
     )
-    expect(html).toContain("/api/marketplace/streetview/deal-1")
+    expect(html).toContain("/api/marketplace/streetview/deal-1?")
+    expect(html).toContain("lat=53.45")
+    expect(html).toContain("lng=-2.22")
     expect(html).toContain("© Google")
     expect(html).not.toContain("maps.googleapis.com")
     expect(html).not.toContain("key=")
