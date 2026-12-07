@@ -50,7 +50,17 @@ const nextConfig = {
     ignoreBuildErrors: false,
   },
   images: {
+    // Hot-link portal photos from the browser. unoptimized keeps Next from
+    // re-hosting them through the image optimizer. remotePatterns records
+    // the listing CDNs the marketplace card is allowed to point at.
     unoptimized: true,
+    remotePatterns: [
+      { protocol: "https", hostname: "media.rightmove.co.uk" },
+      { protocol: "https", hostname: "lid.zoocdn.com" },
+      { protocol: "https", hostname: "st.zoocdn.com" },
+      { protocol: "https", hostname: "lc.zoocdn.com" },
+      { protocol: "https", hostname: "media.onthemarket.com" },
+    ],
   },
   // playwright-core loads browsers.json (and other assets) with dynamic
   // requires that Vercel's file tracer can't follow — without this the

@@ -2,10 +2,14 @@ import type { EngineAssumption, EngineChecks, EngineFlag } from "@/lib/engine/ty
 
 export type MarketplaceBadge = "Good" | "Fair" | "Poor"
 
+export type MarketplaceImageSource = "listing" | "streetview" | "placeholder"
+
 export interface MarketplaceImage {
-  kind: "streetview" | "placeholder"
-  lat: number | null
-  lng: number | null
+  kind?: "streetview" | "placeholder" | "listing"
+  source?: MarketplaceImageSource
+  url?: string | null
+  lat?: number | null
+  lng?: number | null
 }
 
 export interface MarketplaceCard {
@@ -27,7 +31,11 @@ export interface MarketplaceCard {
   compConfidence: string | null
   summary: string
   flags: EngineFlag[]
-  image: MarketplaceImage
+  /** Listing photo URL from Flask. Hot-linked in the browser, never re-hosted. */
+  image_url?: string | null
+  /** 'listing' | 'streetview' | 'placeholder' */
+  image_source?: MarketplaceImageSource | null
+  image?: MarketplaceImage
   firstSeen: string
   methodologyVersion: string
 }

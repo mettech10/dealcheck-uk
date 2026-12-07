@@ -9,6 +9,7 @@ vi.mock("next/link", () => ({
 
 import { DealCard } from "@/components/marketplace/deal-card"
 import { badgeFromScoreLabel, canViewMarketplace, placeholderForStrategy } from "@/lib/marketplace/badge"
+import { fallbackCardImageStage, initialCardImageStage, listingPhotoUrl } from "@/lib/marketplace/photo"
 import type { MarketplaceCard } from "@/lib/marketplace/types"
 
 function deal(overrides: Partial<MarketplaceCard> = {}): MarketplaceCard {
@@ -59,28 +60,66 @@ describe("marketplace badge", () => {
 })
 
 describe("marketplace card", () => {
-  test("uses the placeholder and ignores any photo field", () => {
+  test("renders the listing photo, credit and alt text, and ignores other photo fields", () => {
+    const listing = "https://media.rightmove.co.uk/property-photo/listing.jpg"
+    const card = deal({
+      image_source: "listing",
+      image_url: listing,
+      image: { kind: "placeholder", lat: null, lng: null },
+    })
     const html = renderToStaticMarkup(
       React.createElement(DealCard, {
-        deal: { ...deal(), photoUrl: "https://media.rightmove.co.uk/listing.jpg" } as MarketplaceCard,
+        deal: { ...card, photoUrl: "https://media.onthemarket.com/ignored.jpg" } as MarketplaceCard,
       }),
     )
-    expect(html).toContain(placeholderForStrategy("hmo"))
+    expect(html).toContain(listing)
+    expect(html).toContain("Photo: listing agent")
+    expect(html).toContain("Listing photo, Rusholme M14")
+    expect(html).toContain('class="absolute inset-0 h-full w-full object-cover"')
     expect(html).toContain("Rusholme M14")
     expect(html).toContain("Fair")
     expect(html).toContain("Article 4")
     expect(html).toContain("Licence needed")
     expect(html).toContain("Low comp confidence")
-    expect(html).not.toContain("rightmove")
     expect(html).not.toContain("image-proxy")
-    expect(html).not.toContain("listing.jpg")
+    expect(html).not.toContain("ignored.jpg")
     expect(html).toContain("/analyse?from=marketplace")
+  })
+
+  test("a missing listing URL falls back to Street View, then the placeholder", () => {
+    const withPhoto = deal({
+      image_source: "listing",
+      image_url: "https://lid.zoocdn.com/photo.jpg",
+      image: { lat: 53.45, lng: -2.22 },
+    })
+    expect(listingPhotoUrl(withPhoto)).toBe("https://lid.zoocdn.com/photo.jpg")
+    expect(initialCardImageStage(withPhoto)).toBe("listing")
+    expect(fallbackCardImageStage("listing")).toBe("streetview")
+    expect(fallbackCardImageStage("streetview")).toBe("placeholder")
+    expect(fallbackCardImageStage("placeholder")).toBe("placeholder")
+
+    const broken = deal({ image_source: "listing", image_url: "javascript:alert(1)" })
+    expect(listingPhotoUrl(broken)).toBeNull()
+    expect(initialCardImageStage(broken)).toBe("streetview")
+
+    const proxied = deal({
+      image_source: "listing",
+      image_url: "https://metalyzi.co.uk/api/scraper/image-proxy?url=1",
+    })
+    expect(listingPhotoUrl(proxied)).toBeNull()
+
+    const plain = deal()
+    expect(initialCardImageStage(plain)).toBe("placeholder")
+    const html = renderToStaticMarkup(React.createElement(DealCard, { deal: plain }))
+    expect(html).toContain(placeholderForStrategy("hmo"))
+    expect(html).not.toContain("Photo: listing agent")
   })
 
   test("street view uses the same-origin route and shows the Google credit", () => {
     const html = renderToStaticMarkup(
       React.createElement(DealCard, {
         deal: deal({
+          image_source: "streetview",
           image: { kind: "streetview", lat: 53.45, lng: -2.22 },
           compConfidence: "high",
           flags: [],

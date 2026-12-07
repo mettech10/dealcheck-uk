@@ -1,10 +1,18 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useAdvisor } from "@/components/advisor/advisor-context"
 import { DealFeedback } from "@/components/feedback/deal-feedback"
 import { marketplaceAnalyseHref } from "@/lib/analysis-prefill"
-import { marketplaceFlagChips, placeholderForStrategy, scoreLabelTone } from "@/lib/marketplace/badge"
+import { marketplaceFlagChips, scoreLabelTone } from "@/lib/marketplace/badge"
+import {
+  cardImageAlt,
+  cardImageSrc,
+  fallbackCardImageStage,
+  initialCardImageStage,
+  type CardImageStage,
+} from "@/lib/marketplace/photo"
 import type { MarketplaceCard } from "@/lib/marketplace/types"
 
 function gbp(value: number | null | undefined): string {
@@ -33,19 +41,32 @@ const STRATEGY_LABEL: Record<string, string> = {
 
 export function DealCard({ deal }: { deal: MarketplaceCard }) {
   const advisor = useAdvisor()
-  const street = deal.image?.kind === "streetview"
-  const src = street ? `/api/marketplace/streetview/${deal.id}` : placeholderForStrategy(deal.strategy)
+  const pictureKey = `${deal.id}:${deal.image_source ?? ""}:${deal.image_url ?? ""}`
+  const [stage, setStage] = useState<CardImageStage>(() => initialCardImageStage(deal))
+  const [seenKey, setSeenKey] = useState(pictureKey)
+  if (seenKey !== pictureKey) {
+    setSeenKey(pictureKey)
+    setStage(initialCardImageStage(deal))
+  }
+  const strategyLabel = STRATEGY_LABEL[deal.strategy] ?? deal.strategy
+  const src = cardImageSrc(deal, stage)
   const chips = marketplaceFlagChips(deal)
 
   return (
     <article className="flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card">
-      <div className="relative aspect-[16/10] bg-muted">
+      <div className="relative aspect-[16/10] overflow-hidden bg-muted">
         <img
           src={src}
-          alt={street ? `Street View near ${deal.areaLabel}` : `${STRATEGY_LABEL[deal.strategy] ?? deal.strategy} placeholder`}
-          className="h-full w-full object-cover"
+          alt={cardImageAlt(deal.areaLabel, strategyLabel, stage)}
+          className="absolute inset-0 h-full w-full object-cover"
+          onError={() => setStage((current) => (current === "placeholder" ? current : fallbackCardImageStage(current)))}
         />
-        {street && (
+        {stage === "listing" && (
+          <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+            Photo: listing agent
+          </span>
+        )}
+        {stage === "streetview" && (
           <span className="absolute bottom-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
             © Google
           </span>
