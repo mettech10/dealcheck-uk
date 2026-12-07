@@ -32,6 +32,18 @@ describe("tools rail routes", () => {
     expect(hrefs.some((href) => href.includes("screener"))).toBe(false)
   })
 
+  test("shows Available deals only when the marketplace flag is on", () => {
+    delete process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED
+    expect(visiblePrimaryNav().some((item) => item.href === "/marketplace")).toBe(false)
+    process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED = "true"
+    const item = visiblePrimaryNav().find((entry) => entry.href === "/marketplace")
+    expect(item).toMatchObject({ label: "Available deals", match: ["/marketplace"] })
+    const hrefsNow = visiblePrimaryNav().map((entry) => entry.href)
+    expect(hrefsNow.indexOf("/marketplace")).toBe(hrefsNow.indexOf("/discovery") + 1)
+    process.env.NEXT_PUBLIC_MARKETPLACE_ENABLED = "false"
+    expect(visiblePrimaryNav().some((entry) => entry.href === "/marketplace")).toBe(false)
+  })
+
   test("hides Licensing Checker when the feature flag is off", () => {
     process.env.NEXT_PUBLIC_LICENSING_CHECKER_V1 = "false"
     expect(

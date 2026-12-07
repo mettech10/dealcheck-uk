@@ -198,6 +198,7 @@ export async function advisorChat(
   input: {
     message: string
     deal_id?: string | null
+    deal_source?: "saved_analyses" | "deals" | "marketplace_deals" | null
     conversation_id?: string | null
     stream?: boolean
   },
@@ -208,6 +209,7 @@ export async function advisorChat(
     stream: input.stream !== false,
   }
   if (input.deal_id) payload.deal_id = input.deal_id
+  if (input.deal_source) payload.deal_source = input.deal_source
   if (input.conversation_id) payload.conversation_id = input.conversation_id
 
   const res = await advisorFetch("/chat", {

@@ -55,6 +55,18 @@ export class MacroSignalAgent extends BaseAgent {
       { onConflict: "metric_name" },
     )
 
+    await this.remember([
+      {
+        scope: "platform",
+        subject_id: "global",
+        kind: "rate_signal",
+        key: "boe_base_rate",
+        content: { rate: current, previous },
+        summary: `Bank of England base rate ${current.toFixed(2)}%.`,
+        confidence: 0.95,
+      },
+    ])
+
     // First observation — nothing to compare against yet.
     if (previous === null) {
       return { itemsProcessed: 1, insights: [`Recorded BoE base rate at ${current.toFixed(2)}%`] }

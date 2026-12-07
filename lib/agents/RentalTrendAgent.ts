@@ -104,6 +104,22 @@ export class RentalTrendAgent extends BaseAgent {
           },
           { onConflict: "postcode_district,data_date,data_type" },
         )
+        await this.remember([
+          {
+            scope: "platform",
+            subject_id: district,
+            kind: "rental_trend",
+            key: "hmo_room_rent",
+            content: {
+              avgRoomRent: Math.round(avgRoomRent),
+              listingCount,
+              dataDate,
+              source,
+            },
+            summary: `${district} HMO room rent £${Math.round(avgRoomRent)} pcm.`,
+            confidence: listingCount >= 6 ? 0.7 : 0.4,
+          },
+        ])
         processed++
 
         // Compare against a reading from ~3 months ago.

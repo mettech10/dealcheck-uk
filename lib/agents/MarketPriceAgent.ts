@@ -61,6 +61,8 @@ export class MarketPriceAgent extends BaseAgent {
           .eq("metric_name", medianMetric)
           .maybeSingle()
         const prevMedian = prev ? num((prev as Loose).metric_value) : null
+        const previousPrice = prevMedian !== null && prevMedian > 0 ? prevMedian : null
+        const growth = previousPrice !== null ? ((avg - previousPrice) / previousPrice) * 100 : null
 
         // Record the current market median.
         await this.supabase.from("platform_benchmarks").upsert(
@@ -75,8 +77,7 @@ export class MarketPriceAgent extends BaseAgent {
         )
 
         // Growth vs the previous reading.
-        if (prevMedian !== null && prevMedian > 0) {
-          const growth = ((avg - prevMedian) / prevMedian) * 100
+        if (growth !== null) {
           await this.supabase.from("platform_benchmarks").upsert(
             {
               metric_name: `market_price_growth_${district}`,
@@ -90,10 +91,26 @@ export class MarketPriceAgent extends BaseAgent {
           if (Math.abs(growth) > 5) {
             insights.push(
               `${district}: ${growth > 0 ? "↑" : "↓"} ${Math.abs(growth).toFixed(1)}% median price change since last reading ` +
-                `(£${Math.round(prevMedian).toLocaleString()} → £${Math.round(avg).toLocaleString()})`,
+                `(£${Math.round(previousPrice ?? 0).toLocaleString()} → £${Math.round(avg).toLocaleString()})`,
             )
           }
         }
+
+        await this.remember([
+          {
+            scope: "platform",
+            subject_id: district,
+            kind: "market_price",
+            key: "median",
+            content: {
+              median: Math.round(avg),
+              sales,
+              growth: growth === null ? null : Number(growth.toFixed(2)),
+            },
+            summary: `${district} median sold price £${Math.round(avg).toLocaleString("en-GB")}.`,
+            confidence: sales != null && sales >= 6 ? 0.8 : 0.5,
+          },
+        ])
 
         processed++
         await this.sleep(2000) // polite spacing between PropertyData calls

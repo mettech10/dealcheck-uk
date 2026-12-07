@@ -27,6 +27,7 @@ export const AGENT_REGISTRY: AgentMeta[] = [
   { slug: "self-reflection", name: "SelfReflectionAgent", schedule: "0 2 * * 0" },
   { slug: "nurture", name: "NurtureAgent", schedule: "0 10 * * *" },
   { slug: "discovery", name: "DiscoveryAgent", schedule: "0 7 * * *" },
+  { slug: "marketplace-publish", name: "MarketplacePublishAgent", schedule: "0 6 * * *" },
 ]
 
 /** Registered agents + schedules, for dashboards / cron docs. No runtime deps. */

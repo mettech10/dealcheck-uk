@@ -15,6 +15,7 @@ import { MacroSignalAgent } from "./MacroSignalAgent"
 import { SelfReflectionAgent } from "./SelfReflectionAgent"
 import { NurtureAgent } from "./NurtureAgent"
 import { DiscoveryAgent } from "./DiscoveryAgent"
+import { MarketplacePublishAgent } from "./MarketplacePublishAgent"
 import { createAdminClient } from "@/lib/supabase/admin"
 
 /** slug → agent. Slugs are the public cron path (/api/agents/<slug>). */
@@ -28,6 +29,7 @@ export const agents = {
   // Runs recurring discovery searches that are due. Ad-hoc searches are
   // triggered directly via /api/discovery/search, not through this slug.
   "discovery": new DiscoveryAgent(),
+  "marketplace-publish": new MarketplacePublishAgent(),
 } satisfies Record<string, BaseAgent>
 
 export type AgentSlug = keyof typeof agents

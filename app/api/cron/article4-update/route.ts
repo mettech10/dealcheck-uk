@@ -3,9 +3,8 @@
  *
  * Triggered by vercel.json at "0 3 1 * *" (03:00 UTC on the 1st of each month).
  *
- * Auth: Vercel sends `Authorization: Bearer ${CRON_SECRET}` on cron invocations
- * when CRON_SECRET is set in project env vars. We reject anything else so the
- * endpoint can't be hit from the public internet.
+ * Auth: Vercel sends `Authorization: Bearer ${CRON_SECRET}` on cron invocations.
+ * CRON_SECRET is required. If it is unset the route returns 503.
  *
  * Response: always returns JSON with the run summary (even on partial failure)
  * so the admin can see run counts in Vercel's cron execution log.
@@ -14,6 +13,7 @@
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { runArticle4Update } from "@/lib/article4-update"
+import { cronAuthBody, verifyCronRequest } from "@/lib/cron-auth"
 
 export const runtime = "nodejs"
 // Long-running — fetching ~20 council sites at 12s timeout each can run
@@ -22,14 +22,9 @@ export const maxDuration = 300
 export const dynamic = "force-dynamic"
 
 export async function GET(req: Request) {
-  // Auth check — Vercel cron sends this header automatically when
-  // CRON_SECRET is configured in the project.
-  const expected = process.env.CRON_SECRET
-  if (expected) {
-    const header = req.headers.get("authorization") ?? ""
-    if (header !== `Bearer ${expected}`) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-    }
+  const auth = verifyCronRequest(req)
+  if (!auth.ok) {
+    return NextResponse.json(cronAuthBody(auth), { status: auth.status })
   }
 
   try {

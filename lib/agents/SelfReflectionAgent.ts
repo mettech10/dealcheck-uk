@@ -57,6 +57,18 @@ export class SelfReflectionAgent extends BaseAgent {
       { onConflict: "metric_name" },
     )
 
+    await this.remember([
+      {
+        scope: "platform",
+        subject_id: "global",
+        kind: "benchmark",
+        key: "negative_feedback_30d",
+        content: { count: negativeCount, windowDays: WINDOW_DAYS },
+        summary: `${negativeCount} negative ratings in the last ${WINDOW_DAYS} days.`,
+        confidence: 1,
+      },
+    ])
+
     if (negativeCount === 0) {
       return { itemsProcessed: 0, insights: ["No negative feedback in the last 30 days"] }
     }
@@ -86,6 +98,17 @@ export class SelfReflectionAgent extends BaseAgent {
     }
 
     await this.sendDigest(negativeCount, themes, overall)
+    await this.remember([
+      {
+        scope: "platform",
+        subject_id: "global",
+        kind: "feedback_summary",
+        key: "weekly_themes",
+        content: { themes, overall, negativeCount },
+        summary: overall || themes[0]?.title || "Weekly feedback themes.",
+        confidence: 0.6,
+      },
+    ])
 
     const insights = themes.slice(0, 5).map((t) => `Feedback theme: ${t.title}${t.count ? ` (${t.count})` : ""}`)
     if (overall) insights.unshift(overall)

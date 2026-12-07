@@ -1,3 +1,4 @@
+// Local fallback engine. Canonical engine is Flask /v1/engine (methodology 2026.12-v1). Remove after cut-over.
 /**
  * Unified deal-scoring engine.
  *

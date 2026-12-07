@@ -21,6 +21,7 @@
  */
 
 import { useMemo, useState } from "react"
+import { useEngineAnalysis } from "@/lib/engine/use-engine-analysis"
 import {
   Card,
   CardContent,
@@ -34,7 +35,6 @@ import { Slider } from "@/components/ui/slider"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
 import {
   formatCurrency,
-  calculateAll,
   calculateFlipDealScore,
 } from "@/lib/calculations"
 import { GdvComparables } from "./gdv-comparables"
@@ -83,21 +83,17 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
     refurbOverride !== (data.refurbishmentBudget || 0) ||
     holdingOverride !== (data.flipHoldingMonths ?? 6)
 
-  const sensitivityResults = useMemo<CalculationResults>(() => {
-    if (!sensitivityDirty) return results
-    return calculateAll({
+  const nudged = useMemo<PropertyFormData | null>(() => {
+    if (!sensitivityDirty) return null
+    return {
       ...data,
       arv: arvOverride,
       refurbishmentBudget: refurbOverride,
       flipHoldingMonths: holdingOverride,
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    arvOverride,
-    refurbOverride,
-    holdingOverride,
-    sensitivityDirty,
-  ])
+    }
+  }, [data, arvOverride, refurbOverride, holdingOverride, sensitivityDirty])
+  const { analysis: sensitivityAnalysis, error: sensitivityError } = useEngineAnalysis(nudged)
+  const sensitivityResults: CalculationResults = sensitivityAnalysis?.results ?? results
 
   // Values for rendering — always use sensitivity results so sliders are live.
   const r = sensitivityResults
@@ -775,6 +771,9 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
             Drag to test different ARV, refurb, and timeline assumptions —
             every card above recomputes live.
           </CardDescription>
+          {sensitivityError && (
+            <p className="px-6 text-sm text-destructive" role="alert">{sensitivityError}</p>
+          )}
         </CardHeader>
         <CardContent className="space-y-6">
           <SliderRow

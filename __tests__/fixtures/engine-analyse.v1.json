@@ -1,0 +1,81 @@
+{
+  "methodologyVersion": "2026.12-v1",
+  "engineVersion": "flask-engine-1",
+  "results": {
+    "sdltAmount": 6000,
+    "sdltBreakdown": [
+      { "band": "0–120000 @ 5%", "tax": 6000 }
+    ],
+    "totalPurchaseCost": 129000,
+    "totalCapitalRequired": 65000,
+    "depositAmount": 30000,
+    "mortgageAmount": 90000,
+    "monthlyMortgagePayment": 375,
+    "annualMortgageCost": 4500,
+    "grossYield": 22.5,
+    "netYield": 12.38,
+    "yieldAfterFinance": 8.63,
+    "monthlyIncome": 2250,
+    "monthlyExpenses": 1387.5,
+    "monthlyCashFlow": 862.5,
+    "annualCashFlow": 10350,
+    "cashOnCashReturn": 15.92,
+    "annualRunningCosts": 12150,
+    "monthlyRunningCosts": 1012.5,
+    "fiveYearProjection": []
+  },
+  "score": {
+    "total": 64,
+    "label": "Fair Deal",
+    "colour": "amber",
+    "categories": [
+      {
+        "name": "Financial returns",
+        "score": 16,
+        "maxScore": 40,
+        "factors": [
+          {
+            "name": "Cash ROI on money in",
+            "score": 16,
+            "maxScore": 40,
+            "value": "15.92%",
+            "note": "Full points at 20% or above"
+          }
+        ]
+      }
+    ],
+    "warnings": [],
+    "criticalFlags": []
+  },
+  "assumptions": [
+    { "key": "depositPercentage", "label": "Deposit", "value": 25, "source": "user" },
+    { "key": "interestRate", "label": "Interest rate", "value": 5, "source": "user" },
+    { "key": "managementFeePercent", "label": "Management", "value": 15, "source": "user" },
+    { "key": "maintenancePercent", "label": "Maintenance and voids", "value": 10, "source": "default" },
+    { "key": "legalFees", "label": "Legal fees", "value": 3000, "source": "user" }
+  ],
+  "checks": {
+    "cashRoi": {
+      "value": 15.92,
+      "target": 20,
+      "pass": false,
+      "basis": "annual_cashflow_over_money_in"
+    },
+    "hmoTrafficLights": {
+      "noi": 1237.5,
+      "noiMarginPct": 55,
+      "noiMargin": "green",
+      "netYieldPct": 12.38,
+      "netYield": "green",
+      "cashOnCashPct": 15.92,
+      "cashOnCash": "green"
+    },
+    "sdlt": {
+      "amount": 6000,
+      "method": "marginal",
+      "regime": "england_additional_dwelling",
+      "needsAdviserCheck": false
+    }
+  },
+  "flags": []
+}

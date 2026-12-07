@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { canonicalAnalysis } from "@/lib/canonical-analysis"
+import { resolveCanonicalAnalysis } from "@/lib/canonical-analysis"
 import { finalizeAnalysis } from "@/lib/finalize-analysis"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -274,11 +274,11 @@ export async function POST(req: Request) {
 
     // ── Manual mode: run AI analysis on submitted property data ─────────────
     if (mode === "manual") {
-      const canonical = canonicalAnalysis(body)
+      const canonical = await resolveCanonicalAnalysis(body)
       if (!canonical.success) {
         return NextResponse.json(
           { error: canonical.error },
-          { status: 400 }
+          { status: canonical.status }
         )
       }
       const { propertyData, calculationResults } = canonical
@@ -570,7 +570,12 @@ export async function POST(req: Request) {
       }
 
       // Flask returns { success: true, results: { ...metrics, ai_verdict, ... } }
-      data.results = finalizeAnalysis(propertyData, calculationResults, data.results ?? {})
+      data.results = finalizeAnalysis(
+        propertyData,
+        calculationResults,
+        data.results ?? {},
+        canonical.analysis.source === "flask" ? canonical.analysis.score : undefined,
+      )
       // Record only successful analyses, using server-calculated totals.
       if (userId) {
         await recordAnalysisToIntelligence(userId, postcodeStr, strategyId, { ...propertyData }, {

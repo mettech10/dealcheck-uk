@@ -32,8 +32,7 @@ import {
   downloadDealCard,
   generateDealCardImage,
 } from "@/lib/generateDealCard"
-import { scoreDeal } from "@/lib/dealScoring"
-import { buildScoringInput } from "@/lib/buildScoringInput"
+import { useEngineScore } from "@/lib/engine/use-engine-analysis"
 import type {
   BackendResults,
   CalculationResults,
@@ -69,10 +68,8 @@ export function DealShareModal({
   const [showTargets, setShowTargets] = useState(false)
   const runRef = useRef(0)
 
-  const scoreResult = useMemo(
-    () => scoreDeal(buildScoringInput(data, results, backendData ?? undefined)),
-    [data, results, backendData],
-  )
+  const scored = useEngineScore(data, results, backendData)
+  const scoreResult = scored.score
   const strategyLabel = getStrategyLabel(data.investmentType)
   const metrics = useMemo(() => getCardMetrics(data, results), [data, results])
   const areaLabel = getAreaLabel(data.address ?? "", data.postcode ?? "")
@@ -147,8 +144,13 @@ export function DealShareModal({
 
   // Link + copy that accompany every share target.
   const shareUrl = `https://metalyzi.co.uk${referralCode ? `?ref=${referralCode}` : ""}`
-  const shareText = `I just analysed a property deal on Metalyzi — scored ${scoreResult.total}/100. Analyse yours at ${shareUrl}`
-  const shareTitle = `${strategyLabel} Deal Analysis — ${scoreResult.total}/100`
+  const shareTotal = scoreResult?.total
+  const shareText = shareTotal == null
+    ? (scored.error ?? "Scoring this deal…")
+    : `I just analysed a property deal on Metalyzi — scored ${shareTotal}/100. Analyse yours at ${shareUrl}`
+  const shareTitle = shareTotal == null
+    ? `${strategyLabel} Deal Analysis`
+    : `${strategyLabel} Deal Analysis — ${shareTotal}/100`
 
   /**
    * Share targets used when the device has no usable Web Share sheet
@@ -356,8 +358,8 @@ export function DealShareModal({
               bedrooms={data.bedrooms ?? null}
               areaLabel={areaLabel}
               strategy={strategyLabel}
-              dealScore={scoreResult.total}
-              scoreLabel={scoreResult.label}
+              dealScore={shareTotal ?? 0}
+              scoreLabel={scoreResult?.label ?? ""}
               metrics={metrics}
               referralCode={referralCode}
             />
