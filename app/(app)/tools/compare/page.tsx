@@ -19,9 +19,9 @@
  *   - Pay Per Analysis:  3-deal cap, no PDF
  *   - Pro / Enterprise:  3-deal cap + PDF export
  *
- * The scoring engine (lib/dealScoring.ts) re-runs client-side from
- * each deal's stored form_data / results / backend_data so verdicts
- * stay in sync with any rubric changes since the deal was saved.
+ * Scores are recomputed through the engine client from each deal's
+ * stored form_data / results / backend_data. Local mode matches the
+ * on-screen rubric. Flask mode uses one batch call and fails closed.
  */
 
 import { useEffect, useMemo, useState } from "react"
@@ -39,8 +39,10 @@ import { ToolsTopBar } from "@/components/tools/tools-top-bar"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { formatCurrency, yieldAfterFinanceOf } from "@/lib/calculations"
-import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
-import { buildScoringInput } from "@/lib/buildScoringInput"
+import type { ScoreResult } from "@/lib/dealScoring"
+import { analyseBatch, scoreLocal } from "@/lib/engine/client"
+import { engineSource } from "@/lib/engine/flag"
+import { ENGINE_UNAVAILABLE_MESSAGE } from "@/lib/engine/messages"
 import { permissionsForTier } from "@/lib/permissions"
 import type { TierId } from "@/lib/tiers"
 import type {
@@ -124,7 +126,13 @@ export default function ComparePage() {
     }
     setComparing(true)
     try {
-      const full: SavedDealFull[] = []
+      const loaded: Array<{
+        id: string
+        address: string
+        form_data: PropertyFormData
+        results: CalculationResults
+        backend_data: BackendResults | null
+      }> = []
       for (const id of ids) {
         const r = await fetch(`/api/analyses/${id}`)
         const j = await r.json()
@@ -132,17 +140,43 @@ export default function ComparePage() {
           toast.error(`Failed to load deal ${id.slice(0, 6)}`)
           continue
         }
-        const scoreResult = scoreDeal(
-          buildScoringInput(j.form_data, j.results, j.backend_data ?? undefined),
-        )
-        full.push({
+        loaded.push({
           id: j.id,
           address: j.address,
           form_data: j.form_data,
           results: j.results,
-          backend_data: j.backend_data,
-          scoreResult,
+          backend_data: j.backend_data ?? null,
         })
+      }
+      const full: SavedDealFull[] = []
+      if (engineSource() === "flask") {
+        try {
+          const batch = await analyseBatch(
+            loaded.map((deal) => ({
+              id: deal.id,
+              input: deal.form_data,
+              backend: deal.backend_data ?? undefined,
+            })),
+          )
+          for (const deal of loaded) {
+            const item = batch.find((row) => row.id === deal.id)
+            if (!item?.ok || !item.data) {
+              toast.error(item?.error?.message || ENGINE_UNAVAILABLE_MESSAGE)
+              continue
+            }
+            full.push({ ...deal, results: item.data.results, scoreResult: item.data.score })
+          }
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : ENGINE_UNAVAILABLE_MESSAGE)
+          return
+        }
+      } else {
+        for (const deal of loaded) {
+          full.push({
+            ...deal,
+            scoreResult: scoreLocal(deal.form_data, deal.results, deal.backend_data ?? undefined),
+          })
+        }
       }
       setLoadedDeals(full)
     } finally {

@@ -31,7 +31,10 @@ import {
   useLoadingTracker,
 } from "@/lib/useLoadingTracker"
 import type { ScrapedListing } from "@/components/analyse/property-listing-card"
-import { calculateAll, calculateDealScore } from "@/lib/calculations"
+import { analyseDeal, analyseLocal } from "@/lib/engine/client"
+import { engineSource } from "@/lib/engine/flag"
+import { ENGINE_UNAVAILABLE_MESSAGE } from "@/lib/engine/messages"
+import type { EngineAnalysis } from "@/lib/engine/types"
 import type { PropertyFormData, CalculationResults, BackendResults, InvestmentType } from "@/lib/types"
 import {
   BarChart3,
@@ -513,6 +516,7 @@ function AnalysePage() {
   const [inputMode, setInputMode] = useState<InputMode>("url")
   const [formData, setFormData] = useState<PropertyFormData | null>(null)
   const [results, setResults] = useState<CalculationResults | null>(null)
+  const [engineAnalysis, setEngineAnalysis] = useState<EngineAnalysis | null>(null)
   const [listingUrl, setListingUrl] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -603,6 +607,25 @@ function AnalysePage() {
   // Rental detection — auto-switch to SA when a rental listing is pasted
   const [rentalDetected, setRentalDetected] = useState(false)
   const [rentalMonthlyRent, setRentalMonthlyRent] = useState<number | null>(null)
+
+  // Numbers come from the engine client. Local mode is synchronous.
+  // Flask mode fails closed and never fills the screen with local maths.
+  const applyEngine = useCallback(async (data: PropertyFormData): Promise<CalculationResults | null> => {
+    if (engineSource() === "flask") {
+      try {
+        const analysis = await analyseDeal(data)
+        setEngineAnalysis(analysis)
+        return analysis.results
+      } catch (err) {
+        setEngineAnalysis(null)
+        setError(err instanceof Error ? err.message : ENGINE_UNAVAILABLE_MESSAGE)
+        return null
+      }
+    }
+    const analysis = analyseLocal(data)
+    setEngineAnalysis(analysis)
+    return analysis.results
+  }, [])
 
   // Call the Flask backend API and handle the response
   const callAnalysisAPI = useCallback(
@@ -772,10 +795,11 @@ function AnalysePage() {
           if (data.calculationResults) {
             setResults(data.calculationResults)
           } else {
-            setResults(calculateAll(data.propertyData))
+            const calc = await applyEngine(data.propertyData)
+            if (calc) setResults(calc)
           }
         } else if (parsedResults && !body.propertyData) {
-          // URL mode only: Build formData from parsed AI results, then use calculateAll.
+          // URL mode only: Build formData from parsed AI results, then run the engine client.
           // Skip this branch when body.propertyData exists (manual mode) — the user's
           // original form data (including refurbishmentBudget, sqft, condition etc.)
           // was captured by handleManualSubmit and must not be overwritten.
@@ -808,9 +832,8 @@ function AnalysePage() {
           }
           setFormData(propertyData)
 
-          // Use calculateAll to generate proper CalculationResults
-          const calcResults = calculateAll(propertyData)
-          setResults(calcResults)
+          const calcResults = await applyEngine(propertyData)
+          if (calcResults) setResults(calcResults)
         }
 
         if (analysis) {
@@ -830,7 +853,7 @@ function AnalysePage() {
         loadingTracker.markDone("benchmarks")
       }
     },
-    [loadingTracker]
+    [loadingTracker, applyEngine]
   )
 
   // Manual form submission -- runs local calculations then sends to backend
@@ -879,7 +902,11 @@ function AnalysePage() {
       if (!ok) return
       setIsLoading(true)
 
-      const calcResults = calculateAll(data)
+      const calcResults = await applyEngine(data)
+      if (!calcResults) {
+        setIsLoading(false)
+        return
+      }
       setFormData(data)
       setResults(calcResults)
 
@@ -900,7 +927,7 @@ function AnalysePage() {
         setIsLoading(false)
       }
     },
-    [callAnalysisAPI, ensureCreditOrGate]
+    [callAnalysisAPI, ensureCreditOrGate, applyEngine]
   )
 
   // ── Feature B: Strategy switching ───────────────────────────────────
@@ -1392,10 +1419,18 @@ function AnalysePage() {
 
   // Restore a saved analysis from the Recent Deals panel
   const handleLoadSavedDeal = useCallback(
-    (savedFormData: PropertyFormData, savedResults: CalculationResults | null, savedAiText: string, savedBackendData: BackendResults | null) => {
+    async (savedFormData: PropertyFormData, savedResults: CalculationResults | null, savedAiText: string, savedBackendData: BackendResults | null) => {
       setFormData(savedFormData)
-      // If results weren't persisted, recalculate from the saved form data
-      setResults(savedResults ?? calculateAll(savedFormData))
+      // Persisted results are shown as saved. A missing snapshot is
+      // recalculated through the engine client (flask fails closed).
+      if (savedResults) {
+        setEngineAnalysis(null)
+        setResults(savedResults)
+      } else {
+        const calc = await applyEngine(savedFormData)
+        if (!calc) return
+        setResults(calc)
+      }
       setAiText(savedAiText)
       setBackendData(savedBackendData)
       setError(null)
@@ -1408,11 +1443,12 @@ function AnalysePage() {
       // Scroll to top so the user sees the loaded analysis results
       window.scrollTo({ top: 0, behavior: "smooth" })
     },
-    []
+    [applyEngine]
   )
 
   const resetAll = () => {
     setResults(null)
+    setEngineAnalysis(null)
     setFormData(null)
     setListingUrl("")
     setError(null)
@@ -2200,6 +2236,7 @@ function AnalysePage() {
                 }}
                 savedAnalysisId={savedAnalysisId}
                 dealId={linkedDealId}
+                engineAnalysis={engineAnalysis}
               />
             ) : (
               /* URL mode -- AI text only (no structured data from backend) */

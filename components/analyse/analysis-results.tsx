@@ -58,9 +58,14 @@ import {
   Cell,
 } from "recharts"
 import type { PropertyFormData, CalculationResults, BackendResults, RiskFlag, RegionalBenchmark, InvestmentType } from "@/lib/types"
-import { formatCurrency, formatPercent, calculateDealScore, calculateAll, estimateRefurbCost, yieldAfterFinanceOf } from "@/lib/calculations"
+import { formatCurrency, formatPercent, calculateDealScore, estimateRefurbCost, yieldAfterFinanceOf } from "@/lib/calculations"
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
+import { EngineChecksPanel } from "@/components/analyse/engine-checks"
+import { analyseDeal, analyseLocal } from "@/lib/engine/client"
+import { engineSource } from "@/lib/engine/flag"
+import { ENGINE_UNAVAILABLE_MESSAGE } from "@/lib/engine/messages"
+import type { EngineAnalysis } from "@/lib/engine/types"
 import {
   Home,
   AlertTriangle,
@@ -110,6 +115,8 @@ interface AnalysisResultsProps {
   savedAnalysisId?: string | null
   /** Flask deal id (`?dealId=`). Advisor review is bound to this id. */
   dealId?: string | null
+  /** Present when this run went through the engine client. Checks render only for flask. */
+  engineAnalysis?: EngineAnalysis | null
 }
 
 // Series colours pull from the themed --chart-* tokens so they stay
@@ -1419,6 +1426,7 @@ function SensitivityAnalysisPanel({
   const [bridgingRate,   setBridgingRate]   = useState<number>(baseBridgingRate)
 
   const [scenarioResults, setScenarioResults] = useState<CalculationResults | null>(null)
+  const [scenarioError, setScenarioError] = useState<string | null>(null)
 
   const priceMin   = Math.round(basePurchasePrice * 0.8 / 1000) * 1000
   const priceMax   = Math.round(basePurchasePrice * 1.2 / 1000) * 1000
@@ -1427,7 +1435,7 @@ function SensitivityAnalysisPanel({
   const refurbMin  = 0
   const refurbMax  = Math.max(50000, Math.round(baseRefurb * 2 / 1000) * 1000)
 
-  const runSensitivity = useCallback(() => {
+  const runSensitivity = useCallback(async () => {
     const voidWeeks = vacancyWeeks(vacancyRate)
     const scenarioData: PropertyFormData = {
       ...baseFormData,
@@ -1438,7 +1446,18 @@ function SensitivityAnalysisPanel({
       ...(isBRRRR || isFlip ? { arv, refurbBudget: refurbCost } : {}),
       ...(isFlip ? { bridgingMonthlyRate: bridgingRate } : {}),
     }
-    setScenarioResults(calculateAll(scenarioData))
+    setScenarioError(null)
+    if (engineSource() === "flask") {
+      try {
+        const analysis = await analyseDeal(scenarioData)
+        setScenarioResults(analysis.results)
+      } catch (err) {
+        setScenarioResults(null)
+        setScenarioError(err instanceof Error ? err.message : ENGINE_UNAVAILABLE_MESSAGE)
+      }
+      return
+    }
+    setScenarioResults(analyseLocal(scenarioData).results)
   }, [baseFormData, purchasePrice, mortgageRate, monthlyRent, vacancyRate, arv, refurbCost, bridgingRate, isBRRRR, isFlip])
 
   const active      = scenarioResults ?? baseResults
@@ -1539,6 +1558,9 @@ function SensitivityAnalysisPanel({
             <SlidersHorizontal className="size-4" />
             Run Scenario
           </button>
+          {scenarioError && (
+            <p className="text-sm text-destructive" role="alert">{scenarioError}</p>
+          )}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
@@ -1587,6 +1609,7 @@ export function AnalysisResults({
   onPdfEvidence,
   savedAnalysisId,
   dealId,
+  engineAnalysis,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
 
@@ -1659,8 +1682,11 @@ export function AnalysisResults({
   // backend single-axis dealScore + verdictLabel. Computed client-side so
   // it can see Article 4 / benchmark / comparables alongside form inputs.
   const scoreResult: ScoreResult = useMemo(
-    () => backendData?.canonical_score ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined)),
-    [data, results, backendData],
+    () =>
+      engineAnalysis?.source === "flask"
+        ? engineAnalysis.score
+        : backendData?.canonical_score ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined)),
+    [data, results, backendData, engineAnalysis],
   )
   const dealScore = scoreResult.total
   const verdict = backendData?.verdict
@@ -1837,6 +1863,7 @@ export function AnalysisResults({
           warnings), score dial, colour-coded label, and collapsible
           category breakdown.                                          */}
       <DealScorePanel result={scoreResult} hideScore />
+      {engineAnalysis?.source === "flask" && <EngineChecksPanel analysis={engineAnalysis} />}
 
       {/* ── Property facts (EPC band, auto-fetched) ─────────────────── */}
       {(data.epcBand ?? backendData?.epc_band) && (

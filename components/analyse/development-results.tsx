@@ -15,12 +15,12 @@
  *   8. Sensitivity sliders (GDV ± 10%, build cost ± 10%, rate ± 2%)
  *
  * The calculation engine is lib/developmentCalculations.ts. For
- * sensitivity recompute we call calculateAll with a shallow-overridden
- * form payload and read back .development — the engine is cheap enough
- * to re-run on every slider tick.
+ * sensitivity recompute asks the engine client for a shallow-overridden
+ * form payload and reads back .development. Local mode stays synchronous.
  */
 
 import { useMemo, useState } from "react"
+import { useEngineAnalysis } from "@/lib/engine/use-engine-analysis"
 import {
   Card,
   CardContent,
@@ -35,7 +35,7 @@ import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib
 import type { DevelopmentResult } from "@/lib/developmentCalculations"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
-import { formatCurrency, calculateAll } from "@/lib/calculations"
+import { formatCurrency } from "@/lib/calculations"
 import {
   AlertTriangle,
   Banknote,
@@ -132,12 +132,9 @@ export function DevelopmentResults({
   const [buildDeltaPct, setBuildDeltaPct] = useState(0) // -10 .. +10
   const [rateDelta, setRateDelta] = useState(0) // -2 .. +2 (%)
 
-  const sensitivityDev: DevelopmentResult | null = useMemo(() => {
-    if (gdvDeltaPct === 0 && buildDeltaPct === 0 && rateDelta === 0)
-      return null
-    // Shallow-override the form payload and re-run calculateAll.
-    // Unit-mix sale prices and build cost per m² get nudged by the deltas.
-    const nudged: PropertyFormData = {
+  const nudged = useMemo<PropertyFormData | null>(() => {
+    if (gdvDeltaPct === 0 && buildDeltaPct === 0 && rateDelta === 0) return null
+    return {
       ...data,
       devUnitMix: (data.devUnitMix ?? []).map((u) => ({
         ...u,
@@ -155,8 +152,10 @@ export function DevelopmentResults({
         (Number(data.devFinanceRate) || 0) + rateDelta,
       ),
     }
-    return calculateAll(nudged).development ?? null
   }, [data, gdvDeltaPct, buildDeltaPct, rateDelta])
+  const { analysis: sensitivityAnalysis, error: sensitivityError, loading: sensitivityLoading } =
+    useEngineAnalysis(nudged)
+  const sensitivityDev: DevelopmentResult | null = sensitivityAnalysis?.results.development ?? null
 
   const verdict = verdictFromScore(dev.dealScore)
   const buildMonths = dev.financeTermMonths || 0
@@ -886,9 +885,12 @@ export function DevelopmentResults({
               />
             </div>
           )}
+          {sensitivityError && (
+            <p className="text-[11px] text-destructive" role="alert">{sensitivityError}</p>
+          )}
           {!sensitivityDev && (
             <p className="text-[11px] text-muted-foreground">
-              Move a slider to see stressed vs baseline metrics.
+              {sensitivityLoading ? "Updating the scenario…" : "Move a slider to see stressed vs baseline metrics."}
             </p>
           )}
         </CardContent>

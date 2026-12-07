@@ -1,5 +1,5 @@
-import { scoreDeal } from "./dealScoring"
-import { buildScoringInput } from "./buildScoringInput"
+import type { ScoreResult } from "./dealScoring"
+import { scoreLocal } from "./engine/client"
 import type { BackendResults, CalculationResults, PropertyFormData } from "./types"
 
 /** Reject known numeric contradictions rather than silently rewriting model prose. */
@@ -17,8 +17,13 @@ export function narrativeConflicts(text: string, score: number): boolean {
   return false
 }
 
-export function finalizeAnalysis(data: PropertyFormData, results: CalculationResults, backend: BackendResults): BackendResults {
-  const score = scoreDeal(buildScoringInput(data, results, backend))
+export function finalizeAnalysis(
+  data: PropertyFormData,
+  results: CalculationResults,
+  backend: BackendResults,
+  presetScore?: ScoreResult,
+): BackendResults {
+  const score = presetScore ?? scoreLocal(data, results, backend)
   let withheld = false
   const clean = (text: unknown): string | undefined => {
     if (text == null) return undefined

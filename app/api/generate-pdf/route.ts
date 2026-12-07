@@ -8,8 +8,9 @@ import { getSessionUser } from "@/lib/apiAuth"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { checkCanAnalyse } from "@/lib/usageGate"
 import { tierFromId } from "@/lib/tiers"
-import { scoreDeal } from "@/lib/dealScoring"
-import { buildScoringInput } from "@/lib/buildScoringInput"
+import { analyseDeal, EngineUnavailableError, scoreLocal } from "@/lib/engine/client"
+import { engineSource } from "@/lib/engine/flag"
+import { ENGINE_UNAVAILABLE_MESSAGE } from "@/lib/engine/messages"
 import {
   DealPackageDocument,
   type DealPackageInput,
@@ -28,7 +29,7 @@ import { checkArticle4 } from "@/lib/article4-service"
  *
  * Renders the 8-page branded Deal Package PDF from the exact objects the
  * results page displays. The deal score is recomputed server-side with the
- * same scoreDeal engine the page uses (identical output, tamper-proof);
+ * engine client (local mode matches the page; flask mode fails closed);
  * AI text is passed through verbatim; nothing is recalculated.
  *
  * Access: tier.unlocks.pdfExport (pay_per_analysis / pro / enterprise) or a
@@ -241,11 +242,21 @@ export async function POST(request: Request) {
     ])
   }
 
+  let packageResults = results
+  let scoreResult
   try {
-    // Same scoring engine as the results page — identical numbers.
-    const scoreResult = scoreDeal(
-      buildScoringInput(data, results, backendData ?? undefined),
-    )
+    if (engineSource() === "flask") {
+      try {
+        const analysis = await analyseDeal(data, backendData ?? undefined)
+        packageResults = analysis.results
+        scoreResult = analysis.score
+      } catch (err) {
+        const message = err instanceof EngineUnavailableError ? err.message : ENGINE_UNAVAILABLE_MESSAGE
+        return NextResponse.json({ error: message }, { status: 503 })
+      }
+    } else {
+      scoreResult = scoreLocal(data, results, backendData ?? undefined)
+    }
 
     const [coverImage, floorplanImage, logoImage] = await Promise.all([
       fetchImageDataUri(body.images?.[0]),
@@ -255,7 +266,7 @@ export async function POST(request: Request) {
 
     const input: DealPackageInput = {
       data,
-      results,
+      results: packageResults,
       backendData: backendData ?? null,
       scoreResult,
       refurbAnalysis: body.refurbAnalysis ?? null,

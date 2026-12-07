@@ -1,14 +1,11 @@
 /**
  * Tier 2 — deep analysis. Runs ONLY on Tier 1 survivors, capped per run.
  *
- * REUSES THE EXISTING ENGINES — no calculation logic is duplicated here:
- *   • calculateAll()      (lib/calculations)     — the same function the
- *                                                  manual analyse form calls
- *   • buildScoringInput() (lib/buildScoringInput)— same adapter
- *   • scoreDeal()         (lib/dealScoring)      — same multi-factor scorer
- *   • checkArticle4()     (lib/article4-service) — same Article 4 engine,
- *                                                  threaded in so HMO scores
- *                                                  carry the real hard cap
+ * REUSES THE ENGINE CLIENT — no calculation logic is duplicated here.
+ * Local mode wraps the same calculateAll + scoreDeal path the manual
+ * form uses. Flask mode sends the prepared strategies in one batch and
+ * does not fall back to the local engine.
+ * Article 4 is still threaded in so HMO scores carry the real hard cap.
  *
  * There is deliberately NO AI call here. The manual flow's Flask
  * /ai-analyze step takes 60-90s per request; at 15 listings × N strategies
@@ -21,9 +18,9 @@
  * scores here are the same scores the manual flow would produce from the
  * same inputs.
  */
-import { calculateAll } from "@/lib/calculations"
-import { buildScoringInput } from "@/lib/buildScoringInput"
-import { scoreDeal } from "@/lib/dealScoring"
+import { analyseBatch, analyseLocal } from "@/lib/engine/client"
+import { engineSource } from "@/lib/engine/flag"
+import type { EngineAnalysis } from "@/lib/engine/types"
 import type {
   BackendResults,
   InvestmentType,
@@ -214,6 +211,7 @@ export async function runDeepAnalysis(
   }
 
   const strategyResults: Record<string, StrategyOutcome> = {}
+  const prepared: Array<{ id: string; data: ReturnType<typeof buildFormData>; assumptions: string[] }> = []
 
   for (const label of strategies) {
     const key = label.trim().toUpperCase()
@@ -222,38 +220,62 @@ export async function runDeepAnalysis(
     // Development needs a scheme (unit mix, build costs) that discovery
     // can't infer — skip rather than emit a meaningless score.
     if (investmentType === "development") continue
+    const assumptions: string[] = []
+    prepared.push({
+      id: key,
+      data: buildFormData(listing, investmentType, area, assumptions),
+      assumptions,
+    })
+  }
 
+  const record = (id: string, analysis: EngineAnalysis, assumptions: string[]) => {
+    const results = analysis.results
+    const score = analysis.score
+    strategyResults[id] = {
+      score: score.total,
+      label: score.label,
+      summary: {
+        grossYield: Number.isFinite(results.grossYield) ? results.grossYield : null,
+        netYield: Number.isFinite(results.netYield) ? results.netYield : null,
+        monthlyCashflow: Number.isFinite(results.monthlyCashFlow) ? results.monthlyCashFlow : null,
+        totalCapitalRequired: Number.isFinite(results.totalCapitalRequired)
+          ? results.totalCapitalRequired
+          : null,
+        criticalFlags: (score.criticalFlags ?? []).map((f) => f.message),
+      },
+      assumptions,
+    }
+  }
+
+  if (engineSource() === "flask") {
     try {
-      const assumptions: string[] = []
-      const data = buildFormData(listing, investmentType, area, assumptions)
-
-      // ── The existing engines, unchanged ──────────────────────────────
-      const results = calculateAll(data)
-      const score = scoreDeal(buildScoringInput(data, results, backend))
-
-      strategyResults[key] = {
-        score: score.total,
-        label: score.label,
-        summary: {
-          grossYield: Number.isFinite(results.grossYield) ? results.grossYield : null,
-          netYield: Number.isFinite(results.netYield) ? results.netYield : null,
-          monthlyCashflow: Number.isFinite(results.monthlyCashFlow)
-            ? results.monthlyCashFlow
-            : null,
-          totalCapitalRequired: Number.isFinite(results.totalCapitalRequired)
-            ? results.totalCapitalRequired
-            : null,
-          // Hard-cap / critical flags are surfaced verbatim — a discovered
-          // deal must never look better than the scorer says it is.
-          criticalFlags: (score.criticalFlags ?? []).map((f) => f.message),
-        },
-        assumptions,
+      const batch = await analyseBatch(
+        prepared.map((item) => ({ id: item.id, input: item.data, backend })),
+      )
+      for (const item of prepared) {
+        const row = batch.find((entry) => entry.id === item.id)
+        if (!row?.ok || !row.data) {
+          console.warn(`[discovery/tier2] ${item.id} unavailable for ${listing.listingUrl}`)
+          continue
+        }
+        record(item.id, row.data, item.assumptions)
       }
     } catch (err) {
       console.warn(
-        `[discovery/tier2] ${key} failed for ${listing.listingUrl}:`,
+        `[discovery/tier2] engine unavailable for ${listing.listingUrl}:`,
         err instanceof Error ? err.message : String(err),
       )
+    }
+  } else {
+    for (const item of prepared) {
+      try {
+        record(item.id, analyseLocal(item.data, backend), item.assumptions)
+      } catch (err) {
+        console.warn(
+          `[discovery/tier2] ${item.id} failed for ${listing.listingUrl}:`,
+          err instanceof Error ? err.message : String(err),
+        )
+      }
     }
   }
 
