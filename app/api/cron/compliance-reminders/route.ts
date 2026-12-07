@@ -9,24 +9,22 @@
  *
  * `?dryRun=1` checks the wiring (auth + due list) without sending anything.
  *
- * Auth: Vercel sends `Authorization: Bearer ${CRON_SECRET}` when CRON_SECRET
- * is set in project env vars, matching the other cron routes.
+ * Auth: Vercel sends `Authorization: Bearer ${CRON_SECRET}`. CRON_SECRET is
+ * required. If it is unset the route returns 503.
  */
 
 import { NextResponse } from "next/server"
 import { runComplianceReminderDispatch } from "@/lib/compliance/reminderCron"
+import { cronAuthBody, verifyCronRequest } from "@/lib/cron-auth"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
 export const dynamic = "force-dynamic"
 
 async function handle(req: Request): Promise<NextResponse> {
-  const expected = process.env.CRON_SECRET
-  if (expected) {
-    const header = req.headers.get("authorization") ?? ""
-    if (header !== `Bearer ${expected}`) {
-      return NextResponse.json({ error: "unauthorized" }, { status: 401 })
-    }
+  const auth = verifyCronRequest(req)
+  if (!auth.ok) {
+    return NextResponse.json(cronAuthBody(auth), { status: auth.status })
   }
   const dryRun = new URL(req.url).searchParams.get("dryRun") === "1"
   const result = await runComplianceReminderDispatch({ dryRun })

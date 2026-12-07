@@ -7,26 +7,22 @@
  * just by being registered in the orchestrator.
  *
  * Trigger: the daily Vercel cron in vercel.json. Vercel automatically sends
- * `Authorization: Bearer ${CRON_SECRET}` when CRON_SECRET is set, which we
- * verify. Any external scheduler (Render cron / cron-job.org) can call this
- * too with the same header.
+ * `Authorization: Bearer ${CRON_SECRET}`. CRON_SECRET is required: if it is
+ * unset the route returns 503. Any external scheduler can call this with
+ * the same header.
  */
 import { NextResponse } from "next/server"
 import { runDueAgents } from "@/lib/agents/orchestrator"
+import { cronAuthBody, verifyCronRequest } from "@/lib/cron-auth"
 
 export const runtime = "nodejs"
 export const maxDuration = 300 // agents fan out across many districts/sites
 export const dynamic = "force-dynamic"
 
-function authorised(req: Request): boolean {
-  const expected = process.env.CRON_SECRET
-  if (!expected) return true // no secret configured → allow (e.g. local dev)
-  return (req.headers.get("authorization") ?? "") === `Bearer ${expected}`
-}
-
 async function handle(req: Request): Promise<NextResponse> {
-  if (!authorised(req)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+  const auth = verifyCronRequest(req)
+  if (!auth.ok) {
+    return NextResponse.json(cronAuthBody(auth), { status: auth.status })
   }
   try {
     const summary = await runDueAgents()

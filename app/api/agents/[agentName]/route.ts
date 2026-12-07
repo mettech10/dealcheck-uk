@@ -1,9 +1,9 @@
 /**
  * Self-learning agent runner — POST/GET /api/agents/<slug>
  *
- * Triggered by the Render cron services (see metusa-deal-analyzer/render.yaml),
- * which send `Authorization: Bearer ${CRON_SECRET}`. We reject anything else so
- * the endpoint can't be run from the public internet.
+ * Triggered by an external scheduler, which sends
+ * `Authorization: Bearer ${CRON_SECRET}`. CRON_SECRET is required. If it is
+ * unset the route returns 503.
  *
  * Why we AWAIT the agent (vs the spec's fire-and-forget): Vercel serverless
  * functions are frozen once the response is sent, so any work kicked off after
@@ -13,20 +13,16 @@
  */
 import { NextResponse } from "next/server"
 import { runAgent, agents } from "@/lib/agents/orchestrator"
+import { cronAuthBody, verifyCronRequest } from "@/lib/cron-auth"
 
 export const runtime = "nodejs"
 export const maxDuration = 300 // agents can fan out across many districts/sites
 export const dynamic = "force-dynamic"
 
-function authorised(req: Request): boolean {
-  const expected = process.env.CRON_SECRET
-  if (!expected) return true // no secret configured → allow (e.g. local dev)
-  return (req.headers.get("authorization") ?? "") === `Bearer ${expected}`
-}
-
 async function handle(req: Request, agentName: string): Promise<NextResponse> {
-  if (!authorised(req)) {
-    return NextResponse.json({ error: "unauthorized" }, { status: 401 })
+  const auth = verifyCronRequest(req)
+  if (!auth.ok) {
+    return NextResponse.json(cronAuthBody(auth), { status: auth.status })
   }
 
   if (!(agentName in agents)) {
