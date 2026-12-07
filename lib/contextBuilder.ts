@@ -18,6 +18,7 @@
  */
 import { createAdminClient } from "@/lib/supabase/admin"
 import type { MetalyziContext } from "@/lib/aiGateway"
+import { getMemory, type MemoryItem } from "@/lib/memory/store"
 
 type Loose = Record<string, unknown>
 
@@ -55,6 +56,16 @@ function toStrArray(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []
 }
 
+function memoryPattern(row: MemoryItem): Loose {
+  const content = row.content ?? {}
+  return {
+    description: typeof content.description === "string" ? content.description : row.summary ?? "",
+    frequency: content.frequency ?? 1,
+    insight: content.insight,
+    recommendation: content.recommendation,
+  }
+}
+
 export async function buildContext(
   postcode: string,
   userId: string,
@@ -68,11 +79,25 @@ export async function buildContext(
 
   const supabase = createAdminClient()
 
+  // memory_items first. An empty or failed read falls back to the old tables
+  // so today's prompts keep working before the new table is filled.
+  const [areaMem, profileMem, patternMem, benchMem] = await Promise.all([
+    getMemory({ scope: "platform", subjectId: district, kind: "area_intelligence" }),
+    userId ? getMemory({ scope: "user", subjectId: userId, kind: "profile", userId }) : Promise.resolve([]),
+    label ? getMemory({ scope: "platform", subjectId: area, kind: "deal_pattern" }) : Promise.resolve([]),
+    getMemory({ scope: "platform", subjectId: "global", kind: "benchmark" }),
+  ])
+
   const [areaRes, profileRes, patternRes, benchRes] = await Promise.allSettled([
-    supabase.from("area_intelligence").select("*").eq("postcode_district", district).maybeSingle(),
-    supabase.from("user_investor_profiles").select("*").eq("user_id", userId).maybeSingle(),
-    label
-      ? supabase
+    areaMem.length > 0
+      ? Promise.resolve({ data: null })
+      : supabase.from("area_intelligence").select("*").eq("postcode_district", district).maybeSingle(),
+    profileMem.length > 0
+      ? Promise.resolve({ data: null })
+      : supabase.from("user_investor_profiles").select("*").eq("user_id", userId).maybeSingle(),
+    patternMem.length > 0 || !label
+      ? Promise.resolve({ data: [] as Loose[] })
+      : supabase
           .from("deal_patterns")
           .select("*")
           .eq("postcode_area", area)
@@ -80,18 +105,19 @@ export async function buildContext(
           .eq("active", true)
           .gte("confidence", 0.3)
           .order("frequency", { ascending: false })
-          .limit(3)
-      : Promise.resolve({ data: [] as Loose[] }),
-    // National BTL + HMO yields — NOT filtered by the current strategy.
-    supabase
-      .from("platform_benchmarks")
-      .select("*")
-      .in("metric_name", ["BTL_gross_yield", "HMO_gross_yield"]),
+          .limit(3),
+    benchMem.some((row) => row.key === "BTL_gross_yield" || row.key === "HMO_gross_yield")
+      ? Promise.resolve({ data: [] as Loose[] })
+      : supabase
+          .from("platform_benchmarks")
+          .select("*")
+          .in("metric_name", ["BTL_gross_yield", "HMO_gross_yield"]),
   ])
 
   // ── Area intelligence (gated by confidence) ──────────────────────────────
-  if (areaRes.status === "fulfilled" && areaRes.value.data) {
-    const d = areaRes.value.data as Loose
+  const areaRow = areaMem[0]?.content ?? (areaRes.status === "fulfilled" ? (areaRes.value.data as Loose | null) : null)
+  if (areaRow) {
+    const d = areaRow as Loose
     const confidence = typeof d.confidence_level === "string" ? d.confidence_level : "low"
     if (confidence === "medium" || confidence === "high") {
       context.areaDeals = {
@@ -106,8 +132,10 @@ export async function buildContext(
   }
 
   // ── User profile (gated by 3+ analyses) ──────────────────────────────────
-  if (profileRes.status === "fulfilled" && profileRes.value.data) {
-    const u = profileRes.value.data as Loose
+  const profileRow =
+    profileMem[0]?.content ?? (profileRes.status === "fulfilled" ? (profileRes.value.data as Loose | null) : null)
+  if (profileRow) {
+    const u = profileRow as Loose
     if ((toNum(u.total_analyses) ?? 0) >= 3) {
       context.userProfile = {
         preferredStrategies: toStrArray(u.preferred_strategies),
@@ -121,8 +149,18 @@ export async function buildContext(
   }
 
   // ── Relevant patterns ────────────────────────────────────────────────────
-  if (patternRes.status === "fulfilled" && Array.isArray(patternRes.value.data)) {
-    const rows = patternRes.value.data as Loose[]
+  const patternRows: Loose[] =
+    patternMem.length > 0
+      ? patternMem
+          .filter((row) => (row.confidence ?? Number(row.content?.confidence ?? 0)) >= 0.3)
+          .sort((a, b) => Number(b.content?.frequency ?? 0) - Number(a.content?.frequency ?? 0))
+          .slice(0, 3)
+          .map(memoryPattern)
+      : patternRes.status === "fulfilled" && Array.isArray(patternRes.value.data)
+        ? (patternRes.value.data as Loose[])
+        : []
+  if (patternRows.length > 0) {
+    const rows = patternRows
     if (rows.length > 0) {
       context.relevantPatterns = rows.map((p) => ({
         description: typeof p.description === "string" ? p.description : "",
@@ -134,8 +172,20 @@ export async function buildContext(
   }
 
   // ── Platform benchmarks ──────────────────────────────────────────────────
-  if (benchRes.status === "fulfilled" && Array.isArray(benchRes.value.data)) {
-    const rows = benchRes.value.data as Loose[]
+  const memoryBtl = benchMem.find((row) => row.key === "BTL_gross_yield")
+  const memoryHmo = benchMem.find((row) => row.key === "HMO_gross_yield")
+  const benchRows: Loose[] =
+    memoryBtl || memoryHmo
+      ? [memoryBtl, memoryHmo].filter((row): row is MemoryItem => !!row).map((row) => ({
+          metric_name: row.key,
+          metric_value: row.content?.metric_value ?? row.content?.value ?? null,
+          sample_size: row.content?.sample_size ?? null,
+        }))
+      : benchRes.status === "fulfilled" && Array.isArray(benchRes.value.data)
+        ? (benchRes.value.data as Loose[])
+        : []
+  if (benchRows.length > 0) {
+    const rows = benchRows
     const btl = rows.find((b) => b.metric_name === "BTL_gross_yield")
     const hmo = rows.find((b) => b.metric_name === "HMO_gross_yield")
     if (btl || hmo) {

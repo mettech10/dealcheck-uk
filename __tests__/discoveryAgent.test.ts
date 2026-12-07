@@ -212,6 +212,22 @@ describe("DiscoveryAgent — persistence", () => {
     }
   })
 
+  test("flask engine mode still scrapes and ingests every listing", async () => {
+    const previous = process.env.NEXT_PUBLIC_ENGINE_SOURCE
+    process.env.NEXT_PUBLIC_ENGINE_SOURCE = "flask"
+    h.listings = makeListings(4)
+    h.passUrls = new Set(["https://rm/1"])
+    h.scores = new Map()
+    try {
+      await runAgent()
+      expect(h.upserts).toHaveLength(4)
+      expect(h.deepCalls).toEqual(["https://rm/1"])
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_ENGINE_SOURCE
+      else process.env.NEXT_PUBLIC_ENGINE_SOURCE = previous
+    }
+  })
+
   test("a search with no areas or strategies does no work", async () => {
     h.search = { id: "s1", user_id: null, postcode_areas: [], strategies: [] }
     const res = await runAgent()

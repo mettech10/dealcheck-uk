@@ -79,6 +79,25 @@ export class PlanningMonitorAgent extends BaseAgent {
           await this.sendPlanningAlert(council, districts)
         }
 
+        if (hasA4Consultation || council.status === "proposed" || council.status === "active") {
+          const status = hasA4Consultation && council.status === "none" ? "proposed" : council.status
+          await this.remember([
+            {
+              scope: "platform",
+              subject_id: council.council_name,
+              kind: "article4_signal",
+              key: council.id,
+              content: {
+                status,
+                council: council.council_name,
+                districts: council.postcode_districts ?? [],
+              },
+              summary: `${council.council_name}: Article 4 status ${status}.`,
+              confidence: status === "active" ? 0.9 : 0.5,
+            },
+          ])
+        }
+
         processed++
         await this.sleep(2000) // polite spacing between council fetches
       } catch (err) {

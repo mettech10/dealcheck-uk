@@ -16,6 +16,8 @@
  *  - Loosely typed but no `any`; all reads are defensive.
  */
 import { createAdminClient } from "@/lib/supabase/admin"
+import { METHODOLOGY_VERSION } from "@/lib/engine/messages"
+import { upsertMemory } from "@/lib/memory/store"
 
 type Loose = Record<string, unknown>
 
@@ -158,6 +160,19 @@ async function updateAreaIntelligence(
   updates.dominant_strategy = Object.entries(counts).sort(([, a], [, b]) => b - a)[0][0]
 
   await supabase.from("area_intelligence").upsert(updates, { onConflict: "postcode_district" })
+  await upsertMemory([
+    {
+      scope: "platform",
+      subject_id: district,
+      kind: "area_intelligence",
+      key: "snapshot",
+      content: updates,
+      summary: `${district}: ${newCount} analysed deals, confidence ${String(updates.confidence_level)}.`,
+      source: "pipeline",
+      confidence: updates.confidence_level === "high" ? 0.9 : updates.confidence_level === "medium" ? 0.6 : 0.3,
+      methodology_version: METHODOLOGY_VERSION,
+    },
+  ])
 }
 
 // ── user investor profile ───────────────────────────────────────────────────
@@ -196,29 +211,42 @@ async function updateUserProfile(
   const currentMin = num(e, "typical_budget_min")
   const currentMax = num(e, "typical_budget_max")
 
-  await supabase.from("user_investor_profiles").upsert(
+  const profile: Loose = {
+    user_id: userId,
+    total_analyses: totalAnalyses,
+    total_strategies_used: [...strategies],
+    preferred_strategies: [...strategies],
+    preferred_postcode_areas: [...areas].slice(-10), // keep last 10 areas
+    typical_budget_min: currentMin !== null ? Math.min(currentMin, price ?? currentMin) : price,
+    typical_budget_max: currentMax !== null ? Math.max(currentMax, price ?? currentMax) : price,
+    typical_deposit_pct: num(formData, "deposit", "depositPercent") ?? num(e, "typical_deposit_pct"),
+    typical_mortgage_rate: num(formData, "mortgageRate", "interestRate") ?? num(e, "typical_mortgage_rate"),
+    risk_appetite: riskAppetite,
+    most_active_area: district,
+    avg_deal_score_analysed: runningMean(
+      num(e, "avg_deal_score_analysed"),
+      num(result, "dealScore", "deal_score") ?? 0,
+      totalAnalyses,
+    ),
+    last_active: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  }
+
+  await supabase.from("user_investor_profiles").upsert(profile, { onConflict: "user_id" })
+  await upsertMemory([
     {
+      scope: "user",
+      subject_id: userId,
       user_id: userId,
-      total_analyses: totalAnalyses,
-      total_strategies_used: [...strategies],
-      preferred_strategies: [...strategies],
-      preferred_postcode_areas: [...areas].slice(-10), // keep last 10 areas
-      typical_budget_min: currentMin !== null ? Math.min(currentMin, price ?? currentMin) : price,
-      typical_budget_max: currentMax !== null ? Math.max(currentMax, price ?? currentMax) : price,
-      typical_deposit_pct: num(formData, "deposit", "depositPercent") ?? num(e, "typical_deposit_pct"),
-      typical_mortgage_rate: num(formData, "mortgageRate", "interestRate") ?? num(e, "typical_mortgage_rate"),
-      risk_appetite: riskAppetite,
-      most_active_area: district,
-      avg_deal_score_analysed: runningMean(
-        num(e, "avg_deal_score_analysed"),
-        num(result, "dealScore", "deal_score") ?? 0,
-        totalAnalyses,
-      ),
-      last_active: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+      kind: "profile",
+      key: "investor",
+      content: profile,
+      summary: `Investor profile after ${totalAnalyses} analyses.`,
+      source: "pipeline",
+      confidence: totalAnalyses >= 3 ? 0.7 : 0.4,
+      methodology_version: METHODOLOGY_VERSION,
     },
-    { onConflict: "user_id" },
-  )
+  ])
 }
 
 // ── deal patterns ───────────────────────────────────────────────────────────

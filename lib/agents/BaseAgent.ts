@@ -17,6 +17,8 @@
  *  - agent_run_log columns are snake_case (duration_ms, items_processed).
  */
 import { createAdminClient } from "@/lib/supabase/admin"
+import { METHODOLOGY_VERSION } from "@/lib/engine/messages"
+import { upsertMemory, type MemoryWrite } from "@/lib/memory/store"
 
 export interface AgentResult {
   itemsProcessed: number
@@ -94,11 +96,23 @@ export abstract class BaseAgent {
     return new Promise((resolve) => setTimeout(resolve, ms))
   }
 
+  /** Dual-write a memory_items row. Never throws. */
+  protected async remember(items: Array<Omit<MemoryWrite, "source">>): Promise<void> {
+    await upsertMemory(
+      items.map((item) => ({
+        ...item,
+        source: `agent:${this.name}`,
+        methodology_version: item.methodology_version ?? METHODOLOGY_VERSION,
+      })),
+    )
+  }
+
   /**
    * Upsert a deal pattern by its (pattern_type, postcode_area, strategy)
    * identity — increments frequency + confidence if it already exists.
    * SELECT-then-write because deal_patterns has no unique constraint, and
-   * strategy may be null (platform-wide signals).
+   * strategy may be null (platform-wide signals). Also writes a platform
+   * memory_items row (kind deal_pattern).
    */
   protected async recordPattern(p: {
     pattern_type: string
@@ -119,12 +133,16 @@ export abstract class BaseAgent {
     query = p.strategy === null ? query.is("strategy", null) : query.eq("strategy", p.strategy)
     const { data: existing } = await query.maybeSingle()
 
+    let frequency = 1
+    let confidence = p.confidence ?? 0.5
+
     if (existing) {
       const row = existing as { id: string; frequency: number | null }
-      const freq = (row.frequency ?? 1) + 1
+      frequency = (row.frequency ?? 1) + 1
+      confidence = Math.min(0.95, p.confidence ?? frequency / 20)
       const patch: Record<string, unknown> = {
-        frequency: freq,
-        confidence: Math.min(0.95, p.confidence ?? freq / 20),
+        frequency,
+        confidence,
         updated_at: new Date().toISOString(),
       }
       // Refresh the human-readable fields when the caller supplies fresh ones
@@ -144,11 +162,32 @@ export abstract class BaseAgent {
         insight: p.insight ?? null,
         recommendation: p.recommendation ?? null,
         trigger_conditions: p.trigger_conditions ?? null,
-        frequency: 1,
-        confidence: p.confidence ?? 0.5,
+        frequency,
+        confidence,
         active: true,
       })
     }
+
+    await this.remember([
+      {
+        scope: "platform",
+        subject_id: p.postcode_area || "global",
+        kind: "deal_pattern",
+        key: `${p.pattern_type}:${p.strategy ?? "all"}`,
+        content: {
+          pattern_type: p.pattern_type,
+          strategy: p.strategy,
+          postcode_area: p.postcode_area,
+          description: p.description ?? null,
+          insight: p.insight ?? null,
+          recommendation: p.recommendation ?? null,
+          trigger_conditions: p.trigger_conditions ?? null,
+          frequency,
+        },
+        summary: p.insight || p.description || p.pattern_type,
+        confidence,
+      },
+    ])
   }
 
   /**
