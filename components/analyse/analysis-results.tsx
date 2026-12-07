@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { AdvisorReviewCard } from "@/components/advisor/advisor-review-card"
 import { LicensingPanel } from "@/components/licensing/licensing-panel"
 import { isLicensingCheckerEnabled } from "@/lib/licensing/flag"
 import { licensingInputFromAnalyse } from "@/lib/licensing/request"
@@ -107,6 +108,8 @@ interface AnalysisResultsProps {
   onPdfEvidence?: (evidence: DealPdfEvidence) => void
   /** Saved-analysis id for the current run — used to attach Ltd Co compare. */
   savedAnalysisId?: string | null
+  /** Flask deal id (`?dealId=`). Advisor review is bound to this id. */
+  dealId?: string | null
 }
 
 // Series colours pull from the themed --chart-* tokens so they stay
@@ -1583,6 +1586,7 @@ export function AnalysisResults({
   onRefurbAnalysis,
   onPdfEvidence,
   savedAnalysisId,
+  dealId,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
 
@@ -2611,6 +2615,8 @@ export function AnalysisResults({
           {isLicensingCheckerEnabled() && (
             <LicensingPanel {...licensingInputFromAnalyse(data)} />
           )}
+
+          <AdvisorReviewCard dealId={dealId} />
 
           {/* Article 4 & planning — moved into the sidebar */}
       {/* ── Article 4 & Planning ────────────────────────────────────── */}

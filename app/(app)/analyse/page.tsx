@@ -5,6 +5,7 @@ import Link from "next/link"
 import { readSdltPrefill } from "@/lib/analysis-prefill"
 import { useRouter, useSearchParams } from "next/navigation"
 import Image from "next/image"
+import { useAdvisor } from "@/components/advisor/advisor-context"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { PropertyForm } from "@/components/analyse/property-form"
@@ -45,6 +46,7 @@ import {
   X,
   Share2,
   Search,
+  Sparkles,
 } from "lucide-react"
 import { DealShareModal } from "@/components/analyse/deal-share-modal"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
@@ -379,6 +381,8 @@ function AnalysePage() {
   //      so a refresh doesn't re-trigger the verify call.
   const router = useRouter()
   const searchParams = useSearchParams()
+  const advisor = useAdvisor()
+  const [linkedDealId, setLinkedDealId] = useState<string | null>(null)
   const [paymentBanner, setPaymentBanner] = useState<
     | { kind: "success"; recorded: boolean }
     | { kind: "cancelled" }
@@ -394,6 +398,7 @@ function AnalysePage() {
   // scraping + analysis spend real credits, so the user presses the button.
   useEffect(() => {
     const dealId = searchParams.get("dealId")
+    if (dealId) setLinkedDealId(dealId)
     const taxPrefill = readSdltPrefill(searchParams)
     if (taxPrefill && !dealId && !searchParams.get("url")) {
       setPrefillData(taxPrefill)
@@ -1870,6 +1875,18 @@ function AnalysePage() {
                 New Analysis
               </Button>
 
+              {advisor.enabled && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => advisor.openAdvisor({ dealId: linkedDealId })}
+                  className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+                >
+                  <Sparkles className="size-3.5" />
+                  Ask the Advisor
+                </Button>
+              )}
+
               {/* Share — branded PNG card, no link to the full results */}
               {results && formData && (
                 <Button
@@ -2182,6 +2199,7 @@ function AnalysePage() {
                   setShowUpgrade(true)
                 }}
                 savedAnalysisId={savedAnalysisId}
+                dealId={linkedDealId}
               />
             ) : (
               /* URL mode -- AI text only (no structured data from backend) */

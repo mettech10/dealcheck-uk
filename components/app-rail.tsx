@@ -1,10 +1,11 @@
 "use client"
 
+import { useAdvisor } from "@/components/advisor/advisor-context"
 import { useCredits } from "@/lib/useCredits"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { X } from "lucide-react"
+import { Sparkles, X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   formatCreditsLabel,
@@ -56,6 +57,24 @@ function RailLink({
       <RailDot active={active} />
       {item.label}
     </Link>
+  )
+}
+
+function RailAdvisor({ onNavigate }: { onNavigate?: () => void }) {
+  const advisor = useAdvisor()
+  if (!advisor.enabled) return null
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        advisor.openAdvisor()
+        onNavigate?.()
+      }}
+      className="mb-2 flex w-full items-center gap-2 rounded-[7px] border border-primary/25 bg-primary/10 px-2.5 py-2 text-left text-[13px] font-medium text-primary"
+    >
+      <Sparkles className="size-3.5 shrink-0" />
+      Deal Advisor
+    </button>
   )
 }
 
@@ -150,6 +169,7 @@ export function AppRail({
       </nav>
 
       <div className="border-t border-sidebar-border px-3.5 pb-4 pt-3 text-xs text-muted-foreground dark:border-[#1c222b]">
+        <RailAdvisor onNavigate={onNavigate} />
         <RailCredits />
         <div>UK landlords · deal sourcers</div>
       </div>
