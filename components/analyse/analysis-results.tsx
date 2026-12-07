@@ -62,6 +62,7 @@ import { formatCurrency, formatPercent, calculateDealScore, estimateRefurbCost, 
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
 import { EngineChecksPanel } from "@/components/analyse/engine-checks"
+import { DealFeedback } from "@/components/feedback/deal-feedback"
 import { analyseDeal, analyseLocal } from "@/lib/engine/client"
 import { engineSource } from "@/lib/engine/flag"
 import { ENGINE_UNAVAILABLE_MESSAGE } from "@/lib/engine/messages"
@@ -1864,6 +1865,13 @@ export function AnalysisResults({
           category breakdown.                                          */}
       <DealScorePanel result={scoreResult} hideScore />
       {engineAnalysis?.source === "flask" && <EngineChecksPanel analysis={engineAnalysis} />}
+      <DealFeedback
+        targetType="analysis"
+        targetId={savedAnalysisId ?? dealId ?? null}
+        strategy={data.investmentType}
+        methodologyVersion={engineAnalysis?.methodologyVersion ?? null}
+        scoreTotal={scoreResult.total}
+      />
 
       {/* ── Property facts (EPC band, auto-fetched) ─────────────────── */}
       {(data.epcBand ?? backendData?.epc_band) && (
