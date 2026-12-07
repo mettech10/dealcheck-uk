@@ -17,6 +17,7 @@ import {
   ADVISOR_SUGGESTED_PROMPTS,
   ADVISOR_UNAVAILABLE_MESSAGE,
   ADVISOR_UPGRADE_HREF,
+  advisorUsageLabel,
   disclaimerText,
 } from "@/lib/advisor/copy"
 import type { AdvisorConversationSummary, AdvisorFlag } from "@/lib/advisor/types"
@@ -24,7 +25,7 @@ import { cn } from "@/lib/utils"
 
 export type AdvisorPanelError =
   | { kind: "unavailable"; message: string }
-  | { kind: "rate_limit"; message: string; upgradeHref: string }
+  | { kind: "rate_limit"; message: string; upgradeHref: string; used: number | null; limit: number | null }
   | { kind: "unauthorized"; message: string }
   | { kind: "error"; message: string }
 
@@ -43,6 +44,8 @@ export function toAdvisorPanelError(err: unknown): AdvisorPanelError {
         kind: "rate_limit",
         message: err.message,
         upgradeHref: err.upgradeHref || ADVISOR_UPGRADE_HREF,
+        used: err.used,
+        limit: err.limit,
       }
     }
     if (err.kind === "unauthorized") return { kind: "unauthorized", message: err.message }
@@ -233,9 +236,16 @@ export function AdvisorPanelView({
         >
           <p>{error.kind === "unavailable" ? "Advisor unavailable" : error.message}</p>
           {error.kind === "rate_limit" ? (
-            <Link href={error.upgradeHref} className="mt-1 inline-flex text-sm font-medium text-primary underline">
-              Upgrade to Pro
-            </Link>
+            <>
+              {advisorUsageLabel(error.used, error.limit) ? (
+                <p data-advisor-quota className="mt-1 text-sm font-medium text-foreground">
+                  {advisorUsageLabel(error.used, error.limit)}
+                </p>
+              ) : null}
+              <Link href={error.upgradeHref} className="mt-1 inline-flex text-sm font-medium text-primary underline">
+                Upgrade to Pro
+              </Link>
+            </>
           ) : null}
           {error.kind === "unauthorized" ? (
             <Link href="/login" className="mt-1 inline-flex text-sm font-medium text-primary underline">
@@ -337,23 +347,50 @@ export function AdvisorPanel({ dealId, active }: { dealId: string | null; active
     ])
     setSending(true)
     try {
-      const res = await advisorChat({
-        message,
-        deal_id: dealId,
-        conversation_id: conversationId,
-      })
+      let streamed = false
+      const res = await advisorChat(
+        {
+          message,
+          deal_id: dealId,
+          conversation_id: conversationId,
+        },
+        {
+          onDelta: (chunk) => {
+            streamed = true
+            setMessages((prev) => {
+              const next = [...prev]
+              const last = next[next.length - 1]
+              if (last?.role === "assistant" && last.created_at === "streaming") {
+                next[next.length - 1] = { ...last, content: last.content + chunk }
+                return next
+              }
+              next.push({
+                role: "assistant",
+                content: chunk,
+                created_at: "streaming",
+              })
+              return next
+            })
+          },
+        },
+      )
       setConversationId(res.conversation_id)
       setActiveConversationId(res.conversation_id)
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
+      setMessages((prev) => {
+        const finished = {
+          role: "assistant" as const,
           content: res.reply,
           created_at: new Date().toISOString(),
           flags: res.flags,
           disclaimer: res.disclaimer,
-        },
-      ])
+        }
+        if (!streamed) return [...prev, finished]
+        const next = [...prev]
+        const last = next[next.length - 1]
+        if (last?.role === "assistant") next[next.length - 1] = finished
+        else next.push(finished)
+        return next
+      })
       setListAttempt((n) => n + 1)
     } catch (err) {
       setError(toAdvisorPanelError(err))

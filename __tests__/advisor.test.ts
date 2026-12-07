@@ -21,7 +21,7 @@ vi.mock("@/lib/compliance/session", () => ({
 import { GET, POST } from "@/app/api/advisor/[...path]/route"
 import { AdvisorPanelView } from "@/components/advisor/advisor-panel"
 import { AdvisorReviewBody } from "@/components/advisor/advisor-review-card"
-import { advisorChat, listAdvisorConversations, requestAdvisorReview } from "@/lib/advisor/client"
+import { advisorChat, getAdvisorConversation, listAdvisorConversations, requestAdvisorReview } from "@/lib/advisor/client"
 import { ADVISOR_DISCLAIMER, ADVISOR_SUGGESTED_PROMPTS } from "@/lib/advisor/copy"
 import { isAdvisorEnabled } from "@/lib/advisor/flag"
 import { parseAdvisorMarkdown, safeAdvisorHref } from "@/lib/advisor/markdown"
@@ -50,13 +50,15 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 const chatPayload = {
-  reply: "The yield is thin.\n\n- Check the licence\n- **Stress** the rate",
   conversation_id: "conv-1",
+  reply: "The yield is thin.\n\n- Check the licence\n- **Stress** the rate",
   flags: [
-    { severity: "info", title: "Area", detail: "Quiet street" },
-    { severity: "stop", title: "Article 4", detail: "Conversion is restricted" },
+    { code: "demand", severity: "warning", title: "Weak demand evidence", detail: "Ratio is high" },
+    { code: "cashflow", severity: "deal_killer", title: "Negative cash flow", detail: "Monthly cash flow is negative" },
   ],
   disclaimer: "Research aid. This is not financial, legal or tax advice.",
+  deal_id: "deal-1",
+  topics: ["advisor-policy", "law-currency"],
 }
 
 describe("advisor flag", () => {
@@ -130,49 +132,60 @@ describe("advisor markdown", () => {
 })
 
 describe("advisor review card", () => {
-  test("shows verdict, flags in severity order, missing data and the disclaimer", () => {
+  test("shows verdict_label, flags in policy order, missing data and the disclaimer", () => {
     const html = renderToStaticMarkup(
       React.createElement(AdvisorReviewBody, {
         state: {
           status: "ready",
           review: {
+            deal_id: "deal-1",
             verdict: "caution",
+            verdict_label: "Conditional",
             flags: [
-              { severity: "info", title: "Area note", detail: "Quiet street" },
-              { severity: "stop", title: "Article 4", detail: "HMO conversion restricted" },
-              { severity: "caution", title: "Licence fee", detail: "Budget the fee" },
+              { code: "missing_data", severity: "info", title: "Missing data", detail: "Engine figures are absent" },
+              { code: "permission_legality", severity: "deal_killer", title: "Article 4 direction", detail: "HMO conversion restricted" },
+              { code: "demand", severity: "warning", title: "Weak demand evidence", detail: "Budget the fee" },
             ],
             missing_data: ["EPC band", "Room sizes"],
-            summary: "Hold off until the licence is clear.",
+            explanation: "Hold off until the licence is clear.",
             disclaimer: "This is not financial, legal or tax advice.",
+            topics: ["advisor-policy"],
+            source: "model",
           },
         },
       }),
     )
     expect(html).toContain('data-advisor-verdict="caution"')
-    const flags = [...html.matchAll(/data-advisor-flag="(stop|caution|info)"/g)].map((match) => match[1])
-    expect(flags).toEqual(["stop", "caution", "info"])
+    expect(html).toContain("Conditional")
+    const flags = [...html.matchAll(/data-advisor-flag="([a-z0-9_]+)"/g)].map((match) => match[1])
+    expect(flags).toEqual(["permission_legality", "demand", "missing_data"])
+    expect(html).toContain('data-advisor-severity="deal_killer"')
+    expect(html).toContain('data-advisor-severity="warning"')
+    expect(html).toContain('data-advisor-severity="info"')
     expect(orderAdvisorFlags([
-      { severity: "info", title: "a", detail: "" },
-      { severity: "stop", title: "b", detail: "" },
-    ]).map((flag) => flag.severity)).toEqual(["stop", "info"])
+      { code: "roi", severity: "warning", title: "a", detail: "" },
+      { code: "permission_legality", severity: "deal_killer", title: "b", detail: "" },
+    ]).map((flag) => flag.code)).toEqual(["permission_legality", "roi"])
     expect(html).toContain("EPC band")
     expect(html).toContain("Room sizes")
     expect(html).toContain("not financial, legal or tax advice")
     expect(html).toContain("Hold off until the licence is clear.")
+    expect(html).not.toContain("summary")
   })
 
-  test("rate limit offers an upgrade to Pro", () => {
+  test("rate limit shows used/limit today and an upgrade to Pro", () => {
     const html = renderToStaticMarkup(
       React.createElement(AdvisorReviewBody, {
         state: {
           status: "rate_limit",
-          message: "You've reached the Advisor limit on your plan.",
+          message: "Daily Deal Advisor limit reached for the free plan.",
           upgradeHref: "/account#credits",
+          used: 8,
+          limit: 8,
         },
       }),
     )
-    expect(html).toContain("Advisor limit")
+    expect(html).toContain("8/8 today")
     expect(html).toContain('href="/account#credits"')
     expect(html).toContain("Upgrade to Pro")
   })
@@ -194,7 +207,7 @@ describe("advisor panel", () => {
     const html = renderToStaticMarkup(
       React.createElement(AdvisorPanelView, {
         dealId: "deal-9",
-        conversations: [{ id: "c1", title: "Yield check", deal_id: "deal-9", updated_at: "" }],
+        conversations: [{ id: "c1", title: "Yield check", deal_id: "deal-9", deal_source: "deals", created_at: "", updated_at: "" }],
         activeConversationId: null,
         messages: [],
         sending: false,
@@ -228,7 +241,10 @@ describe("advisor client", () => {
     vi.stubGlobal("fetch", fetchMock)
     const result = await advisorChat({ message: "Is this deal worth it?", deal_id: "deal-1" })
     expect(result.reply).toContain("yield")
-    expect(result.flags[0]?.severity).toBe("stop")
+    expect(result.flags[0]?.code).toBe("cashflow")
+    expect(result.flags[0]?.severity).toBe("deal_killer")
+    expect(result.deal_id).toBe("deal-1")
+    expect(result.topics).toEqual(["advisor-policy", "law-currency"])
     expect(result.disclaimer).toMatch(/not financial, legal or tax advice/)
     expect(fetchMock).toHaveBeenCalledTimes(1)
     const [url, init] = fetchMock.mock.calls[0]
@@ -237,6 +253,7 @@ describe("advisor client", () => {
     expect(JSON.parse(init.body)).toEqual({
       message: "Is this deal worth it?",
       deal_id: "deal-1",
+      stream: true,
     })
     expect(String(url)).not.toContain("onrender.com")
   })
@@ -245,13 +262,23 @@ describe("advisor client", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
-        jsonResponse({ error: "plan_limit", message: "Monthly advisor cap", upgrade_href: "/account#credits" }, 429),
+        jsonResponse({
+          error: "rate_limited",
+          message: "Daily Deal Advisor limit reached for the free plan.",
+          plan: "free",
+          limit: 8,
+          used: 8,
+          upgrade_href: "/account#credits",
+        }, 429),
       ),
     )
     await expect(requestAdvisorReview("deal-1")).rejects.toMatchObject({
       kind: "rate_limit",
       upgradeHref: "/account#credits",
-      message: "Monthly advisor cap",
+      message: "Daily Deal Advisor limit reached for the free plan.",
+      plan: "free",
+      used: 8,
+      limit: 8,
     })
   })
 
@@ -275,6 +302,89 @@ describe("advisor client", () => {
       kind: "unavailable",
       message: "Advisor unavailable",
     })
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "advisor_disabled", message: "Deal Advisor is not enabled." }, 404)),
+    )
+    await expect(advisorChat({ message: "hi", stream: false })).rejects.toMatchObject({
+      kind: "unavailable",
+      message: "Advisor unavailable",
+    })
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "not_found", message: "Conversation not found." }, 404)),
+    )
+    await expect(getAdvisorConversation("conv-1")).rejects.toMatchObject({
+      kind: "error",
+      message: "Conversation not found.",
+    })
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({ error: "validation_error", message: "message is required." }, 400)),
+    )
+    await expect(advisorChat({ message: "", stream: false })).rejects.toMatchObject({
+      kind: "error",
+      status: 400,
+      message: "message is required.",
+    })
+  })
+
+  test("reads the conversations object and assembles an SSE chat", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      jsonResponse({
+        conversations: [
+          {
+            id: "conv-1",
+            deal_id: "deal-1",
+            deal_source: "saved_analyses",
+            title: "Yield check",
+            created_at: "2026-12-07T00:00:00Z",
+            updated_at: "2026-12-07T00:00:00Z",
+          },
+        ],
+      }),
+    )
+    vi.stubGlobal("fetch", fetchMock)
+    const rows = await listAdvisorConversations()
+    expect(rows[0]?.deal_source).toBe("saved_analyses")
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/advisor/conversations?limit=50")
+
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse([])))
+    await expect(listAdvisorConversations()).rejects.toMatchObject({ kind: "unavailable" })
+
+    const sse = [
+      "event: meta",
+      `data: ${JSON.stringify({
+        conversation_id: "conv-1",
+        flags: chatPayload.flags,
+        disclaimer: chatPayload.disclaimer,
+        deal_id: "deal-1",
+        topics: ["cashflow"],
+      })}`,
+      "",
+      "event: delta",
+      `data: ${JSON.stringify({ text: "The yield" })}`,
+      "",
+      "event: delta",
+      `data: ${JSON.stringify({ text: " is thin." })}`,
+      "",
+      "event: done",
+      `data: ${JSON.stringify({ conversation_id: "conv-1" })}`,
+      "",
+    ].join("\n")
+    const deltas: string[] = []
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(sse, { headers: { "Content-Type": "text/event-stream" } })),
+    )
+    const streamed = await advisorChat({ message: "hi" }, { onDelta: (text) => deltas.push(text) })
+    expect(streamed.reply).toBe("The yield is thin.")
+    expect(deltas.join("")).toBe("The yield is thin.")
+    expect(streamed.flags.map((flag) => flag.code)).toEqual(["cashflow", "demand"])
+    expect(streamed.topics).toEqual(["cashflow"])
   })
 })
 
@@ -358,16 +468,30 @@ describe("advisor proxy route", () => {
     expect((await chat.json()).conversation_id).toBe("conv-1")
 
     fetchMock.mockResolvedValueOnce(
-      jsonResponse([{ id: "conv-1", title: "Yield", deal_id: "deal-1", updated_at: "2026-12-07T00:00:00Z" }]),
+      jsonResponse({
+        conversations: [{
+          id: "conv-1",
+          title: "Yield",
+          deal_id: "deal-1",
+          deal_source: "saved_analyses",
+          created_at: "2026-12-07T00:00:00Z",
+          updated_at: "2026-12-07T00:00:00Z",
+        }],
+      }),
     )
-    const list = await GET(new Request("http://localhost/api/advisor/conversations"), ctx(["conversations"]))
+    const list = await GET(new Request("http://localhost/api/advisor/conversations?limit=50"), ctx(["conversations"]))
     expect(list.status).toBe(200)
+    expect(await list.json()).toMatchObject({ conversations: [{ deal_source: "saved_analyses" }] })
 
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
         id: "conv-1",
         deal_id: "deal-1",
-        messages: [{ role: "user", content: "Hi", created_at: "2026-12-07T00:00:00Z" }],
+        deal_source: "saved_analyses",
+        title: "Yield",
+        created_at: "2026-12-07T00:00:00Z",
+        updated_at: "2026-12-07T00:00:00Z",
+        messages: [{ id: "m1", role: "user", content: "Hi", flags: [], created_at: "2026-12-07T00:00:00Z" }],
       }),
     )
     const one = await GET(
@@ -378,11 +502,15 @@ describe("advisor proxy route", () => {
 
     fetchMock.mockResolvedValueOnce(
       jsonResponse({
+        deal_id: "deal-1",
         verdict: "go",
+        verdict_label: "Looks workable",
         flags: [],
         missing_data: [],
-        summary: "Numbers clear the hurdle.",
+        explanation: "Numbers clear the hurdle.",
         disclaimer: "This is not financial, legal or tax advice.",
+        topics: ["advisor-policy"],
+        source: "model",
       }),
     )
     const review = await POST(
@@ -397,7 +525,7 @@ describe("advisor proxy route", () => {
     const calls = fetchMock.mock.calls.map((call) => call[0] as string)
     expect(calls).toEqual([
       "https://analyzer.example/v1/advisor/chat",
-      "https://analyzer.example/v1/advisor/conversations",
+      "https://analyzer.example/v1/advisor/conversations?limit=50",
       "https://analyzer.example/v1/advisor/conversations/conv-1",
       "https://analyzer.example/v1/advisor/review",
     ])
@@ -452,7 +580,7 @@ describe("advisor proxy route", () => {
       message: "Advisor unavailable",
     })
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ error: "boom" }, 500)))
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ error: "internal_error", message: "The advisor hit an unexpected error." }, 500)))
     const crashed = await POST(
       new Request("http://localhost/api/advisor/review", {
         method: "POST",
@@ -460,22 +588,66 @@ describe("advisor proxy route", () => {
       }),
       ctx(["review"]),
     )
-    expect(crashed.status).toBe(503)
-    expect((await crashed.json()).message).toBe("Advisor unavailable")
+    expect(crashed.status).toBe(502)
+    expect(await crashed.json()).toMatchObject({
+      error: "advisor_unavailable",
+      message: "Advisor unavailable",
+    })
 
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ error: "plan_limit" }, 429)))
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse({ error: "storage_unavailable", message: "Supabase is down" }, 503)))
+    const storage = await GET(new Request("http://localhost/api/advisor/conversations"), ctx(["conversations"]))
+    expect(storage.status).toBe(503)
+    expect(await storage.json()).toMatchObject({
+      error: "storage_unavailable",
+      message: "Advisor unavailable",
+    })
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(jsonResponse({
+        error: "rate_limited",
+        message: "Daily Deal Advisor limit reached for the free plan.",
+        plan: "free",
+        limit: 8,
+        used: 8,
+      }, 429)),
+    )
     const limited = await POST(
       new Request("http://localhost/api/advisor/chat", {
         method: "POST",
-        body: JSON.stringify({ message: "hi" }),
+        body: JSON.stringify({ message: "hi", stream: true }),
       }),
       ctx(["chat"]),
     )
     expect(limited.status).toBe(429)
     expect(await limited.json()).toMatchObject({
-      code: "rate_limit",
+      error: "rate_limited",
+      plan: "free",
+      limit: 8,
+      used: 8,
       upgrade_href: "/account#credits",
     })
+  })
+
+  test("passes a chat event stream through without parsing it as JSON", async () => {
+    process.env.NEXT_PUBLIC_ADVISOR_ENABLED = "true"
+    process.env.ANALYZER_API_URL = "https://analyzer.example"
+    authMock.mockResolvedValue(signedIn)
+    const sse = "event: delta\ndata: {\"text\":\"Hello\"}\n\nevent: done\ndata: {\"conversation_id\":\"conv-1\"}\n\n"
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(sse, { status: 200, headers: { "Content-Type": "text/event-stream" } })),
+    )
+    const res = await POST(
+      new Request("http://localhost/api/advisor/chat", {
+        method: "POST",
+        body: JSON.stringify({ message: "hi", stream: true }),
+      }),
+      ctx(["chat"]),
+    )
+    expect(res.status).toBe(200)
+    expect(res.headers.get("content-type")).toContain("text/event-stream")
+    expect(await res.text()).toContain("event: delta")
   })
 
   test("rejects paths outside the advisor contract", async () => {

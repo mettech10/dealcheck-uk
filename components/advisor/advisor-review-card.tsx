@@ -10,14 +10,14 @@ import { useAdvisor } from "@/components/advisor/advisor-context"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { AdvisorClientError, requestAdvisorReview } from "@/lib/advisor/client"
-import { ADVISOR_UNAVAILABLE_MESSAGE, ADVISOR_UPGRADE_HREF } from "@/lib/advisor/copy"
+import { ADVISOR_UNAVAILABLE_MESSAGE, ADVISOR_UPGRADE_HREF, advisorUsageLabel } from "@/lib/advisor/copy"
 import type { AdvisorReview } from "@/lib/advisor/types"
 
 export type AdvisorReviewState =
   | { status: "idle" }
   | { status: "loading" }
   | { status: "unavailable"; message: string }
-  | { status: "rate_limit"; message: string; upgradeHref: string }
+  | { status: "rate_limit"; message: string; upgradeHref: string; used: number | null; limit: number | null }
   | { status: "unauthorized"; message: string }
   | { status: "error"; message: string }
   | { status: "ready"; review: AdvisorReview }
@@ -29,6 +29,8 @@ export function reviewStateFromError(err: unknown): Exclude<AdvisorReviewState, 
         status: "rate_limit",
         message: err.message,
         upgradeHref: err.upgradeHref || ADVISOR_UPGRADE_HREF,
+        used: err.used,
+        limit: err.limit,
       }
     }
     if (err.kind === "unauthorized") return { status: "unauthorized", message: err.message }
@@ -54,7 +56,9 @@ export function AdvisorReviewBody({
             <Sparkles className="size-4 text-primary" />
             <CardTitle className="text-sm">Advisor review</CardTitle>
           </div>
-          {state.status === "ready" ? <AdvisorVerdictBadge verdict={state.review.verdict} /> : null}
+          {state.status === "ready" ? (
+            <AdvisorVerdictBadge verdict={state.review.verdict} label={state.review.verdict_label} />
+          ) : null}
         </div>
         <CardDescription>Indicative read of this deal. Not a decision to buy.</CardDescription>
       </CardHeader>
@@ -95,6 +99,11 @@ export function AdvisorReviewBody({
         {state.status === "rate_limit" ? (
           <div data-advisor-state="rate-limit" className="rounded-lg border border-warning/40 bg-warning/10 px-3 py-2">
             <p className="text-sm text-foreground">{state.message}</p>
+            {advisorUsageLabel(state.used, state.limit) ? (
+              <p data-advisor-quota className="mt-1 text-sm font-medium text-foreground">
+                {advisorUsageLabel(state.used, state.limit)}
+              </p>
+            ) : null}
             <Link
               href={state.upgradeHref}
               className="mt-1 inline-flex text-sm font-medium text-primary underline"
@@ -126,8 +135,11 @@ export function AdvisorReviewBody({
 
         {state.status === "ready" ? (
           <>
-            {state.review.summary ? (
-              <AdvisorMarkdown source={state.review.summary} className="space-y-2 text-sm leading-relaxed" />
+            {state.review.source === "fallback" ? (
+              <p className="text-xs text-muted-foreground">Based on the stored figures.</p>
+            ) : null}
+            {state.review.explanation ? (
+              <AdvisorMarkdown source={state.review.explanation} className="space-y-2 text-sm leading-relaxed" />
             ) : null}
             <AdvisorFlagList flags={state.review.flags} />
             {state.review.missing_data.length > 0 ? (

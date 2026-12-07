@@ -140,9 +140,13 @@ async function proxy(request: Request, path: string[]): Promise<NextResponse> {
     return unavailable()
   }
 
-  if (upstream.status >= 500) {
-    console.warn("[advisor] flask status", upstream.status)
-    return unavailable()
+  const contentType = upstream.headers.get("content-type") || ""
+  if (upstream.ok && contentType.includes("text/event-stream") && upstream.body) {
+    const headers = new Headers(NO_STORE)
+    headers.set("Content-Type", "text/event-stream; charset=utf-8")
+    headers.set("Cache-Control", "no-cache, no-transform")
+    headers.set("X-Accel-Buffering", "no")
+    return new NextResponse(upstream.body, { status: 200, headers })
   }
 
   let parsed: unknown = null
@@ -163,8 +167,7 @@ async function proxy(request: Request, path: string[]): Promise<NextResponse> {
     return json(
       {
         ...row,
-        error: typeof row.error === "string" ? row.error : "rate_limit",
-        code: "rate_limit",
+        error: "rate_limited",
         message: messageFromBody(parsed) ?? ADVISOR_RATE_LIMIT_MESSAGE,
         upgrade_href: safeUpgradeHref(row.upgrade_href ?? ADVISOR_UPGRADE_HREF),
       },
@@ -172,9 +175,21 @@ async function proxy(request: Request, path: string[]): Promise<NextResponse> {
     )
   }
 
+  if (upstream.status >= 500) {
+    console.warn("[advisor] flask status", upstream.status)
+    const code = upstream.status === 503 ? "storage_unavailable" : "advisor_unavailable"
+    const row =
+      parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : {}
+    const error =
+      row.error === "storage_unavailable" || row.error === "advisor_unavailable" ? row.error : code
+    return json({ error, message: ADVISOR_UNAVAILABLE_MESSAGE }, upstream.status === 503 ? 503 : 502)
+  }
+
   if (parsed == null) {
     if (upstream.ok) return unavailable()
-    return json({ error: "Advisor request failed" }, upstream.status || 502)
+    return json({ error: "Advisor request failed", message: "Advisor request failed." }, upstream.status || 502)
   }
 
   return json(parsed, upstream.status)

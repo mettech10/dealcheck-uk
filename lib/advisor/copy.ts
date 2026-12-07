@@ -26,6 +26,16 @@ export function disclaimerText(raw: string | null | undefined): string {
   return `${text} This is not financial, legal or tax advice.`
 }
 
+/** Daily cap from Flask 429 `{ used, limit }`. */
+export function advisorUsageLabel(
+  used: number | null | undefined,
+  limit: number | null | undefined,
+): string | null {
+  if (typeof used !== "number" || typeof limit !== "number") return null
+  if (!Number.isFinite(used) || !Number.isFinite(limit)) return null
+  return `${used}/${limit} today`
+}
+
 /** Only same-origin paths. External upgrade links are dropped. */
 export function safeUpgradeHref(raw: unknown): string {
   if (typeof raw !== "string") return ADVISOR_UPGRADE_HREF

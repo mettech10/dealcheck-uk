@@ -3,15 +3,15 @@ import type { AdvisorFlag, AdvisorSeverity, AdvisorVerdict } from "@/lib/advisor
 import { cn } from "@/lib/utils"
 
 const SEVERITY_TONE: Record<AdvisorSeverity, { row: string; badge: string; label: string }> = {
-  stop: {
+  deal_killer: {
     row: "border-destructive/40 bg-destructive/5",
     badge: "border-destructive/30 bg-destructive/15 text-destructive",
-    label: "Stop",
+    label: "Deal killer",
   },
-  caution: {
+  warning: {
     row: "border-warning/40 bg-warning/5",
     badge: "border-warning/30 bg-warning/15 text-warning",
-    label: "Caution",
+    label: "Warning",
   },
   info: {
     row: "border-border bg-muted/40",
@@ -20,32 +20,22 @@ const SEVERITY_TONE: Record<AdvisorSeverity, { row: string; badge: string; label
   },
 }
 
-const VERDICT_TONE: Record<AdvisorVerdict, { badge: string; label: string }> = {
-  go: {
-    badge: "border-success/40 bg-success/15 text-success",
-    label: "Go",
-  },
-  caution: {
-    badge: "border-warning/40 bg-warning/15 text-warning",
-    label: "Caution",
-  },
-  stop: {
-    badge: "border-destructive/40 bg-destructive/15 text-destructive",
-    label: "Stop",
-  },
+const VERDICT_TONE: Record<AdvisorVerdict, string> = {
+  go: "border-success/40 bg-success/15 text-success",
+  caution: "border-warning/40 bg-warning/15 text-warning",
+  stop: "border-destructive/40 bg-destructive/15 text-destructive",
 }
 
-export function AdvisorVerdictBadge({ verdict }: { verdict: AdvisorVerdict }) {
-  const tone = VERDICT_TONE[verdict]
+export function AdvisorVerdictBadge({ verdict, label }: { verdict: AdvisorVerdict; label: string }) {
   return (
     <span
       data-advisor-verdict={verdict}
       className={cn(
-        "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide",
-        tone.badge,
+        "inline-flex max-w-[16rem] items-center rounded-full border px-2.5 py-0.5 text-left text-xs font-semibold leading-snug",
+        VERDICT_TONE[verdict],
       )}
     >
-      {tone.label}
+      {label}
     </span>
   )
 }
@@ -59,8 +49,9 @@ export function AdvisorFlagList({ flags }: { flags: AdvisorFlag[] }) {
         const tone = SEVERITY_TONE[flag.severity]
         return (
           <div
-            key={`${flag.severity}-${flag.title}-${index}`}
-            data-advisor-flag={flag.severity}
+            key={`${flag.code}-${index}`}
+            data-advisor-flag={flag.code}
+            data-advisor-severity={flag.severity}
             className={cn("rounded-lg border p-3", tone.row)}
           >
             <div className="flex items-start justify-between gap-2">
