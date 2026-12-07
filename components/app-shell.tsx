@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
+import { AdvisorHost } from "@/components/advisor/advisor-host"
 import { AppRail } from "@/components/app-rail"
 import { useAppShell } from "@/components/app-shell-context"
 import {
@@ -34,7 +35,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
   }, [pathname])
 
   return (
-    <>
+    <AdvisorHost>
       <aside
         data-app-rail-aside
         className="fixed inset-y-0 left-0 z-40 hidden w-[228px] border-r border-sidebar-border dark:border-[#1c222b] lg:flex print:hidden"
@@ -69,6 +70,6 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
       <div data-app-shell className="min-w-0 max-lg:pl-14 lg:pl-[228px] print:!pl-0">
         {children}
       </div>
-    </>
+    </AdvisorHost>
   )
 }
