@@ -68,9 +68,9 @@ export function EngineChecksPanel({ analysis }: { analysis: EngineAnalysis }) {
           <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Assumptions used
           </h4>
-          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+          <ul className="flex flex-col gap-1">
             {assumptions.map((row) => (
-              <li key={row.key} className="flex items-baseline justify-between gap-3 text-sm">
+              <li key={row.key} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 text-sm">
                 <span className="text-muted-foreground">{row.label}</span>
                 <span className="font-medium text-foreground">
                   {typeof row.value === "number" ? row.value.toLocaleString("en-GB") : row.value}

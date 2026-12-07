@@ -34,7 +34,7 @@ function AdvisorChrome() {
           <SheetDescription className="sr-only">
             Chat with the Deal Advisor. This is not financial, legal or tax advice.
           </SheetDescription>
-          <AdvisorPanel dealId={advisor.dealId} active={advisor.open} />
+          <AdvisorPanel dealId={advisor.dealId} dealSource={advisor.dealSource} active={advisor.open} />
         </SheetContent>
       </Sheet>
     </>

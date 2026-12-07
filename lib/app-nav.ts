@@ -12,6 +12,7 @@
  *     unless the extension opened it. It is omitted from the rail.
  */
 
+import { isMarketplaceEnabled } from "@/lib/marketplace/flag"
 import { isLicensingCheckerEnabled } from "@/lib/licensing/flag"
 
 export interface AppNavItem {
@@ -66,10 +67,21 @@ export const SECONDARY_NAV: readonly AppNavItem[] = [
   },
 ]
 
+const MARKETPLACE_NAV: AppNavItem = {
+  href: "/marketplace",
+  label: "Available deals",
+  match: ["/marketplace"],
+}
+
 export function visiblePrimaryNav(): AppNavItem[] {
-  return PRIMARY_NAV.filter((item) =>
+  const items = PRIMARY_NAV.filter((item) =>
     item.href === "/tools/licensing-checker" ? isLicensingCheckerEnabled() : true,
   )
+  if (isMarketplaceEnabled()) {
+    const afterDiscovery = items.findIndex((item) => item.href === "/discovery")
+    items.splice(afterDiscovery + 1, 0, MARKETPLACE_NAV)
+  }
+  return items
 }
 
 export function isNavItemActive(pathname: string, item: AppNavItem): boolean {

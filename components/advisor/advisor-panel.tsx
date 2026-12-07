@@ -299,7 +299,15 @@ export function AdvisorPanelView({
   )
 }
 
-export function AdvisorPanel({ dealId, active }: { dealId: string | null; active: boolean }) {
+export function AdvisorPanel({
+  dealId,
+  dealSource,
+  active,
+}: {
+  dealId: string | null
+  dealSource?: "saved_analyses" | "deals" | "marketplace_deals" | null
+  active: boolean
+}) {
   const [conversations, setConversations] = useState<AdvisorConversationSummary[]>([])
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null)
   const [conversationId, setConversationId] = useState<string | null>(null)
@@ -318,7 +326,7 @@ export function AdvisorPanel({ dealId, active }: { dealId: string | null; active
     setMessages([])
     setError(null)
     setDraft("")
-  }, [dealId])
+  }, [dealId, dealSource])
 
   useEffect(() => {
     if (!active) return
@@ -352,6 +360,7 @@ export function AdvisorPanel({ dealId, active }: { dealId: string | null; active
         {
           message,
           deal_id: dealId,
+          deal_source: dealSource,
           conversation_id: conversationId,
         },
         {

@@ -2,7 +2,8 @@
 
 import { useState, useCallback, useEffect, useRef, Suspense } from "react"
 import Link from "next/link"
-import { readSdltPrefill } from "@/lib/analysis-prefill"
+import { readMarketplacePrefill, readSdltPrefill } from "@/lib/analysis-prefill"
+import type { AdvisorDealSource } from "@/components/advisor/advisor-context"
 import { useRouter, useSearchParams } from "next/navigation"
 import Image from "next/image"
 import { useAdvisor } from "@/components/advisor/advisor-context"
@@ -386,6 +387,7 @@ function AnalysePage() {
   const searchParams = useSearchParams()
   const advisor = useAdvisor()
   const [linkedDealId, setLinkedDealId] = useState<string | null>(null)
+  const [advisorDealSource, setAdvisorDealSource] = useState<AdvisorDealSource | undefined>(undefined)
   const [paymentBanner, setPaymentBanner] = useState<
     | { kind: "success"; recorded: boolean }
     | { kind: "cancelled" }
@@ -402,6 +404,15 @@ function AnalysePage() {
   useEffect(() => {
     const dealId = searchParams.get("dealId")
     if (dealId) setLinkedDealId(dealId)
+    if (searchParams.get("from") === "marketplace") {
+      setAdvisorDealSource("marketplace_deals")
+      const marketplacePrefill = readMarketplacePrefill(searchParams)
+      if (marketplacePrefill) {
+        setPrefillData(marketplacePrefill)
+        setInputMode("manual")
+      }
+      return
+    }
     const taxPrefill = readSdltPrefill(searchParams)
     if (taxPrefill && !dealId && !searchParams.get("url")) {
       setPrefillData(taxPrefill)
@@ -1915,7 +1926,7 @@ function AnalysePage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => advisor.openAdvisor({ dealId: linkedDealId })}
+                  onClick={() => advisor.openAdvisor({ dealId: linkedDealId, dealSource: advisorDealSource })}
                   className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
                 >
                   <Sparkles className="size-3.5" />
