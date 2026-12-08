@@ -101,6 +101,10 @@ export interface PropertyFormData {
   bridgingTermMonths?: number // typically 3-18 months
   bridgingArrangementFee?: number // % of loan
   bridgingExitFee?: number // % of loan
+  /** How bridge interest is paid. "rolled-up" (default): added to the balance
+   *  repaid at exit. "retained": deducted from the advance at completion, so
+   *  the buyer funds it on day one. */
+  bridgingInterestTreatment?: "rolled-up" | "retained"
 
   // BRR / Flip
   arv?: number // After Repair Value
@@ -284,7 +288,19 @@ export interface CalculationResults {
     totalCost: number
     totalRepayment: number
     apr: number
+    /** "rolled-up" | "retained" — see PropertyFormData.bridgingInterestTreatment. */
+    interestTreatment?: "rolled-up" | "retained"
+    /** Paid at completion and included in totalCapitalRequired:
+     *  arrangement fee + interest if retained. */
+    upfrontCost?: number
+    /** Balance due when the bridge ends: loan + rolled-up interest + exit fee. */
+    exitLiability?: number
+    /** Month the bridge must be repaid (refinance or sale). */
+    termEndsMonth?: number
   }
+  /** True when a bridged purchase has no refinance modelled: the projection
+   *  carries the bridge exit liability as the loan balance. */
+  projectionAssumesNoRefinance?: boolean
 
   // Yields
   grossYield: number

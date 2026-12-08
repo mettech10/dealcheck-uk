@@ -29,6 +29,7 @@ export const propertyFormSchema = z.object({
   bridgingTermMonths: z.coerce.number().min(1).max(36).optional(),
   bridgingArrangementFee: z.coerce.number().min(0).max(5).optional(),
   bridgingExitFee: z.coerce.number().min(0).max(5).optional(),
+  bridgingInterestTreatment: z.enum(["rolled-up", "retained"]).optional(),
   // BRR / Flip
   arv: z.coerce.number().min(0).optional(),
   arvBasis: z.enum(["comparables", "surveyor", "agent", "manual"]).optional(),

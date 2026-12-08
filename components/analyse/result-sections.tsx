@@ -251,10 +251,13 @@ export function FiveYearProjectionCard({
   projection,
   capitalGrowthRate,
   annualRentIncrease,
+  assumesNoRefinance,
 }: {
   projection: YearProjection[]
   capitalGrowthRate?: number
   annualRentIncrease?: number
+  /** Bridged purchase with no refinance modelled (results.projectionAssumesNoRefinance). */
+  assumesNoRefinance?: boolean
 }) {
   const [view, setView] = useState<"cashflow" | "equity">("cashflow")
   if (!projection || projection.length === 0) return null
@@ -277,6 +280,14 @@ export function FiveYearProjectionCard({
               {annualRentIncrease !== undefined &&
                 ` and ${annualRentIncrease}% rent increase`}
             </CardDescription>
+            {assumesNoRefinance && (
+              <p
+                role="note"
+                className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300"
+              >
+                Projection assumes no refinance: the bridge balance due at exit is carried as the loan.
+              </p>
+            )}
           </div>
           {/* Cash Flow ⇄ Equity toggle */}
           <div className="flex rounded-lg border border-border/50 bg-muted/30 p-0.5">
@@ -502,9 +513,29 @@ export function MortgageSummaryCard({
               value={formatCurrency(results.bridgingLoanDetails.totalInterest)}
             />
             <SummaryRow
+              label={`Arrangement fee${results.bridgingLoanDetails.interestTreatment === "retained" ? " + retained interest" : ""} (at completion)`}
+              value={formatCurrency(results.bridgingLoanDetails.upfrontCost ?? results.bridgingLoanDetails.arrangementFee)}
+            />
+            <SummaryRow
+              label="Exit fee (at exit)"
+              value={formatCurrency(results.bridgingLoanDetails.exitFee)}
+            />
+            <SummaryRow
               label="Total bridging cost"
               value={formatCurrency(results.bridgingLoanDetails.totalCost)}
             />
+            {results.bridgingLoanDetails.exitLiability !== undefined && (
+              <SummaryRow
+                label={`Due at exit${results.bridgingLoanDetails.interestTreatment === "retained" ? "" : " (incl. rolled-up interest)"}`}
+                value={formatCurrency(results.bridgingLoanDetails.exitLiability)}
+              />
+            )}
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+            >
+              Bridge term ends month {results.bridgingLoanDetails.termEndsMonth ?? results.bridgingLoanDetails.termMonths}: refinance or sell.
+            </p>
           </>
         ) : (
           <>

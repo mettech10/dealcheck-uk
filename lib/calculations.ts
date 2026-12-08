@@ -765,8 +765,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     data.surveyCosts +
     data.refurbishmentBudget
 
-  // Total capital required (deposit + all costs except the mortgage portion)
-  const totalCapitalRequired =
+  // Total capital required (deposit + all costs except the mortgage portion).
+  // A bridged purchase adds the bridge's day-one costs below.
+  let totalCapitalRequired =
     depositAmount +
     sdltAmount +
     data.legalFees +
@@ -776,7 +777,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // Mortgage or Bridging Loan calculations
   let monthlyMortgagePayment = 0
   let annualMortgageCost = 0
-  let bridgingLoanDetails = undefined
+  let bridgingLoanDetails: CalculationResults["bridgingLoanDetails"] = undefined
 
   if (data.purchaseType === "cash") {
     // Cash purchase - no financing costs
@@ -788,14 +789,32 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     const bridgingMonthlyRate = data.bridgingMonthlyRate || 0.75 // 0.75% per month default
     const bridgingTermMonths = data.bridgingTermMonths || 12 // 12 months default
     
+    const interestTreatment: "rolled-up" | "retained" =
+      data.bridgingInterestTreatment === "retained" ? "retained" : "rolled-up"
     const bridgingResult = calculateBridgingLoan(
       mortgageAmount,
       bridgingMonthlyRate,
       bridgingTermMonths,
       data.bridgingArrangementFee || 1, // 1% default
       data.bridgingExitFee || 0.5, // 0.5% default
-      true // interest rolled up
+      interestTreatment === "rolled-up"
     )
+
+    // Day one: arrangement fee, plus the interest if the lender retains it.
+    // At exit: the loan, plus rolled-up interest, plus the exit fee.
+    const upfrontCost =
+      bridgingResult.arrangementFee +
+      (interestTreatment === "retained" ? bridgingResult.totalInterest : 0)
+    const exitLiability = Math.round(
+      (mortgageAmount +
+        (interestTreatment === "rolled-up" ? bridgingResult.totalInterest : 0) +
+        bridgingResult.exitFee) * 100
+    ) / 100
+
+    // BRRRR models its own bridge (Phase 3 below) — don't count it twice.
+    if (data.investmentType !== "brr") {
+      totalCapitalRequired += upfrontCost
+    }
     
     // Map to the correct type format
     bridgingLoanDetails = {
@@ -808,7 +827,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       exitFee: bridgingResult.exitFee,
       totalCost: bridgingResult.totalCost,
       totalRepayment: bridgingResult.totalRepayment,
-      apr: bridgingResult.apr
+      apr: bridgingResult.apr,
+      interestTreatment,
+      upfrontCost,
+      exitLiability,
+      termEndsMonth: bridgingTermMonths,
     }
     
     // For cash flow calculations, bridging has no monthly payments
@@ -1091,11 +1114,21 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
   // 5-year projection — use user-supplied capitalGrowthRate (default 4%, clamped 0–30%)
   const capitalGrowthRate = Math.min(Math.max(data.capitalGrowthRate ?? 4, 0), 30)
+  // A bridge with no refinance modelled is not a 5-year loan: carry what is
+  // owed at exit (loan + rolled-up interest + exit fee) as the balance, and
+  // flag it so the UI says the projection assumes no refinance.
+  const projectionAssumesNoRefinance =
+    data.purchaseType === "bridging-loan" &&
+    data.investmentType !== "brr" &&
+    bridgingLoanDetails?.exitLiability !== undefined
+  const projectionLoanBalance = projectionAssumesNoRefinance
+    ? bridgingLoanDetails!.exitLiability!
+    : finalMortgageAmount
   const fiveYearProjection = calculateProjection(
     data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
     annualRent,
     finalAnnualCashFlow,
-    finalMortgageAmount,
+    projectionLoanBalance,
     capitalGrowthRate,
     data.annualRentIncrease
   )
@@ -1134,6 +1167,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     monthlyMortgagePayment: finalMonthlyMortgage,
     annualMortgageCost: finalAnnualMortgage,
     bridgingLoanDetails,
+    ...(projectionAssumesNoRefinance ? { projectionAssumesNoRefinance: true } : {}),
     grossYield,
     netYield,
     yieldAfterFinance,
