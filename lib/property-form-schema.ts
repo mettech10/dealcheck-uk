@@ -66,7 +66,8 @@ export const propertyFormSchema = z.object({
   flipSaleMonths: z.coerce.number().min(0).max(24).optional(),
   // Flip tax.
   flipOwnershipStructure: z.enum(["individual", "limited-company"]).optional(),
-  flipTaxBand: z.enum(["basic", "higher"]).optional(),
+  flipTaxBand: z.enum(["basic", "higher", "additional"]).optional(),
+  flipTaxTreatment: z.enum(["trading", "investment"]).optional(),
   flipCGTAllowanceRemaining: z.coerce.number().min(0).max(3000).optional(),
   flipCorporationTaxRate: z.coerce.number().min(0).max(40).optional(),
   flipOtherGainsThisYear: z.coerce.number().min(0).optional(),

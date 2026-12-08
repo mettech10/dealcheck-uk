@@ -389,3 +389,74 @@ describe("Net yield excludes finance; yield after finance kept separately", () =
     expect(a.yieldAfterFinance).not.toBe(b.yieldAfterFinance)
   })
 })
+
+// ─────────────────────────────────────────────────────────────────────────
+// P1-05 — flip tax: trading (Income Tax + Class 4 NIC) vs investment (CGT)
+// Rates: lib/params/uk-personal-tax.ts (2026-27, checked on gov.uk).
+// ─────────────────────────────────────────────────────────────────────────
+describe("Flip personal tax — trading vs investment (P1-05)", async () => {
+  const { flipPersonalTax } = await import("@/lib/flipTax")
+
+  type Row = [profit: number, gain: number, band: "basic" | "higher" | "additional", treatment: "trading" | "investment", expected: number]
+  // profit, gain, band, treatment → total tax
+  test.each<Row>([
+    // £50k, higher band: issue's worked example
+    [50000, 50000, "higher", "trading", 21000], // 40% + 2%
+    [50000, 50000, "higher", "investment", 11280], // 24% × (50,000 − 3,000)
+    [50000, 50000, "basic", "trading", 13000], // 20% + 6%
+    [50000, 50000, "basic", "investment", 8460], // 18% × 47,000
+    [50000, 50000, "additional", "trading", 23500], // 45% + 2%
+    [50000, 50000, "additional", "investment", 11280], // 24% × 47,000
+    // zero and negative profit → no tax
+    ...(["basic", "higher", "additional"] as const).flatMap((band) =>
+      (["trading", "investment"] as const).flatMap((treatment) => [
+        [0, 0, band, treatment, 0] as Row,
+        [-10000, -10000, band, treatment, 0] as Row,
+      ]),
+    ),
+    // gain inside the annual exempt amount
+    [2500, 2500, "higher", "investment", 0],
+  ])("profit %i gain %i, %s band, %s → £%i", (profit, gain, band, treatment, expected) => {
+    const t = flipPersonalTax({ profit, gain, band, treatment })
+    expect(t.total).toBe(expected)
+    expect(t.total).toBe(t.incomeTax + t.class4Nic + t.cgt)
+  })
+
+  test("£50k higher-rate trading splits into £20,000 Income Tax + £1,000 Class 4 NIC (net £29,000)", () => {
+    const t = flipPersonalTax({ profit: 50000, gain: 50000, band: "higher", treatment: "trading" })
+    expect(t.incomeTax).toBe(20000)
+    expect(t.class4Nic).toBe(1000)
+    expect(50000 - t.total).toBe(29000)
+  })
+
+  const flip = (overrides: Partial<PropertyFormData> = {}) =>
+    makeBTL({
+      investmentType: "flip", purchaseType: "cash", arv: 300000, refurbishmentBudget: 30000,
+      flipHoldingMonths: 6, flipTaxBand: "higher", ...overrides,
+    } as Partial<PropertyFormData>)
+
+  test("calculateAll: trading taxes pre-tax profit as income", () => {
+    const r = calculateAll(flip({ flipTaxTreatment: "trading" }))
+    const pre = r.flipPreTaxProfit!
+    expect(r.flipTaxType).toBe("income")
+    expect(r.flipTaxTreatment).toBe("trading")
+    expect(r.flipIncomeTax).toBe(Math.round(Math.max(0, pre) * 0.4))
+    expect(r.flipClass4Nic).toBe(Math.round(Math.max(0, pre) * 0.02))
+    expect(r.flipPostTaxProfit).toBe(pre - r.flipTaxLiability!)
+  })
+
+  test("saved deals without a treatment keep CGT (backwards compatible)", () => {
+    const legacy = calculateAll(flip())
+    const investment = calculateAll(flip({ flipTaxTreatment: "investment" }))
+    expect(legacy.flipTaxType).toBe("cgt")
+    expect(legacy.flipTaxTreatment).toBe("investment")
+    expect(legacy.flipTaxLiability).toBe(investment.flipTaxLiability)
+    expect(legacy.flipIncomeTax).toBeUndefined()
+  })
+
+  test("limited company still pays Corporation Tax whatever the treatment", () => {
+    const r = calculateAll(flip({ flipOwnershipStructure: "limited-company", flipTaxTreatment: "trading" }))
+    expect(r.flipTaxType).toBe("ct")
+    expect(r.flipTaxTreatment).toBeUndefined()
+  })
+})

@@ -39,6 +39,7 @@ import {
 } from "@/lib/calculations"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import { BADGES_OF_TRADE_URL, UK_PERSONAL_TAX } from "@/lib/params/uk-personal-tax"
 import {
   Hammer,
   Wallet,
@@ -64,6 +65,13 @@ interface FlipResultsProps {
   /** Forwarded to GdvComparables — lifts ARV comps for the Deal Package PDF. */
   onEvidence?: (partial: Partial<DealPdfEvidence>) => void
 }
+
+const TAX_NAME = {
+  ct: "Corporation Tax",
+  income: "Income Tax + Class 4 NIC",
+  cgt: "Capital Gains Tax",
+} as const
+const TAX_SHORT = { ct: "Corporation Tax", income: "Income Tax + NIC", cgt: "CGT" } as const
 
 export function FlipResults({ data, results, backendData, onEvidence }: FlipResultsProps) {
   const arv = data.arv ?? 0
@@ -125,6 +133,8 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
   const capitalInvested = r.flipTotalCapitalInvested ?? 0
   const taxLiability = r.flipTaxLiability ?? 0
   const taxType = r.flipTaxType ?? "cgt"
+  const taxName = TAX_NAME[taxType]
+  const taxShort = TAX_SHORT[taxType]
   const projectMonths = r.flipTotalProjectMonths ?? 0
 
   const acqCost = r.flipAcquisitionCost ?? 0
@@ -221,7 +231,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
-                {taxType === "ct" ? "Corporation Tax" : "Capital Gains Tax"}
+                {taxName}
               </span>
               <span>{formatCurrency(taxLiability)}</span>
             </div>
@@ -303,7 +313,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
               tone="neutral"
             />
             <HeadlineTile
-              label={taxType === "ct" ? "Corporation Tax" : "Capital Gains Tax"}
+              label={taxName}
               value={formatCurrency(taxLiability)}
               sub={`${(r.flipTaxRateUsed ?? 0).toFixed(0)}% rate`}
               tone="neutral"
@@ -406,12 +416,14 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
             />
             <JourneyStep
               icon={<Receipt className="size-4" />}
-              phase={`Tax (${taxType === "ct" ? "Corporation Tax" : "CGT"})`}
+              phase={`Tax (${taxShort})`}
               cost={taxLiability}
               detail={
                 taxType === "ct"
                   ? `${r.flipTaxRateUsed ?? 25}% CT on ${formatCurrency(r.flipTaxableGain ?? 0)} profit`
-                  : `${r.flipTaxRateUsed ?? 24}% CGT on ${formatCurrency(r.flipTaxableGain ?? 0)} taxable gain (after £${data.flipCGTAllowanceRemaining ?? 3000} allowance)`
+                  : taxType === "income"
+                    ? `${formatCurrency(r.flipIncomeTax ?? 0)} Income Tax + ${formatCurrency(r.flipClass4Nic ?? 0)} Class 4 NIC on ${formatCurrency(r.flipTaxableGain ?? 0)} trading profit`
+                    : `${r.flipTaxRateUsed ?? 24}% CGT on ${formatCurrency(r.flipTaxableGain ?? 0)} taxable gain (after £${data.flipCGTAllowanceRemaining ?? 3000} allowance)`
               }
             />
             <JourneyStep
@@ -507,7 +519,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
                 />
                 <Row label="Pre-tax profit" value={preTax} bold />
                 <Row
-                  label={`Tax (${taxType === "ct" ? "Corporation Tax" : "CGT"})`}
+                  label={`Tax (${taxShort})`}
                   value={taxLiability}
                 />
                 <Row label="Post-tax profit" value={postTax} bold />
@@ -912,17 +924,36 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
                   model marginal relief bands precisely between £50k and
                   £250k.
                 </>
+              ) : taxType === "income" ? (
+                <>
+                  Individual, <strong>trading</strong> basis ({UK_PERSONAL_TAX.taxYear} rates,
+                  England, Wales &amp; NI). Profit taxed as income: Income Tax at{" "}
+                  {UK_PERSONAL_TAX.incomeTax[data.flipTaxBand ?? "higher"]}% plus Class 4 NIC at{" "}
+                  {(data.flipTaxBand ?? "higher") === "basic" ? UK_PERSONAL_TAX.class4Nic.main : UK_PERSONAL_TAX.class4Nic.upper}%
+                  , on the whole pre-tax profit (all costs deductible). Ignores the
+                  Personal Allowance and band straddling, and Scottish Income Tax
+                  rates differ. HMRC usually treats repeated buy–refurb–sell as a
+                  trade (
+                  <a href={BADGES_OF_TRADE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+                    badges of trade, BIM20205
+                  </a>
+                  ). An estimate, not tax advice.
+                </>
               ) : (
                 <>
-                  Individual / CGT basis, 2024/25 rates. Residential
-                  property gains taxed at {r.flipTaxRateUsed}%
-                  {data.flipTaxBand === "basic" ? " (basic rate)" : " (higher rate)"}
-                  . Annual exempt amount of £3,000 applied, reduced by any
+                  Individual, <strong>investment</strong> basis (CGT,{" "}
+                  {UK_PERSONAL_TAX.taxYear} rates). Residential property gains taxed at {r.flipTaxRateUsed}%
+                  {data.flipTaxBand === "basic" ? " (basic rate)" : " (higher / additional rate)"}
+                  . Annual exempt amount of £{UK_PERSONAL_TAX.cgtAnnualExemptAmount.toLocaleString("en-GB")} applied, reduced by any
                   other gains declared this tax year (
                   {formatCurrency(data.flipOtherGainsThisYear ?? 0)}).
-                  Holding costs and finance interest are not CGT-deductible
-                  — HMRC treats those as revenue items only relevant if the
-                  activity amounts to a trade.
+                  Holding costs and finance interest are not CGT-deductible.
+                  Only right for a one-off investment sale: HMRC usually treats
+                  repeated flips as a trade (
+                  <a href={BADGES_OF_TRADE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+                    BIM20205
+                  </a>
+                  ). An estimate, not tax advice.
                 </>
               )}
             </div>

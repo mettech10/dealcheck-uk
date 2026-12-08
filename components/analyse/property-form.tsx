@@ -87,6 +87,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     // Flip tax — sensible individual higher-rate defaults (most BTL investors)
     flipOwnershipStructure: "individual",
     flipTaxBand: "higher",
+    flipTaxTreatment: "trading",
     flipCGTAllowanceRemaining: 3000,
     flipCorporationTaxRate: 25,
     flipOtherGainsThisYear: 0,
@@ -1497,7 +1498,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <h5 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Tax &amp; Ownership Structure
                 </h5>
-                <FormField label="Ownership" hint="Individual owners pay CGT; Ltd companies pay Corporation Tax">
+                <FormField label="Ownership" hint="Individuals pay Income Tax + NIC (trading) or CGT (one-off investment); Ltd companies pay Corporation Tax">
                   <Controller
                     control={control}
                     name="flipOwnershipStructure"
@@ -1507,7 +1508,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="individual">Individual (Capital Gains Tax)</SelectItem>
+                          <SelectItem value="individual">Individual</SelectItem>
                           <SelectItem value="limited-company">Limited Company (Corporation Tax)</SelectItem>
                         </SelectContent>
                       </Select>
@@ -1516,7 +1517,27 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 </FormField>
                 {flipOwnership === "individual" && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField label="Tax Band" hint="Basic: 18% CGT · Higher/Additional: 24% CGT on residential (2024/25)">
+                    <FormField
+                      label="Tax Treatment"
+                      hint="Repeated buy-refurb-sell is usually a trade (HMRC badges of trade). Estimate, not tax advice."
+                    >
+                      <Controller
+                        control={control}
+                        name="flipTaxTreatment"
+                        render={({ field }) => (
+                          <Select value={field.value ?? "trading"} onValueChange={field.onChange}>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="trading">Trading (Income Tax + Class 4 NIC)</SelectItem>
+                              <SelectItem value="investment">One-off investment (Capital Gains Tax)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Tax Band" hint="Your marginal Income Tax band, 2026/27 (England, Wales, NI; Scotland differs)">
                       <Controller
                         control={control}
                         name="flipTaxBand"
@@ -1526,14 +1547,15 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="basic">Basic Rate (under £50,270 income)</SelectItem>
-                              <SelectItem value="higher">Higher / Additional Rate</SelectItem>
+                              <SelectItem value="basic">Basic rate (£12,571–£50,270)</SelectItem>
+                              <SelectItem value="higher">Higher rate (£50,271–£125,140)</SelectItem>
+                              <SelectItem value="additional">Additional rate (over £125,140)</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
                       />
                     </FormField>
-                    <FormField label="CGT Allowance Remaining" hint="£3,000 total for 2024/25 — subtract any gains already used this tax year">
+                    <FormField label="CGT Allowance Remaining" hint="Investment basis only. £3,000 for 2026/27, minus any already used this tax year">
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
                         <Input type="number" className="pl-7" {...register("flipCGTAllowanceRemaining")} />
