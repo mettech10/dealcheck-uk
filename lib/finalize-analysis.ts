@@ -1,6 +1,7 @@
 import { scoreDeal } from "./dealScoring"
 import { buildScoringInput } from "./buildScoringInput"
 import type { BackendResults, CalculationResults, PropertyFormData } from "./types"
+import { bandFromTotal, verdictFromScore } from "./score-bands"
 
 /** Reject known numeric contradictions rather than silently rewriting model prose. */
 export function narrativeConflicts(text: string, score: number): boolean {
@@ -38,8 +39,8 @@ export function finalizeAnalysis(data: PropertyFormData, results: CalculationRes
     ...backend,
     canonical_score: score,
     deal_score: score.total,
-    deal_score_label: score.label,
-    verdict: score.total >= 70 ? "PROCEED" : score.total >= 40 ? "REVIEW" : "AVOID",
+    deal_score_label: bandFromTotal(score.total).label,
+    verdict: verdictFromScore(score.total),
     ai_verdict: verdict,
     ai_strengths: cleanList(backend.ai_strengths),
     ai_risks: cleanList(backend.ai_risks),

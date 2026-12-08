@@ -39,6 +39,7 @@ import type {
   PropertyFormData,
 } from "@/lib/types"
 import type { ScoreResult } from "@/lib/dealScoring"
+import { scoreTone, verdictFromScore } from "@/lib/score-bands"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
 
@@ -209,8 +210,10 @@ function SectionTitle({ children }: { children: string }) {
   )
 }
 
+/** PDF palette by verdict tone (lib/score-bands.ts): PROCEED / REVIEW / AVOID. */
 function scoreColor(total: number): string {
-  return total >= 75 ? B.positive : total >= 50 ? B.warning : B.negative
+  const tone = scoreTone(total)
+  return tone === "good" ? B.positive : tone === "ok" ? B.warning : B.negative
 }
 
 function ScoreCircle({
@@ -1046,7 +1049,7 @@ function DealAssessmentPage({ input }: { input: DealPackageInput }) {
   const strengths = backendData?.ai_strengths ?? []
   const risks = backendData?.risk_flags ?? []
   const aiRisks = backendData?.ai_risks ?? []
-  const positive = scoreResult.total >= 60
+  const positive = verdictFromScore(scoreResult.total) === "PROCEED"
 
   return (
     <Page size="A4" style={s.lightPage}>

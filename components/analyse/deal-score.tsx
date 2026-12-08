@@ -1,20 +1,20 @@
 "use client"
 
+import { bandFromTotal, scoreColourHex } from "@/lib/score-bands"
+
 interface DealScoreProps {
   score: number
   label?: string
 }
 
+/** Hex colour for a score — from the one score scale (lib/score-bands). */
 export function getScoreColor(score: number): string {
-  if (score >= 75) return "#22c55e"   // green
-  if (score >= 50) return "#f59e0b"   // amber
-  return "#ef4444"                     // red
+  return scoreColourHex(score)
 }
 
+/** Label for a score — from the one score scale (lib/score-bands). */
 export function getScoreLabel(score: number): string {
-  if (score >= 75) return "Strong Deal"
-  if (score >= 50) return "Fair Deal"
-  return "Caution"
+  return bandFromTotal(score).label
 }
 
 export function DealScore({ score, label }: DealScoreProps) {
