@@ -292,8 +292,8 @@ export async function POST(req: Request) {
 
       // ── Usage gate — server-side enforcement of tier limits ──────────
       // checkCanAnalyse hits the get_user_tier Supabase RPC which encodes
-      // the rules: Pro/Enterprise unlimited, PPA needs credits, Free up
-      // to 3/month. Returns a structured reason so the frontend can show
+      // the rules: 7-day trial / Pro / Enterprise unlimited, otherwise a
+      // paid credit is needed. Returns a structured reason so the frontend can show
       // the right paywall message. Anonymous users get 401 — the upgrade
       // modal will redirect them to /login.
       const usage = await checkCanAnalyse(user?.id)
@@ -310,8 +310,8 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              usage.reason === "free_limit_reached"
-                ? "You've used all 3 free analyses this month"
+              usage.reason === "trial_ended"
+                ? "Your 7-day free trial has ended"
                 : usage.reason === "no_credits"
                   ? "You have no Pay Per Analysis credits left"
                   : "Subscription required",
@@ -321,6 +321,7 @@ export async function POST(req: Request) {
             freeUsed: usage.freeUsed,
             freeLimit: usage.freeLimit,
             paidCredits: usage.paidCredits,
+            trialEndsAt: usage.trialEndsAt,
           },
           { status: 402 },
         )

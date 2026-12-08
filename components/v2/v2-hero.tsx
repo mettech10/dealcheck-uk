@@ -60,7 +60,7 @@ export function V2Hero() {
               <Zap size={14} strokeWidth={1.5} /> Results in under 60s
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <Sparkles size={14} strokeWidth={1.5} /> 3 free deals a month
+              <Sparkles size={14} strokeWidth={1.5} /> 7-day free trial
             </span>
           </div>
         </div>

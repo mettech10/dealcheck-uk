@@ -24,7 +24,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin"
 import { checkCanAnalyse } from "@/lib/usageGate"
-import { TIERS_BY_ID, type TierId } from "@/lib/tiers"
+import { TIERS_BY_ID, isUnlimitedTier, type TierId } from "@/lib/tiers"
 
 export type StrategyAllowance = "all" | TierId[]
 
@@ -54,7 +54,8 @@ export function permissionsForTier(tierId: TierId): UserPermissions {
   const tier = TIERS_BY_ID[tierId] ?? TIERS_BY_ID.free
   const allStrategies = tier.strategies.length === STRATEGY_COUNT
 
-  if (tierId === "pro" || tierId === "enterprise") {
+  // Trial = full Pro access for 7 days.
+  if (isUnlimitedTier(tierId)) {
     return {
       tier: tierId,
       strategiesAllowed: allStrategies ? "all" : tier.strategies,
@@ -82,11 +83,11 @@ export function permissionsForTier(tierId: TierId): UserPermissions {
     }
   }
 
-  // free (default)
+  // free (default) — the trial has ended and nothing is bought.
   return {
     tier: "free",
     strategiesAllowed: allStrategies ? "all" : tier.strategies,
-    analysesPerMonth: tier.freeAnalysesPerMonth ?? 3,
+    analysesPerMonth: 0,
     canExportPDF: false,
     canSaveDeals: false,
     savedDealsLimit: 0,

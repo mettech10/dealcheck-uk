@@ -271,12 +271,12 @@ export default function MasterclassPage() {
                     className="w-full bg-[#0a1f4e] text-base font-semibold text-white hover:bg-[#132a5e]"
                   >
                     <Link href="/analyse?utm_source=masterclass_landing">
-                      Try Metalyzi Free
+                      Start Your Free Trial
                       <ArrowRight className="size-4" />
                     </Link>
                   </Button>
                   <p className="mt-3 text-center text-xs text-muted-foreground">
-                    3 free analyses/month. No card required.
+                    7-day free trial. No card required.
                   </p>
                 </div>
               </div>

@@ -4,26 +4,28 @@ import { Check, Lock } from "lucide-react"
 /** Names, prices and periods mirror lib/tiers.ts so the mock stays truthful. */
 const TIERS = [
   {
-    id: "free",
-    name: "Free",
+    id: "trial",
+    name: "Free trial",
     price: "£0",
-    period: "forever",
-    description: "Full analyser, 3 deals a month",
-    cta: "Get started free",
-    href: "/analyse",
+    period: "for 7 days",
+    description: "Everything in Pro, free for 7 days",
+    badge: "No card needed",
+    cta: "Start 7-day free trial",
+    href: "/signup",
     features: [
-      "3 full analyses every month",
+      "Unlimited analyses for 7 days",
       "Every strategy: BTL, HMO, SA, BRRRR",
       "SDLT, yield, cash flow & ROI",
       "AI deal score and insights",
+      "PDF reports & saved deals",
     ],
-    locked: ["PDF report export", "Saved deals history"],
-    footnote: "Resets on the 1st of each month",
+    locked: [],
+    footnote: "Then £5 per analysis or £24.99/month",
   },
   {
     id: "pay_per_analysis",
     name: "Pay per analysis",
-    price: "£2.99",
+    price: "£5",
     period: "per analysis",
     description: "One full analysis, no monthly commitment",
     badge: "No subscription",
@@ -41,7 +43,7 @@ const TIERS = [
   {
     id: "pro",
     name: "Pro",
-    price: "£19.99",
+    price: "£24.99",
     period: "per month",
     description: "Unlimited analyses for serious investors",
     popular: true,
@@ -91,11 +93,11 @@ export function V2Pricing() {
         <div className="mx-auto max-w-2xl text-center">
           <div className="v2-eyebrow">Pricing</div>
           <h2 className="v2-h2 mt-3">
-            Start free. <span className="v2-gradient-text">Upgrade when it pays.</span>
+            Try it free for 7 days. <span className="v2-gradient-text">Pay when it pays.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-lg text-[1rem] leading-relaxed" style={{ color: "var(--v2-text-muted)" }}>
-            One bad deal costs more than a year of Pro. Analyse three properties a month for
-            nothing — no card required.
+            One bad deal costs more than a year of Pro. Get unlimited analyses free for 7 days,
+            no card required. Then pay £5 per analysis, or £24.99/month for unlimited.
           </p>
         </div>
 

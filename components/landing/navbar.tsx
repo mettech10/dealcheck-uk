@@ -31,8 +31,9 @@ function tierMeta(tier: string | null): { label: string; tone: "teal" | "muted" 
     case "pro":              return { label: "Pro",              tone: "teal" }
     case "enterprise":       return { label: "Enterprise",       tone: "teal" }
     case "pay_per_analysis": return { label: "Pay Per Analysis", tone: "amber" }
+    case "trial":            return { label: "Free Trial",       tone: "teal" }
     case "free":
-    default:                 return { label: "Free",             tone: "muted" }
+    default:                 return { label: "Trial ended",      tone: "muted" }
   }
 }
 

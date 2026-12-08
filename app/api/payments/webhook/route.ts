@@ -1,4 +1,5 @@
 import Stripe from "stripe"
+import { PAY_PER_ANALYSIS_GBP, PRO_MONTHLY_GBP } from "@/lib/tiers"
 import { NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import {
@@ -148,6 +149,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     const rawAnalysisId = (session.metadata?.analysis_id || "").trim()
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
     const boundAnalysisId = UUID_RE.test(rawAnalysisId) ? rawAnalysisId : null
+    const ppaAmount =
+      session.amount_total && session.amount_total > 0
+        ? session.amount_total / 100
+        : PAY_PER_ANALYSIS_GBP
 
     // +1 credit + payment_history entry (bound or floating) — atomic in the RPC.
     const { error } = await admin.rpc("add_analysis_credits", {
@@ -155,7 +160,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       p_credits: 1,
       p_tier: "pay_per_analysis",
       p_stripe_session_id: session.id,
-      p_amount_gbp: 2.99,
+      p_amount_gbp: ppaAmount,
       p_analysis_id: boundAnalysisId,
     })
     if (error) {
@@ -178,7 +183,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendPaymentConfirmationEmail({
           userEmail: email,
-          amount: 2.99,
+          amount: ppaAmount,
           sessionId: session.id,
         })
       } catch (e) {
@@ -189,7 +194,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendOwnerPaymentNotification({
           kind: "ppa_purchase",
-          amountGbp: 2.99,
+          amountGbp: ppaAmount,
           userEmail: email,
           userId,
           stripeSessionId: session.id,
@@ -205,7 +210,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       userEmail: email ?? null,
       metadata: {
         tier: "pay_per_analysis",
-        amount_gbp: 2.99,
+        amount_gbp: ppaAmount,
         stripe_session_id: session.id,
         bind_analysis_id: boundAnalysisId,
       },
@@ -264,7 +269,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     await admin.from("payment_history").insert({
       user_id: userId,
       stripe_session_id: session.id,
-      amount_gbp: amountPaid > 0 ? amountPaid : 19.99,
+      amount_gbp: amountPaid > 0 ? amountPaid : PRO_MONTHLY_GBP,
       tier: "pro",
       status: "succeeded",
       description: "Pro subscription started",
@@ -281,7 +286,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendOwnerPaymentNotification({
           kind: "pro_start",
-          amountGbp: amountPaid > 0 ? amountPaid : 19.99,
+          amountGbp: amountPaid > 0 ? amountPaid : PRO_MONTHLY_GBP,
           userEmail: email,
           userId,
           stripeSessionId: session.id,
@@ -298,7 +303,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       userEmail: email ?? null,
       metadata: {
         tier: "pro",
-        amount_gbp: amountPaid > 0 ? amountPaid : 19.99,
+        amount_gbp: amountPaid > 0 ? amountPaid : PRO_MONTHLY_GBP,
         stripe_session_id: session.id,
         stripe_subscription_id: stripeSubId,
       },

@@ -5,7 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Sparkles, CheckCircle2, AlertCircle, CreditCard, Calendar, ExternalLink } from "lucide-react"
-import { TIERS_BY_ID, FREE_MONTHLY_CAP, type TierId } from "@/lib/tiers"
+import { TIERS_BY_ID, FREE_MONTHLY_CAP, isUnlimitedTier, trialDaysLeft, type TierId } from "@/lib/tiers"
 import { ManageSubscriptionButton, BuyUpgradeButtons } from "./buttons"
 import { CreditsCard } from "@/components/account/credits-card"
 
@@ -20,7 +20,7 @@ import { CreditsCard } from "@/components/account/credits-card"
  *
  * Cards rendered:
  *   - Current Plan (tier name, status, monthly cost, next renewal)
- *   - Usage This Month (X/3 free for Free, credit balance for PPA,
+ *   - Usage (trial days left, credit balance for PPA,
  *                       "Unlimited" for Pro/Enterprise)
  *   - Payment History (last 5 rows)
  *   - Manage / Upgrade buttons (uses Stripe Customer Portal for Pro,
@@ -46,6 +46,7 @@ export default async function AccountPage() {
   const status = (row?.status as string) ?? "active"
   const freeUsed = (row?.free_analyses_used as number) ?? 0
   const paidCredits = (row?.paid_credits_remaining as number) ?? 0
+  const trialEndsAt = (row?.trial_ends_at as string | null) ?? null
 
   // Subscription row for renewal date + Stripe customer id. Loaded
   // first because the credit-state fallback below uses it.
@@ -64,8 +65,10 @@ export default async function AccountPage() {
   // derived values from the columns already loaded above (paidCredits
   // + tier + sub) so the page renders cleanly even pre-migration.
   let creditState = {
-    isUnlimited: tierId === "pro" || tierId === "enterprise",
-    unlimitedUntil: sub?.current_period_end
+    isUnlimited: isUnlimitedTier(tierId),
+    unlimitedUntil: tierId === "trial" && trialEndsAt
+      ? new Date(trialEndsAt)
+      : sub?.current_period_end
       ? new Date(sub.current_period_end)
       : null,
     creditBalance: paidCredits,
@@ -137,7 +140,7 @@ export default async function AccountPage() {
     }))
   }
 
-  const isUnlimited = tierId === "pro" || tierId === "enterprise"
+  const isUnlimited = isUnlimitedTier(tierId)
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6 px-6 py-12">
@@ -159,6 +162,7 @@ export default async function AccountPage() {
         totalPurchased={creditState.totalPurchased}
         totalUsed={creditState.totalUsed}
         tierLabel={tier.name}
+        isTrial={tierId === "trial"}
         freeUsed={freeUsed}
         freeLimit={FREE_MONTHLY_CAP}
       />
@@ -189,7 +193,9 @@ export default async function AccountPage() {
             ) : (
               <>
                 <span className="text-3xl font-bold text-foreground">£{tier.price}</span>
-                <span className="text-sm text-muted-foreground">/{tier.period}</span>
+                {tier.period && (
+                  <span className="text-sm text-muted-foreground">/{tier.period}</span>
+                )}
               </>
             )}
           </div>
@@ -227,9 +233,11 @@ export default async function AccountPage() {
       {/* ── Usage this month ──────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle>Usage This Month</CardTitle>
+          <CardTitle>{tierId === "trial" ? "Your Free Trial" : "Usage"}</CardTitle>
           <CardDescription>
-            Resets on the 1st of each month
+            {tierId === "trial" && trialEndsAt
+              ? `${trialDaysLeft(trialEndsAt)} day${trialDaysLeft(trialEndsAt) === 1 ? "" : "s"} left · ends ${new Date(trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`
+              : "Analyses available on your plan"}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -249,13 +257,9 @@ export default async function AccountPage() {
           ) : (
             <>
               <UsageRow
-                label="Free analyses used"
-                value={`${freeUsed} / ${FREE_MONTHLY_CAP}`}
-                hint={
-                  freeUsed >= FREE_MONTHLY_CAP
-                    ? "Free limit reached — upgrade to continue this month"
-                    : `${FREE_MONTHLY_CAP - freeUsed} free ${FREE_MONTHLY_CAP - freeUsed === 1 ? "analysis" : "analyses"} left`
-                }
+                label="Free trial"
+                value="Ended"
+                hint="Buy a £5 analysis or go Pro (£24.99/month) to keep analysing"
               />
               {paidCredits > 0 && (
                 <UsageRow
@@ -411,7 +415,8 @@ function PlanStatusBadge({
   if (status === "cancelled") return <Pill tone="muted">Cancelled</Pill>
   if (tierId === "pro" && status === "active") return <Pill tone="green">Active</Pill>
   if (tierId === "pay_per_analysis") return <Pill tone="primary">Pay as you go</Pill>
-  return <Pill tone="muted">Free</Pill>
+  if (tierId === "trial") return <Pill tone="primary">Free trial</Pill>
+  return <Pill tone="muted">Trial ended</Pill>
 }
 
 function Pill({

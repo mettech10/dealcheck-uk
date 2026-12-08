@@ -56,14 +56,14 @@ export function BuyUpgradeButtons() {
   return (
     <>
       <Button onClick={() => buy("pro")} disabled={busy !== null}>
-        {busy === "pro" ? "…" : "Upgrade to Pro · £19.99/mo"}
+        {busy === "pro" ? "…" : "Upgrade to Pro · £24.99/mo"}
       </Button>
       <Button
         variant="outline"
         onClick={() => buy("pay_per_analysis")}
         disabled={busy !== null}
       >
-        {busy === "pay_per_analysis" ? "…" : "Buy 1 Analysis · £2.99"}
+        {busy === "pay_per_analysis" ? "…" : "Buy 1 Analysis · £5"}
       </Button>
     </>
   )

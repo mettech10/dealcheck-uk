@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { PAY_PER_ANALYSIS_GBP, PRO_MONTHLY_GBP } from "@/lib/tiers"
 import { createClient } from "@/lib/supabase/server"
 import { isAdminEmail } from "@/lib/admin"
 import {
@@ -47,7 +48,7 @@ export async function GET(req: Request) {
 
   const adminEmail = user!.email!
   const fakeSession = `cs_test_DEBUG_${Date.now()}`
-  const amount = kind === "pro" ? 19.99 : 2.99
+  const amount = kind === "pro" ? PRO_MONTHLY_GBP : PAY_PER_ANALYSIS_GBP
 
   const results: Record<string, { ok: boolean; error?: string }> = {}
 

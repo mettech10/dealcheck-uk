@@ -28,6 +28,7 @@
  * catches anyone who submits anyway.
  */
 
+import { PAY_PER_ANALYSIS_LABEL, PRO_MONTHLY_LABEL } from "@/lib/tiers"
 import { useEffect, useState } from "react"
 import { openCheckout } from "@/lib/stripe"
 
@@ -76,9 +77,9 @@ export function CreditGateBanner() {
       <div className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
         <p className="font-medium">
           {state.tier === "free"
-            ? `You've used your ${state.freeLimit} free analyses this month.`
+            ? "Your 7-day free trial has ended."
             : "You're out of analysis credits."}{" "}
-          Buy a credit (£2.99) or go Pro to continue.
+          Buy a credit ({PAY_PER_ANALYSIS_LABEL}) or go Pro to continue.
         </p>
         <div className="flex flex-wrap gap-2">
           {/* Direct-to-Stripe buttons. /pricing isn't a separate route
@@ -91,14 +92,14 @@ export function CreditGateBanner() {
             onClick={() => openCheckout("pay_per_analysis")}
             className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
           >
-            Buy 1 Analysis — £2.99
+            Buy 1 Analysis — {PAY_PER_ANALYSIS_LABEL}
           </button>
           <button
             type="button"
             onClick={() => openCheckout("pro")}
             className="inline-flex items-center gap-1.5 rounded-md border border-border/40 px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-foreground/5"
           >
-            Go Pro — £19.99/month
+            Go Pro — {PRO_MONTHLY_LABEL}/month
           </button>
         </div>
       </div>

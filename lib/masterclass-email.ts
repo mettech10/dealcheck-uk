@@ -299,23 +299,23 @@ function checkInEmail(greeting: string, firstName?: string | null): { subject: s
   }
 }
 
-/** Email 5 (Day 12) — final nudge, free tier + Pro mention. */
+/** Email 5 (Day 12) — final nudge, free trial + Pro mention. */
 function finalNudgeEmail(greeting: string): { subject: string; content: string } {
   return {
-    subject: "Your free analyses are waiting",
+    subject: "Your 7-day free trial is waiting",
     content: `
-      ${h("3 free analyses. Still unclaimed.")}
+      ${h("7 days of free analyses. Still unclaimed.")}
       ${p(greeting)}
       ${p(
-        "Last note from us on the masterclass series. Your Metalyzi account tier includes 3 free deal analyses every month — no card, no catch — and yours are still sitting there.",
+        "Last note from us on the masterclass series. Every Metalyzi account starts with a 7-day free trial — unlimited deal analyses, no card, no catch.",
       )}
       ${p(
-        "If you're actively sourcing or vetting deals, that's three properties fully analysed — net cashflow, SDLT, Article 4, comparables, deal score — before you spend a penny. Serious sourcers doing volume upgrade to Pro for unlimited analyses and branded investor packs, but you don't need that to start.",
+        "If you're actively sourcing or vetting deals, that's a week of properties fully analysed — net cashflow, SDLT, Article 4, comparables, deal score — before you spend a penny. After the trial it's £5 per analysis, or Pro at £24.99/month for unlimited — but you don't need to pay anything to start.",
       )}
       ${p(
         "The best time to run the numbers is before the next viewing, not after the offer:",
       )}
-      ${analyseCta("nurture_final", "Start free →")}`,
+      ${analyseCta("nurture_final", "Start your free trial →")}`,
   }
 }
 

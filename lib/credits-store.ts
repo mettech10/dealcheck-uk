@@ -5,6 +5,8 @@ export interface CreditsResponse {
   creditBalance: number
   freeUsed: number
   freeLimit: number
+  /** End of the 7-day free trial (ISO); tier is "trial" while it runs. */
+  trialEndsAt?: string | null
 }
 
 export const CREDITS_REFRESH_EVENT = "metalyzi:credits-refresh"

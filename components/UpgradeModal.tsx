@@ -4,17 +4,19 @@ import { useEffect, useState } from "react"
 import { X, Lock, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { openCheckout } from "@/lib/stripe"
-import { FREE_MONTHLY_CAP } from "@/lib/tiers"
+import { PAY_PER_ANALYSIS_LABEL, PRO_MONTHLY_LABEL, TRIAL_DAYS } from "@/lib/tiers"
 
 /**
  * UpgradeModal — shown when a user hits a paywall.
  *
- * Two reasons, two messages:
- *   - free_limit_reached → "You've used 3/3 free analyses this month"
- *   - no_credits         → "Out of analysis credits"
+ * Main reasons:
+ *   - trial_ended  → "Your 7-day free trial has ended"
+ *                    (free_limit_reached is the pre-2026-12 name, kept
+ *                    as an alias)
+ *   - no_credits   → "Out of analysis credits"
  *
- * Both variants offer the same two upgrade paths: PPA (£2.99 one-off)
- * and Pro (£19.99/month). Pro is highlighted as best value.
+ * Every variant offers the same two paths: Pay Per Analysis (£5 one-off)
+ * and Pro (£24.99/month). Pro is highlighted as best value.
  *
  * Driven by parent component state — pass `open`, `reason`, and
  * `onClose`. Stripe redirects happen inside the modal (no parent
@@ -22,6 +24,7 @@ import { FREE_MONTHLY_CAP } from "@/lib/tiers"
  */
 
 export type UpgradeReason =
+  | "trial_ended"
   | "free_limit_reached"
   | "no_credits"
   | "not_logged_in"
@@ -39,7 +42,6 @@ interface UpgradeModalProps {
 export function UpgradeModal({
   open,
   reason,
-  freeUsed = 0,
   onClose,
 }: UpgradeModalProps) {
   const [busy, setBusy] = useState<"pay_per_analysis" | "pro" | null>(null)
@@ -65,8 +67,8 @@ export function UpgradeModal({
           title="Sign in to analyse deals"
         />
         <p className="text-sm text-muted-foreground">
-          Create a free account to run 3 deal analyses per month. No card
-          required.
+          Create an account to start your {TRIAL_DAYS}-day free trial:
+          unlimited deal analyses, no card required.
         </p>
         <div className="mt-6 flex flex-col gap-2">
           <Button
@@ -85,27 +87,27 @@ export function UpgradeModal({
     )
   }
 
-  const isFreeExhausted = reason === "free_limit_reached"
+  const isFreeExhausted = reason === "trial_ended" || reason === "free_limit_reached"
   const isSaveLocked = reason === "save_deal_locked"
   const isPdfLocked = reason === "pdf_locked"
   const isAnalyseLocked = reason === "analyse_locked"
   const title = isAnalyseLocked
     ? "Continue analysing this deal"
     : isFreeExhausted
-    ? "Free analyses used"
+    ? "Your free trial has ended"
     : isSaveLocked
     ? "Save this deal"
     : isPdfLocked
     ? "Export PDF report"
     : "No credits remaining"
   const message = isAnalyseLocked
-    ? "You've used your free analyses for this month. Choose Pay Per Analysis to run this one deal, or go Pro for unlimited analyses every month."
+    ? "Your free trial has ended. Choose Pay Per Analysis to run this one deal, or go Pro for unlimited analyses every month."
     : isFreeExhausted
-    ? `You've used all ${FREE_MONTHLY_CAP} of your free analyses this month (${freeUsed}/${FREE_MONTHLY_CAP}). Upgrade to continue analysing deals.`
+    ? `Your ${TRIAL_DAYS}-day free trial has ended. Pay ${PAY_PER_ANALYSIS_LABEL} per analysis or go Pro to keep analysing deals.`
     : isSaveLocked
-    ? "Saving deals to your history is available on Pay Per Analysis (£2.99) or Pro (£19.99/month). The analysis itself stays free — only the saved-deal storage is paid."
+    ? `Saving deals to your history is available on Pay Per Analysis (${PAY_PER_ANALYSIS_LABEL}) or Pro (${PRO_MONTHLY_LABEL}/month).`
     : isPdfLocked
-    ? "PDF report export is available on Pay Per Analysis (£2.99 for this deal) or Pro (£19.99/month, every deal)."
+    ? `PDF report export is available on Pay Per Analysis (${PAY_PER_ANALYSIS_LABEL} for this deal) or Pro (${PRO_MONTHLY_LABEL}/month, every deal).`
     : `You're out of Pay Per Analysis credits. Buy another one, or switch to Pro for unlimited analyses.`
 
   const onBuy = async (tier: "pay_per_analysis" | "pro") => {
@@ -129,7 +131,7 @@ export function UpgradeModal({
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">Pay Per Analysis</div>
               <div className="text-xs text-muted-foreground">
-                £2.99 per deal · no subscription
+                {PAY_PER_ANALYSIS_LABEL} per deal · no subscription
               </div>
             </div>
             <Button
@@ -155,7 +157,7 @@ export function UpgradeModal({
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">Pro</div>
               <div className="text-xs text-muted-foreground">
-                £19.99/month · unlimited analyses · cancel anytime
+                {PRO_MONTHLY_LABEL}/month · unlimited analyses · cancel anytime
               </div>
             </div>
             <Button

@@ -36,7 +36,7 @@ export function V2CTA() {
               </Link>
             </div>
             <p className="mt-5 text-[0.75rem]" style={{ color: "var(--v2-text-dim)" }}>
-              No card required · 3 free analyses every month
+              No card required · 7-day free trial, then £5 per analysis
             </p>
           </div>
         </div>

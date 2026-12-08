@@ -18,7 +18,11 @@
  *     freeUsed:                number,
  *     freeLimit:               number,
  *     canAnalyse:              boolean,   // derived: isUnlimited || credits>0 || freeUsed<freeLimit
+ *     trialEndsAt:             ISO string | null,  // 7-day free trial end
  *   }
+ *
+ * tier is 'trial' (and isUnlimited true) while the 7-day trial runs.
+ * freeLimit is 0: there's no free monthly quota any more.
  *
  * Anonymous calls get a coherent "free tier, no usage" shape so the
  * nav pill renders sensibly for logged-out visitors.
@@ -27,7 +31,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { FREE_MONTHLY_CAP, type TierId } from "@/lib/tiers"
+import { FREE_MONTHLY_CAP, TRIAL_DAYS, type TierId } from "@/lib/tiers"
 import { deriveCanAnalyse } from "@/lib/usageGate"
 
 export const dynamic = "force-dynamic"
@@ -43,6 +47,7 @@ interface CreditStateRow {
   free_analyses_used: number | null
   free_limit: number | null
   last_topped_up_at: string | null
+  trial_ends_at: string | null
 }
 
 export async function GET() {
@@ -63,6 +68,7 @@ export async function GET() {
       freeUsed: 0,
       freeLimit: FREE_MONTHLY_CAP,
       canAnalyse: false,
+      trialEndsAt: null,
     })
   }
 
@@ -80,6 +86,7 @@ export async function GET() {
   let totalUsed = 0
   let freeUsed = 0
   const freeLimit = FREE_MONTHLY_CAP
+  let trialEndsAt: string | null = null
 
   try {
     const { data, error } = await admin.rpc("get_user_credit_state", {
@@ -95,12 +102,13 @@ export async function GET() {
       totalPurchased = row.total_credits_purchased ?? 0
       totalUsed = row.total_credits_used ?? 0
       freeUsed = row.free_analyses_used ?? 0
+      trialEndsAt = row.trial_ends_at ?? null
     }
   } catch (e) {
     // RPC unavailable (migration not yet applied) — degrade
     // gracefully via direct table reads.
     console.warn("[/api/user/credits] RPC unavailable, using fallback:", e)
-    const [{ data: sub }, { data: usage }] = await Promise.all([
+    const [{ data: sub }, { data: usage }, { data: trialRow }] = await Promise.all([
       admin
         .from("user_subscriptions")
         .select("tier, status, current_period_end")
@@ -112,12 +120,30 @@ export async function GET() {
         .eq("user_id", user.id)
         .order("period_start", { ascending: false })
         .limit(12),
+      admin.from("user_trials").select("trial_ends_at").eq("user_id", user.id).maybeSingle(),
     ])
     tier = (sub?.tier as TierId) ?? "free"
     const status = sub?.status ?? "active"
     isUnlimited =
       (tier === "pro" || tier === "enterprise") && status === "active"
     unlimitedUntil = sub?.current_period_end ?? null
+    // Same trial rule as user_trial_ends_at() in the DB.
+    trialEndsAt =
+      (trialRow?.trial_ends_at as string | undefined) ??
+      (user.created_at
+        ? new Date(Date.parse(user.created_at) + TRIAL_DAYS * 86_400_000).toISOString()
+        : null)
+    if (
+      !isUnlimited &&
+      status !== "past_due" &&
+      status !== "cancelled" &&
+      trialEndsAt &&
+      Date.parse(trialEndsAt) > Date.now()
+    ) {
+      tier = "trial"
+      isUnlimited = true
+      unlimitedUntil = trialEndsAt
+    }
     const currentMonth = new Date().toISOString().slice(0, 7)
     const currentUsage = (usage ?? []).find((u) =>
       (u as { period_start: string }).period_start.startsWith(currentMonth),
@@ -142,5 +168,6 @@ export async function GET() {
       freeUsed,
       freeLimit,
     }),
+    trialEndsAt,
   })
 }

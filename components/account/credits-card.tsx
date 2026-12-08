@@ -1,10 +1,11 @@
 /**
  * Credits card — prominent balance display at the top of /account.
  *
- * Three visual states (all share the same shell):
+ * Visual states (all share the same shell):
+ *   - 7-day free trial → teal "Free trial — Unlimited" badge + end date
  *   - Pro / Enterprise → teal "Unlimited" badge + period-end date
  *   - PPA credits > 0   → big teal number + "credit(s) remaining"
- *   - Free, 0 credits   → amber "0 credits" + buy CTAs
+ *   - Trial ended, 0 credits → amber "0 credits" + buy CTAs
  *
  * Pure server component — props are pre-loaded by /account/page.tsx
  * via the get_user_credit_state RPC. The two action buttons reuse
@@ -22,6 +23,8 @@ interface CreditsCardProps {
   totalPurchased: number
   totalUsed: number
   tierLabel: string
+  /** True while the 7-day free trial runs. */
+  isTrial?: boolean
   // Free-tier allowance for this month (used vs limit). Folded into
   // the displayed "credits remaining" number so the card agrees with
   // the navbar CreditsPill — both treat free + paid as one pool.
@@ -36,6 +39,7 @@ export function CreditsCard({
   totalPurchased,
   totalUsed,
   tierLabel,
+  isTrial = false,
   freeUsed,
   freeLimit,
 }: CreditsCardProps) {
@@ -67,11 +71,11 @@ export function CreditsCard({
           <div className="flex flex-col gap-1">
             <div className="inline-flex w-fit items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-sm font-semibold text-primary">
               <Sparkles className="size-3.5" />
-              PRO — Unlimited
+              {isTrial ? "Free trial — Unlimited" : "PRO — Unlimited"}
             </div>
             {unlimitedUntil && (
               <p className="text-xs text-muted-foreground">
-                Active until{" "}
+                {isTrial ? "Trial ends on" : "Active until"}{" "}
                 <span className="font-medium text-foreground">
                   {unlimitedUntil.toLocaleDateString("en-GB", {
                     day: "numeric",
@@ -102,8 +106,8 @@ export function CreditsCard({
             <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5 text-sm text-amber-200">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
               <span>
-                You&apos;ve used all your free analyses this month. Buy a
-                one-off analysis or go Pro for unlimited.
+                Your 7-day free trial has ended. Buy a one-off analysis
+                (£5) or go Pro (£24.99/month) for unlimited.
               </span>
             </div>
           </div>

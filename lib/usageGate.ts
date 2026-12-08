@@ -3,12 +3,15 @@
  *
  * Single call to `get_user_tier(user_id)` (Supabase RPC, see
  * supabase/migrations/20260515_payments_and_usage.sql) returns:
- *   - tier                — free / pay_per_analysis / pro / enterprise
+ *   - tier                — trial / free / pay_per_analysis / pro / enterprise
+ *                           (trial = inside the 7-day free trial; free = trial
+ *                           over and nothing bought)
  *   - status              — active / past_due / cancelled / trialing
  *   - free_analyses_used  — counter for current calendar month
  *   - paid_credits_remaining
  *   - can_analyse         — boolean computed server-side
- *   - limit_reason        — null | free_limit_reached | no_credits |
+ *   - trial_ends_at       — when the 7-day trial ends / ended
+ *   - limit_reason        — null | trial_ended | no_credits |
  *                            past_due | cancelled
  *
  * The two writers (increment_free_usage, decrement_paid_credits) are
@@ -22,7 +25,7 @@
  */
 
 import { createAdminClient } from "@/lib/supabase/admin"
-import { FREE_MONTHLY_CAP, type TierId } from "@/lib/tiers"
+import { FREE_MONTHLY_CAP, isUnlimitedTier, type TierId } from "@/lib/tiers"
 
 /**
  * Pure derivation: given the raw counters that show up in EITHER
@@ -56,6 +59,8 @@ export interface UsageGateResult {
   freeUsed: number
   freeLimit: number
   paidCredits: number
+  /** ISO time the free trial ends (or ended). Null when unknown. */
+  trialEndsAt: string | null
 }
 
 /**
@@ -77,6 +82,7 @@ export async function checkCanAnalyse(
       freeUsed: 0,
       freeLimit: FREE_MONTHLY_CAP,
       paidCredits: 0,
+      trialEndsAt: null,
     }
   }
 
@@ -97,6 +103,7 @@ export async function checkCanAnalyse(
       freeUsed: row.free_analyses_used ?? 0,
       freeLimit: FREE_MONTHLY_CAP,
       paidCredits: row.paid_credits_remaining ?? 0,
+      trialEndsAt: (row.trial_ends_at as string | null) ?? null,
     }
   } catch (e) {
     console.error("[usageGate] threw:", e)
@@ -118,6 +125,7 @@ function failOpen(_userId: string): UsageGateResult {
     freeUsed: 0,
     freeLimit: FREE_MONTHLY_CAP,
     paidCredits: 0,
+    trialEndsAt: null,
   }
 }
 
@@ -153,7 +161,7 @@ export interface AnalysisUsageResult {
  * the single source of truth — no read-after-write window.
  *
  * Priority order (changed 2026-05-25):
- *   1. Pro / Enterprise → no deduction, bump totals only
+ *   1. Trial / Pro / Enterprise → no deduction, bump totals only
  *   2. Paid credit > 0  → deduct 1 paid credit (regardless of tier
  *                          label — admin grants previously left tier
  *                          as 'free' but the credit should still be
@@ -175,7 +183,7 @@ export async function recordAnalysisUsed(
     // 1. Pro / Enterprise → unlimited. Just bump the totals so
     //    /admin metrics reflect the run. Free counter rises but
     //    the gate ignores it for these tiers.
-    if (tier === "pro" || tier === "enterprise") {
+    if (isUnlimitedTier(tier)) {
       const { error } = await admin.rpc("increment_free_usage", { p_user_id: userId })
       if (error) console.warn("[usageGate] increment_free_usage (pro) failed:", error)
       return { creditType: "pro", newCreditBalance: null }

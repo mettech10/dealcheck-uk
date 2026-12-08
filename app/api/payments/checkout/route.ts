@@ -1,4 +1,5 @@
 import Stripe from "stripe"
+import { PAY_PER_ANALYSIS_PENCE, PRO_MONTHLY_PENCE } from "@/lib/tiers"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -140,7 +141,7 @@ export async function POST(req: Request) {
                 ? "Unlimited deal analyses · all strategies · cancel anytime"
                 : "One full property deal analysis · all strategies · AI insights · PDF export",
           },
-          unit_amount: tierId === "pro" ? 1999 : 299,
+          unit_amount: tierId === "pro" ? PRO_MONTHLY_PENCE : PAY_PER_ANALYSIS_PENCE,
           ...(tierId === "pro" ? { recurring: { interval: "month" as const } } : {}),
         },
         quantity: 1,

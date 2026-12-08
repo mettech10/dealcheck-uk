@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { NextResponse } from "next/server"
 import { logAdminActivity, ipFromRequest } from "@/lib/admin-logs"
 import { getUserPermissions } from "@/lib/permissions"
+import { isUnlimitedTier } from "@/lib/tiers"
 
 // GET /api/analyses — fetch the logged-in user's saved analyses
 export async function GET() {
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
   if (!perms.canSaveDeals) {
     return NextResponse.json({ error: "save_requires_credit" }, { status: 402 })
   }
-  const needsCreditBinding = perms.tier !== "pro" && perms.tier !== "enterprise"
+  const needsCreditBinding = !isUnlimitedTier(perms.tier)
 
   let body: Record<string, unknown>
   try {

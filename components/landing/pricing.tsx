@@ -14,7 +14,8 @@ import { TIERS } from "@/lib/tiers"
 const COLLAPSED_FEATURES = 5
 
 /**
- * Pricing — 4 tiers. Free / Pay Per Analysis / Pro / Enterprise.
+ * Pricing — 4 cards. 7-day Free Trial / Pay Per Analysis / Pro / Enterprise.
+ * There is no free plan: the trial card leads to sign-up.
  *
  * Tier metadata is canonical in lib/tiers.ts so the same definitions are
  * used by checkout routes, usage gates, account page and feature flags.
@@ -33,7 +34,7 @@ export function Pricing() {
             Simple, Transparent Pricing
           </h2>
           <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-            Start free. Pay when you need a one-off. Subscribe when you go all-in.
+            Try everything free for 7 days, no card needed. Then pay £5 per analysis, or go Pro for unlimited.
           </p>
         </div>
 
@@ -167,7 +168,7 @@ function FeatureList({
 
 function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
   // Free tier — direct nav to analyse
-  if (tier.id === "free") {
+  if (tier.id === "trial") {
     return (
       <Button
         asChild

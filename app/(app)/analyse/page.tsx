@@ -576,7 +576,7 @@ function AnalysePage() {
     return { blob, filename }
   }
 
-  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>("free_limit_reached")
+  const [upgradeReason, setUpgradeReason] = useState<UpgradeReason>("trial_ended")
   const [upgradeFreeUsed, setUpgradeFreeUsed] = useState(0)
   const [aiLoading, setAiLoading] = useState(false)
   const [backendData, setBackendData] = useState<BackendResults | null>(null)
@@ -649,7 +649,7 @@ function AnalysePage() {
           // throwing a generic error.
           if (res.status === 402 && errData?.code === "usage_limit_reached") {
             setUpgradeReason(
-              (errData.reason as UpgradeReason) ?? "free_limit_reached",
+              (errData.reason as UpgradeReason) ?? "trial_ended",
             )
             setUpgradeFreeUsed(errData.freeUsed ?? 0)
             setShowUpgrade(true)
@@ -666,7 +666,7 @@ function AnalysePage() {
           }
           // Legacy subscription_required code from the Flask backend.
           if (errData?.code === "subscription_required") {
-            setUpgradeReason("free_limit_reached")
+            setUpgradeReason("trial_ended")
             setShowUpgrade(true)
             setIsLoading(false)
             setAiLoading(false)
@@ -2178,7 +2178,7 @@ function AnalysePage() {
                   window.scrollTo({ top: 0, behavior: "smooth" })
                 }}
                 onUpgrade={() => {
-                  setUpgradeReason("free_limit_reached")
+                  setUpgradeReason("trial_ended")
                   setShowUpgrade(true)
                 }}
                 savedAnalysisId={savedAnalysisId}

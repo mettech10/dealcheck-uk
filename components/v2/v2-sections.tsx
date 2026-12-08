@@ -16,7 +16,7 @@ import {
 const STATS = [
   { value: "60s", label: "Average time to a full deal analysis" },
   { value: "20+", label: "Metrics computed per property" },
-  { value: "3", label: "Free deals every month, no card" },
+  { value: "7", label: "Days free, unlimited analyses, no card" },
   { value: "24", label: "UK districts with live intelligence" },
 ]
 

@@ -1,4 +1,5 @@
 import Stripe from "stripe"
+import { PAY_PER_ANALYSIS_PENCE, PRO_MONTHLY_PENCE } from "@/lib/tiers"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -146,7 +147,7 @@ export async function GET(req: Request) {
       const boundAnalysisId = UUID_RE.test(rawAnalysisId)
         ? rawAnalysisId
         : null
-      const amountPaid = (session.amount_total ?? 299) / 100
+      const amountPaid = (session.amount_total ?? PAY_PER_ANALYSIS_PENCE) / 100
       try {
         const { error } = await admin.rpc("add_analysis_credits", {
           p_user_id: user.id,
@@ -167,7 +168,7 @@ export async function GET(req: Request) {
       // path minus the Stripe subscription metadata (which the
       // webhook will fill in once it lands; this is the
       // user-visible 'I have Pro now' step).
-      const amountPaid = (session.amount_total ?? 1999) / 100
+      const amountPaid = (session.amount_total ?? PRO_MONTHLY_PENCE) / 100
       try {
         const customerId =
           typeof session.customer === "string"

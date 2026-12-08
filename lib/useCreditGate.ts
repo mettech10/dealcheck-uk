@@ -25,6 +25,7 @@ export interface CreditGate {
   freeUsed: number
   freeLimit: number
   canAnalyse: boolean
+  trialEndsAt?: string | null
 }
 
 const ANON_GATE: CreditGate = {
@@ -33,8 +34,9 @@ const ANON_GATE: CreditGate = {
   isUnlimited: false,
   creditBalance: 0,
   freeUsed: 0,
-  freeLimit: 3,
+  freeLimit: 0,
   canAnalyse: false,
+  trialEndsAt: null,
 }
 
 export function useCreditGate() {

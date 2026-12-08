@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { checkCanAnalyse } from "@/lib/usageGate"
 import { permissionsForTier } from "@/lib/permissions"
+import { isUnlimitedTier } from "@/lib/tiers"
 
 /**
  * GET /api/payments/access[?analysisId=UUID]
@@ -51,7 +52,7 @@ export async function GET(req: Request) {
 
   const state = await checkCanAnalyse(user.id)
   const perms = permissionsForTier(state.tier)
-  const proOrHigher = state.tier === "pro" || state.tier === "enterprise"
+  const proOrHigher = isUnlimitedTier(state.tier) // trial, pro or enterprise
 
   // Pro/Enterprise short-circuit — they unlock everything.
   if (proOrHigher) {

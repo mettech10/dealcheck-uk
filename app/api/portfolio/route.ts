@@ -113,7 +113,7 @@ export async function POST(req: Request) {
     }
   }
 
-  // Tier cap check (Free = 3, paid tiers unlimited)
+  // Tier cap check (trial ended / PPA = 3, trial + Pro unlimited)
   const admin = createAdminClient()
   const { data: tierRow } = await admin.rpc("get_user_tier", { p_user_id: user.id })
   const tierId = (Array.isArray(tierRow) ? tierRow[0]?.tier : tierRow?.tier) ?? "free"
@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     if ((count ?? 0) >= FREE_PORTFOLIO_CAP) {
       return NextResponse.json(
         {
-          error: `Free tier limit reached — Pro unlocks unlimited portfolio tracking. You currently have ${count ?? 0}/${FREE_PORTFOLIO_CAP} properties.`,
+          error: `Portfolio limit reached — Pro unlocks unlimited portfolio tracking. You currently have ${count ?? 0}/${FREE_PORTFOLIO_CAP} properties.`,
           code: "portfolio_cap_reached",
           cap: FREE_PORTFOLIO_CAP,
         },

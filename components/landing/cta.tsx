@@ -56,9 +56,9 @@ export function CTA() {
                 transition={{ duration: 0.6, delay: 0.4 }}
                 viewport={{ once: true }}
               >
-                Run 3 deal analyses free every month — no card required. Upgrade
-                when you need the full toolkit (all 6 strategies, AI insights,
-                PDF reports).
+                Try every feature free for 7 days — no card required. Then pay
+                £5 per analysis, or go Pro at £24.99/month for unlimited deals,
+                PDF reports and saved history.
               </motion.p>
 
               <motion.div

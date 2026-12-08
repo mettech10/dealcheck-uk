@@ -96,7 +96,7 @@ export default function TermsOfServicePage() {
           that is otherwise available through the platform.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>&quot;Subscription&quot;</strong> means the paid or free plan
+          <strong>&quot;Subscription&quot;</strong> means the paid plan or free trial
           selected by the User, which determines access to certain features,
           usage limits, and pricing as described on the Service.
         </li>
@@ -226,16 +226,19 @@ export default function TermsOfServicePage() {
       </p>
       <ul className="mb-4 list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Free</strong> — Limited access to the Service at no cost,
-          subject to usage restrictions as described on the pricing page.
+          <strong>Free Trial</strong> — Every new account receives a 7-day
+          free trial with full access to the Service, including unlimited
+          analyses. No payment details are required. When the trial ends,
+          continued use of the analyser requires a Pay Per Analysis purchase
+          or a Pro subscription. There is no ongoing free plan.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Pay Per Analysis</strong> — A one-off payment of &pound;2.99
+          <strong>Pay Per Analysis</strong> — A one-off payment of &pound;5
           per individual deal analysis, with no ongoing commitment. Each
           purchase unlocks the full feature set for a single deal.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Pro</strong> — &pound;19.99 per month, providing unlimited
+          <strong>Pro</strong> — &pound;24.99 per month, providing unlimited
           analyses, all six investment strategies (BTL, HMO, BRRRR, Flip,
           Serviced Accommodation, Development), advanced features, 5-year
           projections, PDF export, and priority support. Billed monthly,

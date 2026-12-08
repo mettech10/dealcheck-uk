@@ -135,7 +135,7 @@ export async function sendSubscriptionWelcomeEmail(params: {
     ${primaryCta("Start Analysing →", `${SITE_URL}/analyse`)}
 
     <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
-      £19.99/month · cancel anytime from your account settings.
+      £24.99/month · cancel anytime from your account settings.
     </p>
   `)
   return sendBrevoEmail(params.userEmail, "🎉 Welcome to Metalyzi Pro", html)
@@ -234,7 +234,7 @@ export async function sendCancellationEmail(params: {
     <p style="margin:0 0 18px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
       Your Metalyzi Pro subscription has been cancelled. You'll keep Pro
       access until the end of your current billing period — after that,
-      you'll move back to the Free tier (3 analyses/month).
+      you can keep analysing deals at £5 per analysis, or resubscribe any time.
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#9ca3af;line-height:1.7;text-align:center;">
       We'd love to hear what didn't work for you — hit reply to let us

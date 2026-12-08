@@ -1,4 +1,5 @@
 import Stripe from "stripe"
+import { PAY_PER_ANALYSIS_PENCE, PRO_MONTHLY_PENCE } from "@/lib/tiers"
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -204,7 +205,7 @@ export async function POST(req: Request) {
   }
 
   const tier = (session.metadata?.tier as string | undefined) ?? "pay_per_analysis"
-  const amountPaid = (session.amount_total ?? (tier === "pro" ? 1999 : 299)) / 100
+  const amountPaid = (session.amount_total ?? (tier === "pro" ? PRO_MONTHLY_PENCE : PAY_PER_ANALYSIS_PENCE)) / 100
   const admin = createAdminClient()
   const actions: string[] = []
 
