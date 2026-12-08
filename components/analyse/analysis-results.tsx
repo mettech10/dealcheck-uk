@@ -2668,7 +2668,13 @@ export function AnalysisResults({
               address: data.address,
               postcode: data.postcode,
               purchase_price: data.purchasePrice,
+              current_value: data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
+              outstanding_mortgage: results.mortgageAmount,
+              mortgage_rate: data.purchaseType === "mortgage" ? data.interestRate : undefined,
+              mortgage_type: data.mortgageType === "repayment" ? "repayment" : "interest_only",
               monthly_rent: data.monthlyRent,
+              monthly_mortgage: Math.round(results.monthlyMortgagePayment),
+              monthly_expenses: Math.round(results.monthlyRunningCosts),
               strategy: (data.investmentType || "btl").toUpperCase(),
             }))}`}
             className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
