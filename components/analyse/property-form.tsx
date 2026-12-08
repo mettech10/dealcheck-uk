@@ -153,6 +153,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     devVATApplicable: false,           // new-build residential zero-rated by default
     monthlyRent: 0,
     annualRentIncrease: 2,
+    annualCostGrowth: 2.5,
     voidWeeks: 2,
     managementFeePercent: 10,
     insurance: 300,
@@ -1822,6 +1823,18 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                       step="0.5"
                       className="pr-7"
                       {...register("annualRentIncrease")}
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                  </div>
+                </FormField>
+                <FormField label="Annual Cost Increase" hint="Running-cost inflation for the 5-year projection (default 2.5%)">
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      step="0.5"
+                      className="pr-7"
+                      placeholder="2.5"
+                      {...register("annualCostGrowth")}
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
