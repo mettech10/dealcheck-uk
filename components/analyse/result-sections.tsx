@@ -403,10 +403,15 @@ export function SdltBreakdownCard({
   amount,
   breakdown,
   buyerType,
+  taxName = "SDLT",
+  notes = [],
 }: {
   amount: number
   breakdown: { band: string; tax: number }[]
   buyerType?: PropertyFormData["buyerType"]
+  /** "SDLT" | "LBTT" | "LBTT + ADS" | "LTT" (P2-02) */
+  taxName?: string
+  notes?: string[]
 }) {
   if (amount <= 0) return null
   return (
@@ -415,7 +420,7 @@ export function SdltBreakdownCard({
         <AccordionItem value="sdlt" className="border-0 px-6">
           <AccordionTrigger className="py-4 hover:no-underline">
             <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              SDLT Breakdown
+              {taxName} Breakdown
             </span>
             <span className="ml-auto mr-2 text-sm font-bold text-foreground">
               {formatCurrency(amount)} due
@@ -423,7 +428,13 @@ export function SdltBreakdownCard({
           </AccordionTrigger>
           <AccordionContent className="flex flex-col gap-1.5 pb-4">
             <p className="mb-1 text-xs text-muted-foreground">
-              {buyerType === "first-time"
+              {taxName !== "SDLT"
+                ? taxName === "LBTT + ADS"
+                  ? "Scottish LBTT plus the Additional Dwelling Supplement."
+                  : taxName === "LTT"
+                  ? "Welsh Land Transaction Tax."
+                  : "Scottish LBTT."
+                : buyerType === "first-time"
                 ? "First-time buyer rates applied."
                 : buyerType === "additional"
                 ? "Includes 5% additional-property surcharge."
@@ -439,6 +450,11 @@ export function SdltBreakdownCard({
                   {formatCurrency(band.tax)}
                 </span>
               </div>
+            ))}
+            {notes.map((n) => (
+              <p key={n} className="mt-1 text-xs text-muted-foreground">
+                {n}
+              </p>
             ))}
           </AccordionContent>
         </AccordionItem>

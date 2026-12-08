@@ -84,6 +84,12 @@ export interface PropertyFormData {
 
   // Purchase Costs
   buyerType: BuyerType
+  /** Transaction-tax nation (P2-02). Auto-detected from the postcode via postcodes.io; editable. Default England. */
+  nation?: "england" | "scotland" | "wales"
+  /** Non-UK resident buyers pay +2pp SDLT (England/NI). Default true. */
+  ukResident?: boolean
+  /** Buying through a limited company — higher rates / ADS always apply. Default individual. */
+  purchaser?: "individual" | "company"
   refurbishmentBudget: number
   legalFees: number
   surveyCosts: number
@@ -261,6 +267,9 @@ export interface CalculationResults {
   // SDLT
   sdltAmount: number
   sdltBreakdown: { band: string; tax: number }[]
+  /** "SDLT" | "LBTT" | "LBTT + ADS" | "LTT" (P2-02) */
+  sdltTaxName?: string
+  sdltNotes?: string[]
 
   // Total Costs
   totalPurchaseCost: number

@@ -20,7 +20,7 @@
  */
 
 import type { PropertyFormData } from "./types"
-import { calculateInvestmentSDLT } from "./calculations"
+import { calculateInvestmentSDLT, sdltOptionsFrom } from "./calculations"
 
 /** Per-unit-type GDV contribution. */
 export interface DevelopmentUnitLine {
@@ -185,6 +185,7 @@ export function calculateDevelopment(
     acquisitionPrice,
     data.buyerType,
     sdltRateTypeUsed,
+    sdltOptionsFrom(data),
   )
   const acquisitionLegal = Number(data.legalFees) || 0
   const acquisitionSurvey = Number(data.surveyCosts) || 0
