@@ -16,6 +16,8 @@ export const propertyFormSchema = z.object({
   bedrooms: z.coerce.number().min(0).max(20),
   condition: z.enum(["excellent", "good", "cosmetic", "full-refurb", "structural"]),
   buyerType: z.enum(["first-time", "standard", "additional"]),
+  mortgageFixYears: z.union([z.literal(2), z.literal(5), z.literal("variable")]).optional(),
+  lenderBorrowerType: z.enum(["basic_rate", "higher_additional", "limited_company"]).optional(),
   refurbishmentBudget: z.coerce.number().min(0),
   legalFees: z.coerce.number().min(0),
   surveyCosts: z.coerce.number().min(0),

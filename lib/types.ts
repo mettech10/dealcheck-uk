@@ -94,6 +94,10 @@ export interface PropertyFormData {
   interestRate: number
   mortgageTerm: number
   mortgageType: "repayment" | "interest-only"
+  /** Lender ICR test (P2-04): fix length — 5-year+ fixes are stressed at the pay rate. Default 2. */
+  mortgageFixYears?: 2 | 5 | "variable"
+  /** Lender ICR test (P2-04): 125% basic-rate/Ltd, 145% higher/additional. Default basic_rate. */
+  lenderBorrowerType?: "basic_rate" | "higher_additional" | "limited_company"
   
   // Bridging Loan (if applicable)
   bridgingLTV?: number // loan-to-value % (typical 65-75%)
