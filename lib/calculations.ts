@@ -1,3 +1,4 @@
+import { effectiveArvBasis } from "./arvBasis"
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
 
@@ -478,6 +479,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // ── Flip: Buy, refurbish, sell for profit ────────────────────────────
   // 7-phase model: Acquisition → Refurb → Holding → Finance → Exit → Tax → ROI
   if (data.investmentType === "flip") {
+    // No ARV ⇒ fall back to the purchase price so the model still runs, but
+    // tag it: results.arvBasis === "assumed" drives the badge and score flag.
     const arv = data.arv || data.purchasePrice // selling price
     const { total: sdltAmount, breakdown: sdltBreakdown } =
       calculateInvestmentSDLT(data.purchasePrice, data.buyerType, data.sdltRateType)
@@ -734,6 +737,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipStrictMAO,
       flipPassesSimple70,
       flipPassesStrict70,
+      arvBasis: effectiveArvBasis(data),
       flipPercentOfARV,
       flipTotalProjectMonths: flipHoldingMonths,
       flipDealScore: score.total,
@@ -1125,6 +1129,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     : {}
 
   return {
+    ...(data.investmentType === "brr" ? { arvBasis: effectiveArvBasis(data) } : {}),
     sdltAmount,
     sdltBreakdown,
     totalPurchaseCost,

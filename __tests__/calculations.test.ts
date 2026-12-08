@@ -389,3 +389,42 @@ describe("Net yield excludes finance; yield after finance kept separately", () =
     expect(a.yieldAfterFinance).not.toBe(b.yieldAfterFinance)
   })
 })
+
+describe("P1-11 ARV basis on BRRRR / Flip results", () => {
+  const flip = (o: Partial<PropertyFormData> = {}) =>
+    makeBTL({ investmentType: "flip", refurbishmentBudget: 30000, ...o })
+  const brr = (o: Partial<PropertyFormData> = {}) =>
+    makeBTL({ investmentType: "brr", refurbishmentBudget: 30000, refinanceLTV: 75, ...o })
+
+  test.each([
+    ["flip", flip],
+    ["brr", brr],
+  ] as const)("%s without an ARV is tagged assumed", (_name, make) => {
+    expect(calculateAll(make({ arv: undefined })).arvBasis).toBe("assumed")
+  })
+
+  test.each([
+    ["flip", flip],
+    ["brr", brr],
+  ] as const)("%s with a user / comparables ARV is not assumed", (_name, make) => {
+    expect(calculateAll(make({ arv: 280000, arvBasis: "comparables" })).arvBasis).toBe("comparables")
+    expect(calculateAll(make({ arv: 280000, arvBasis: "surveyor" })).arvBasis).toBe("user")
+    expect(calculateAll(make({ arv: 280000, arvBasis: "manual" })).arvBasis).toBe("user")
+    expect(calculateAll(make({ arv: 280000, arvBasis: undefined })).arvBasis).toBe("user")
+  })
+
+  test("an ARV the user accepted from 'Use estimate' stays assumed", () => {
+    expect(calculateAll(flip({ arv: 250000, arvBasis: "assumed" })).arvBasis).toBe("assumed")
+  })
+
+  test("flip numbers are unchanged by the tag (no hidden cap)", () => {
+    const a = calculateAll(flip({ arv: 280000, arvBasis: "manual" }))
+    const b = calculateAll(flip({ arv: 280000, arvBasis: "assumed" }))
+    expect(b.flipPreTaxProfit).toBe(a.flipPreTaxProfit)
+    expect(b.flipPostTaxProfit).toBe(a.flipPostTaxProfit)
+  })
+
+  test("other strategies carry no ARV basis", () => {
+    expect(calculateAll(makeBTL()).arvBasis).toBeUndefined()
+  })
+})

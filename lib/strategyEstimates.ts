@@ -134,7 +134,7 @@ export function estimateStrategies(
     available: purchasePrice > 0,
     headline: `Est. ${Math.max(0, Math.round(brrCapitalRecycled))}% recycled`,
     secondary: "Needs refurb assessment",
-    dataSource: "Indicative only",
+    dataSource: "Indicative only — assumes a 30% ARV uplift",
   }
 
   // ── SA (Serviced Accommodation) ─────────────────────────────────────

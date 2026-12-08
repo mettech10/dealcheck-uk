@@ -31,7 +31,7 @@ export const propertyFormSchema = z.object({
   bridgingExitFee: z.coerce.number().min(0).max(5).optional(),
   // BRR / Flip
   arv: z.coerce.number().min(0).optional(),
-  arvBasis: z.enum(["comparables", "surveyor", "agent", "manual"]).optional(),
+  arvBasis: z.enum(["comparables", "surveyor", "agent", "manual", "assumed"]).optional(),
   brrrExitStrategy: z.enum(["btl", "hmo", "sa"]).optional(),
   // BRRRR refurb extras
   refurbContingencyPercent: z.coerce.number().min(0).max(50).optional(),
