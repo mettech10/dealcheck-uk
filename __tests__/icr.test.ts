@@ -102,7 +102,10 @@ describe("lender check per strategy", () => {
   test("BRRRR checks the refinance loan on the ARV", () => {
     const c = check(deal({ investmentType: "brr", arv: 260000, refinanceLTV: 75, refinanceRate: 3.5, refurbishmentBudget: 30000 }))!
     expect(c.basis).toBe("refinance")
-    expect(c.loan).toBe(195000)
+    // P2-05 changed this: the refinance loan is now capped by ICR
+    // (was 195,000 = 75% LTV). Rent £1,000 at 5.5% stress: 12,000 / (1.25 × 0.055).
+    expect(c.loan).toBe(174545)
+    expect(c.passes).toBe(true)
   })
 
   test.each([

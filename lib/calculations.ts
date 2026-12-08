@@ -1,3 +1,4 @@
+import { calculateIcr } from "./lending/icr"
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
 
@@ -958,6 +959,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   let brrrrBridgingFees: number | undefined
   let brrrrBridgingTotal: number | undefined
   let brrrrRefinanceArrangementFee: number | undefined
+  let brrrrRefinanceLoanByLtv: number | undefined
+  let brrrrRefinanceLoanByIcr: number | undefined
+  let brrrrRefinanceLimitedBy: "ltv" | "icr" | undefined
+  let brrrrRefinanceRentForLtvLoan: number | undefined
   let brrrrRefinanceFees: number | undefined
   let brrrrTotalCashInvested: number | undefined
   let brrrrCapitalReturned: number | undefined
@@ -1020,7 +1025,31 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     const refinanceTerm = Math.max(data.refinanceTermYears ?? 25, 1)
     const refinanceArrPct = Math.max(data.refinanceArrangementFeePercent ?? 1, 0) / 100
     const refinanceValFee = Math.max(data.refinanceValuationFee ?? 0, 0)
-    refinancedMortgageAmount = Math.round(data.arv * refinanceLTVPct)
+    // P2-05: the new loan is the lower of the LTV limit and the lender ICR
+    // limit (rent × 12 ÷ (required ICR × stress rate), PRA SS13/16 rules in
+    // lib/lending). SA exits are assessed differently by lenders and keep the
+    // LTV-only loan; with no rent entered the ICR limit can't be computed.
+    brrrrRefinanceLoanByLtv = Math.round(data.arv * refinanceLTVPct)
+    brrrrRefinanceLimitedBy = "ltv"
+    if (!isBrrSa && data.monthlyRent > 0 && data.arv > 0) {
+      const icr = calculateIcr({
+        rentPcm: data.monthlyRent,
+        value: data.arv,
+        payRate: refinanceRate / 100,
+        maxLtv: refinanceLTVPct > 0 ? refinanceLTVPct : 1,
+        loan: brrrrRefinanceLoanByLtv,
+        fixYears: data.refinanceFixYears === "variable" ? null : (data.refinanceFixYears ?? 2),
+        borrower: data.lenderBorrowerType ?? "basic_rate",
+      })
+      if (icr.maxLoanIcr != null) {
+        // Floor, so the capped loan itself passes the ICR test.
+        brrrrRefinanceLoanByIcr = Math.floor(icr.maxLoanIcr)
+        brrrrRefinanceRentForLtvLoan = Math.ceil(icr.rentNeededPcm)
+        if (brrrrRefinanceLoanByIcr < brrrrRefinanceLoanByLtv) brrrrRefinanceLimitedBy = "icr"
+      }
+    }
+    refinancedMortgageAmount =
+      brrrrRefinanceLimitedBy === "icr" ? (brrrrRefinanceLoanByIcr as number) : brrrrRefinanceLoanByLtv
     brrrrRefinanceArrangementFee = Math.round(refinancedMortgageAmount * refinanceArrPct)
     brrrrRefinanceFees = brrrrRefinanceArrangementFee + Math.round(refinanceValFee)
     brrrrPostRefinanceRate = refinanceRate
@@ -1145,6 +1174,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     annualRunningCosts,
     monthlyRunningCosts,
     refinancedMortgageAmount,
+    brrrrRefinanceLoanByLtv,
+    brrrrRefinanceLoanByIcr,
+    brrrrRefinanceLimitedBy,
+    brrrrRefinanceRentForLtvLoan,
     moneyLeftInDeal,
     equityGained,
     brrrrEquityAtRefinance:
