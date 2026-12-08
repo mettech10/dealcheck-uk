@@ -1,4 +1,5 @@
 import { DEFAULT_RULES_PRESET, evaluateRules } from "../../../lib/deal-screener/rules"
+import { QUICK_SCREEN_ASSUMPTIONS } from "../../../lib/deal-screener/metrics"
 import {
   buildHandoffRequest,
   parseHandoffResponse,
@@ -130,6 +131,11 @@ function render() {
     verdict?.metrics.grossYield != null
       ? `${verdict.metrics.grossYield.toFixed(2)}%`
       : "—"
+  $("fact-net-yield").textContent =
+    verdict?.metrics.netYieldQuick != null
+      ? `${verdict.metrics.netYieldQuick.toFixed(2)}%`
+      : "—"
+  $("net-yield-assumptions").textContent = QUICK_SCREEN_ASSUMPTIONS
 
   const pill = $("verdict")
   if (!verdict) {
