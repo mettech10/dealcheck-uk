@@ -1701,6 +1701,23 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </FormField>
+                <FormField label="Interest" hint="Rolled up = paid at exit · Retained = deducted at completion">
+                  <Controller
+                    control={control}
+                    name="bridgingInterestTreatment"
+                    render={({ field }) => (
+                      <Select value={field.value ?? "rolled-up"} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="rolled-up">Rolled up (paid at exit)</SelectItem>
+                          <SelectItem value="retained">Retained (deducted at completion)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
               </>
             )}
           </div>
