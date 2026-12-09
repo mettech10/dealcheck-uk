@@ -1897,6 +1897,8 @@ export function AnalysisResults({
         amount={results.sdltAmount}
         breakdown={results.sdltBreakdown}
         buyerType={data.buyerType}
+        taxName={results.sdltTaxName}
+        notes={results.sdltNotes}
       />
 
       {/* ── Full Financial Breakdown — SA / R2SA ────────────────────── */}

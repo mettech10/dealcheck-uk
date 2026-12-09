@@ -16,6 +16,7 @@ import {
 import { Loader2, Link2, Info, Trash2, Plus, X } from "lucide-react"
 import type { PropertyFormData, PropertyTypeDetail, TenureType } from "@/lib/types"
 import { estimateRefurbCost } from "@/lib/calculations"
+import { lookupNation, normalisePostcode } from "@/lib/tax/nation"
 import { AutoArvButton, type ArvEstimate } from "./auto-arv"
 import { AutoGdvButton } from "./auto-gdv"
 import { saStaysPerMonth } from "@/lib/saStays"
@@ -195,6 +196,31 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
   const avgRoomRateValue = watch("avgRoomRate")
   const bedroomsValue = watch("bedrooms")
   const arvValue = watch("arv")
+  const nationValue = watch("nation")
+  const ukResidentValue = watch("ukResident")
+  const purchaserValue = watch("purchaser")
+
+  // Transaction-tax nation from the postcode (postcodes.io country, never the
+  // outward code). Only auto-set while the user hasn't chosen one themselves.
+  const [nationStatus, setNationStatus] = useState<"idle" | "detected" | "failed">("idle")
+  useEffect(() => {
+    if (dirtyFields.nation) return
+    const pc = normalisePostcode(postcodeValue)
+    if (!pc) return
+    let cancelled = false
+    lookupNation(pc).then((n) => {
+      if (cancelled) return
+      if (n) {
+        setValue("nation", n, { shouldDirty: false })
+        setNationStatus("detected")
+      } else {
+        setNationStatus("failed")
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [postcodeValue, dirtyFields.nation, setValue])
 
   // Maintenance toggle: % of annual rent vs £ flat (annual). The calc engine
   // (lib/calculations.ts) prefers maintenancePercent when > 0, else uses the
@@ -1143,6 +1169,56 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 />
               </FormField>
             </div>
+            <FormField
+              label="Nation"
+              hint={
+                dirtyFields.nation
+                  ? "Set by you"
+                  : nationStatus === "detected"
+                  ? "Detected from postcode — change if wrong"
+                  : nationStatus === "failed"
+                  ? "Couldn't detect from postcode — please confirm"
+                  : "Sets SDLT (England & NI), LBTT + ADS (Scotland) or LTT (Wales)"
+              }
+            >
+              <Select
+                value={nationValue ?? "england"}
+                onValueChange={(v) =>
+                  setValue("nation", v as PropertyFormData["nation"], { shouldDirty: true })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="england">England &amp; NI — SDLT</SelectItem>
+                  <SelectItem value="scotland">Scotland — LBTT (+ ADS)</SelectItem>
+                  <SelectItem value="wales">Wales — LTT</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Buyer" hint="Companies always pay the higher rates (ADS in Scotland)">
+              <div className="flex flex-col gap-2 pt-1 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={purchaserValue === "company"}
+                    onChange={(e) =>
+                      setValue("purchaser", e.target.checked ? "company" : "individual", { shouldDirty: true })
+                    }
+                  />
+                  Buying through a limited company
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={ukResidentValue === false}
+                    onChange={(e) => setValue("ukResident", !e.target.checked, { shouldDirty: true })}
+                  />
+                  Non-UK resident (+2% SDLT in England &amp; NI)
+                </label>
+              </div>
+            </FormField>
             <FormField label="Refurbishment Budget" hint={dirtyFields.refurbishmentBudget ? "Your entered refurbishment budget" : sqftValue ? "Estimate based on condition and size; replace with your quote if available." : "Enter manually or set floor size + condition above"}>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>

@@ -1,134 +1,83 @@
 import { effectiveArvBasis } from "./arvBasis"
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
+import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
 
-/**
- * Non-residential / mixed-use SDLT bands (England/NI).
- * Applies to pure commercial property, bare land with no dwelling,
- * and mixed-use schemes (residential + commercial in one transaction).
- * No 5% additional-property surcharge applies here, and no FTB relief.
- *   0% up to 150,000
- *   2% on 150,001 – 250,000
- *   5% above 250,000
- */
-function calculateNonResidentialSDLT(price: number): {
+export interface SdltOptions {
+  /** England & NI (SDLT), Scotland (LBTT + ADS) or Wales (LTT). Default England. */
+  nation?: Nation
+  /** Non-UK residents pay +2pp on residential SDLT (England/NI only). Default true. */
+  ukResident?: boolean
+  /** Company purchases always pay higher rates / ADS. Default individual. */
+  purchaser?: "individual" | "company"
+  /** Relief from the 17% company rate over £500k (e.g. property rental business). Default true. */
+  companyRelief17pc?: boolean
+}
+
+export interface SdltResult {
   total: number
   breakdown: { band: string; tax: number }[]
-} {
-  const bands = [
-    { threshold: 150000, rate: 0, label: "Up to 150,000 (non-res)" },
-    { threshold: 250000, rate: 0.02, label: "150,001 - 250,000 (non-res)" },
-    { threshold: Infinity, rate: 0.05, label: "Over 250,000 (non-res)" },
-  ]
-  let remaining = price
-  let total = 0
-  const breakdown: { band: string; tax: number }[] = []
-  let prevThreshold = 0
-  for (const band of bands) {
-    const taxable = Math.min(remaining, band.threshold - prevThreshold)
-    if (taxable <= 0) break
-    const tax = taxable * band.rate
-    if (tax > 0) breakdown.push({ band: band.label, tax: Math.round(tax) })
-    total += tax
-    remaining -= taxable
-    prevThreshold = band.threshold
-  }
-  return { total: Math.round(total), breakdown }
+  /** "SDLT" | "LBTT" | "LBTT + ADS" | "LTT" */
+  taxName: string
+  notes: string[]
+  rulesVersion: string
 }
 
 /**
- * Calculate UK Stamp Duty Land Tax (SDLT) for England/NI
- * Rates effective from April 2025
+ * UK transaction tax for a purchase — a wrapper over the shared rules in
+ * lib/tax/transactionTax.ts (mirror of the Flask tax_rules module, P2-02).
+ * Keeps the original (price, buyerType, rateType) call shape; `options`
+ * adds nation, residency and company purchases. `total` and band `tax`
+ * are whole pounds, as before.
  *
- * `rateType` selects between the residential bands (default) and the
- * non-residential / mixed-use bands. For Development deals acquiring
- * bare land or mixed-use sites, rateType should be "non-residential"
- * or "mixed-use" — both use the non-residential band set, which
- * typically saves 5-figure sums vs the residential additional-property
- * surcharge on the same purchase price.
+ * `rateType` "non-residential" / "mixed-use" uses the non-residential bands
+ * (England only; Scotland/Wales non-residential is not modelled, so the
+ * England bands are used with a note).
  */
 export function calculateSDLT(
   price: number,
   buyerType: BuyerType,
-  rateType: "residential" | "non-residential" | "mixed-use" = "residential"
-): { total: number; breakdown: { band: string; tax: number }[] } {
-  // Non-residential / mixed-use: use commercial bands, no FTB relief, no surcharge.
-  if (rateType === "non-residential" || rateType === "mixed-use") {
-    return calculateNonResidentialSDLT(price)
+  rateType: "residential" | "non-residential" | "mixed-use" = "residential",
+  options: SdltOptions = {},
+): SdltResult {
+  const nonRes = rateType === "non-residential" || rateType === "mixed-use"
+  let nation: Nation = options.nation ?? "england"
+  const extraNotes: string[] = []
+  if (nonRes && nation !== "england") {
+    extraNotes.push(
+      `${nation === "scotland" ? "LBTT" : "LTT"} non-residential rates are not modelled; England SDLT non-residential bands used as an approximation.`,
+    )
+    nation = "england"
   }
-  // An ordinary standalone dwelling below £40,000 is outside higher rates.
-  if (price < 40000) return { total: 0, breakdown: [] }
-  // First-time buyer relief (England/NI, from 1 April 2025): 0% up to £300k,
-  // 5% on £300k–£500k, relief removed entirely if price > £500,000.
-  // (The temporary £425k/£625k thresholds expired 31 March 2025.)
-  if (buyerType === "first-time" && price <= 500000) {
-    const bands = [
-      { threshold: 300000, rate: 0, label: "Up to 300,000" },
-      { threshold: 500000, rate: 0.05, label: "300,001 - 500,000" },
-    ]
-    let remaining = price
-    let total = 0
-    const breakdown: { band: string; tax: number }[] = []
-    let prevThreshold = 0
-    for (const band of bands) {
-      const taxable = Math.min(remaining, band.threshold - prevThreshold)
-      if (taxable <= 0) break
-      const tax = taxable * band.rate
-      if (tax > 0) breakdown.push({ band: band.label, tax: Math.round(tax) })
-      total += tax
-      remaining -= taxable
-      prevThreshold = band.threshold
-    }
-    return { total: Math.round(total), breakdown }
+  const r = calculateTransactionTax(Math.max(0, Number(price) || 0), nation, {
+    type: options.purchaser === "company" ? "company" : "individual",
+    uk_resident: options.ukResident ?? true,
+    first_time_buyer: buyerType === "first-time",
+    additional_dwelling: buyerType === "additional",
+    property_use: rateType === "non-residential" ? "non_residential" : rateType === "mixed-use" ? "mixed" : "residential",
+    company_relief_from_17pc: options.companyRelief17pc ?? true,
+  })
+  return {
+    total: Math.round(r.tax),
+    breakdown: r.breakdown
+      .filter((b) => b.amount > 0)
+      .map((b) => ({ band: b.band, tax: Math.round(b.amount) })),
+    taxName: r.tax_name,
+    notes: [...extraNotes, ...r.notes],
+    rulesVersion: r.rules_version,
   }
+}
 
-  // Standard / additional property rates
-  const surcharge = buyerType === "additional" ? 0.05 : 0
-
-  const bands = [
-    { threshold: 125000, rate: 0, label: "Up to 125,000" },
-    { threshold: 250000, rate: 0.02, label: "125,001 - 250,000" },
-    { threshold: 925000, rate: 0.05, label: "250,001 - 925,000" },
-    { threshold: 1500000, rate: 0.10, label: "925,001 - 1,500,000" },
-    { threshold: Infinity, rate: 0.12, label: "Over 1,500,000" },
-  ]
-
-  let remaining = price
-  let total = 0
-  const breakdown: { band: string; tax: number }[] = []
-  let prevThreshold = 0
-
-  for (const band of bands) {
-    const taxable = Math.min(remaining, band.threshold - prevThreshold)
-    if (taxable <= 0) break
-
-    const effectiveRate = band.rate + surcharge
-    const tax = taxable * effectiveRate
-
-    if (tax > 0) {
-      breakdown.push({
-        band: band.label,
-        tax: Math.round(tax),
-      })
-    }
-
-    total += tax
-    remaining -= taxable
-    prevThreshold = band.threshold
+/** Transaction-tax options carried on the form (P2-02). */
+export function sdltOptionsFrom(data: Pick<PropertyFormData, "nation" | "ukResident" | "purchaser">): SdltOptions {
+  return {
+    nation: data.nation,
+    ukResident: data.ukResident ?? true,
+    purchaser: data.purchaser ?? "individual",
   }
-
-  // If additional property and price > 0, there's always at least the surcharge on the first band
-  if (buyerType === "additional" && price > 0 && price <= 125000) {
-    const tax = price * surcharge
-    total = tax
-    breakdown.length = 0
-    breakdown.push({ band: "Up to 125,000", tax: Math.round(tax) })
-  }
-
-  return { total: Math.round(total), breakdown }
 }
 
 /**
@@ -258,11 +207,16 @@ export function yieldAfterFinanceOf(results: Pick<CalculationResults, "netYield"
 /**
  * Run full analysis calculations
  */
-export function calculateInvestmentSDLT(price: number, buyerType: BuyerType, rateType: PropertyFormData["sdltRateType"] = "residential") {
+export function calculateInvestmentSDLT(
+  price: number,
+  buyerType: BuyerType,
+  rateType: PropertyFormData["sdltRateType"] = "residential",
+  options: SdltOptions = {},
+) {
   // FTB relief requires occupation as the purchaser's only/main residence.
   // A first purchase held as an investment pays standard rates, not the
   // additional-property surcharge and not first-time-buyer relief.
-  return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType)
+  return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType, options)
 }
 
 export function calculateAll(data: PropertyFormData): CalculationResults {
@@ -274,14 +228,17 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // never has to null-check.
   if (data.investmentType === "development") {
     const dev = calculateDevelopment(data)
-    const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
       data.purchasePrice,
       data.buyerType,
       data.sdltRateType ?? "residential",
+      sdltOptionsFrom(data),
     )
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost: dev.totalDevelopmentCost,
       totalCapitalRequired: dev.equityRequired,
       depositAmount: dev.equityRequired,
@@ -374,10 +331,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     }
 
     // ── SA-Owned: you own the property, run it as SA ──
-    const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
       data.purchasePrice,
       data.buyerType,
-      data.sdltRateType
+      data.sdltRateType,
+      sdltOptionsFrom(data),
     )
     const depositAmount = data.purchaseType === "cash"
       ? data.purchasePrice
@@ -432,6 +390,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost,
       totalCapitalRequired,
       depositAmount,
@@ -459,8 +419,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     // No ARV ⇒ fall back to the purchase price so the model still runs, but
     // tag it: results.arvBasis === "assumed" drives the badge and score flag.
     const arv = data.arv || data.purchasePrice // selling price
-    const { total: sdltAmount, breakdown: sdltBreakdown } =
-      calculateInvestmentSDLT(data.purchasePrice, data.buyerType, data.sdltRateType)
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } =
+      calculateInvestmentSDLT(data.purchasePrice, data.buyerType, data.sdltRateType, sdltOptionsFrom(data))
 
     // ── Phase 1 — Acquisition ───────────────────────────────────
     const flipAcquisitionCost = Math.round(
@@ -679,6 +639,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost: flipAcquisitionCost + flipRefurbBudget,
       totalCapitalRequired: flipTotalCapitalInvested,
       depositAmount: deposit,
@@ -739,10 +701,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     }
   }
 
-  const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+  const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
     data.purchasePrice,
     data.buyerType,
-    data.sdltRateType
+    data.sdltRateType,
+    sdltOptionsFrom(data),
   )
 
   // Deposit & Mortgage
@@ -1176,6 +1139,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     ...(data.investmentType === "brr" ? { arvBasis: effectiveArvBasis(data) } : {}),
     sdltAmount,
     sdltBreakdown,
+    sdltTaxName,
+    sdltNotes,
     totalPurchaseCost,
     totalCapitalRequired: finalTotalCapital,
     depositAmount,

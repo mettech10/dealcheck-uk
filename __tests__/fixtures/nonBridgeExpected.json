@@ -3,11 +3,11 @@
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -93,17 +93,19 @@
     "annualCosts": 4786,
     "equityNet": 86031
    }
-  ]
+  ],
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  },
  "btlRepayment": {
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -189,17 +191,19 @@
     "annualCosts": 4786,
     "equityNet": 103161
    }
-  ]
+  ],
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  },
  "btlCash": {
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -285,17 +289,19 @@
     "annualCosts": 4786,
     "equityNet": 236031
    }
-  ]
+  ],
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  },
  "hmo": {
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -390,17 +396,19 @@
     "annualCosts": 9683,
     "equityNet": 86031
    }
-  ]
+  ],
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  },
  "brrMortgage": {
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -506,17 +514,19 @@
     "equityNet": 111840
    }
   ],
-  "arvBasis": "user"
+  "arvBasis": "user",
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  },
  "flipCash": {
   "sdltAmount": 11500,
   "sdltBreakdown": [
    {
-    "band": "Up to 125,000",
+    "band": "Higher rates £0–£125,000",
     "tax": 6250
    },
    {
-    "band": "125,001 - 250,000",
+    "band": "Higher rates £125,001–£250,000",
     "tax": 5250
    }
   ],
@@ -569,6 +579,8 @@
   "flipDealScoreLabel": "Poor",
   "fiveYearProjection": [],
   "flipTaxTreatment": "investment",
-  "arvBasis": "user"
+  "arvBasis": "user",
+  "sdltTaxName": "SDLT",
+  "sdltNotes": []
  }
 }
