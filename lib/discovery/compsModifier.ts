@@ -123,6 +123,10 @@ export function applyCompsModifier(
     // adjusted number and can never drift from it.
     ...bandFromTotal(total),
     warnings: [...score.warnings, `Comparables: ${adjustment.reason}`],
+    adjustments: [
+      ...(score.adjustments ?? []),
+      { kind: "comps", label: `Comparables: ${adjustment.reason}`, points: total - score.total },
+    ],
     compsAdjustment: adjustment,
   }
 }

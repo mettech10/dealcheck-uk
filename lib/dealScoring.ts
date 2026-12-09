@@ -176,6 +176,17 @@ export interface CriticalFlag {
 
 export type { ScoreColour } from "./score-bands"
 
+/**
+ * A change applied after the category points are added up: a hard cap,
+ * a penalty, or the comparables modifier. `points` is signed, so
+ * sum(categories) + sum(adjustments) === total (P3-13).
+ */
+export interface ScoreAdjustment {
+  kind: "cap" | "penalty" | "comps"
+  label: string
+  points: number
+}
+
 export interface ScoreResult {
   total: number
   label: string
@@ -183,6 +194,8 @@ export interface ScoreResult {
   categories: ScoreCategory[]
   warnings: string[]
   criticalFlags: CriticalFlag[]
+  /** Itemised post-sum changes. Absent on scores from older sources. */
+  adjustments?: ScoreAdjustment[]
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────
@@ -226,9 +239,11 @@ function clampMax(
   cap: number,
   reason: string,
   warnings: string[],
+  adjustments: ScoreAdjustment[],
 ): number {
   if (total > cap) {
     warnings.push(`Score capped at ${cap} — ${reason}`)
+    adjustments.push({ kind: "cap", label: `Capped at ${cap}: ${reason}`, points: cap - total })
     return cap
   }
   return total
@@ -241,6 +256,7 @@ function applyHardCaps(
   input: ScoringInput,
   warnings: string[],
   criticalFlags: CriticalFlag[],
+  adjustments: ScoreAdjustment[],
 ): number {
   let t = total
 
@@ -250,7 +266,7 @@ function applyHardCaps(
     input.strategy === "hmo" ||
     (input.strategy === "brr" && input.brrrExitStrategy === "hmo")
   if (hmoExposure && input.article4Status === "active") {
-    t = clampMax(t, 70, "Article 4 active in this area", warnings)
+    t = clampMax(t, 70, "Article 4 active in this area", warnings, adjustments)
     criticalFlags.push({
       type: "article4_hmo",
       message: "⚠ Article 4 Direction In Force",
@@ -265,7 +281,7 @@ function applyHardCaps(
     typeof input.leaseYearsRemaining === "number" &&
     input.leaseYearsRemaining < 70
   ) {
-    t = clampMax(t, 50, "Lease under 70 years remaining", warnings)
+    t = clampMax(t, 50, "Lease under 70 years remaining", warnings, adjustments)
     criticalFlags.push({
       type: "short_lease",
       message: "⚠ Short Lease — Mortgage Risk",
@@ -286,6 +302,7 @@ function applyHardCaps(
       60,
       "Occupancy assumption > 20% above area market average",
       warnings,
+      adjustments,
     )
     criticalFlags.push({
       type: "sa_occupancy_risk",
@@ -296,7 +313,7 @@ function applyHardCaps(
 
   // Negative cashflow (cap 55 if cashflow < -£200)
   if (input.monthlyCashflow < -200) {
-    t = clampMax(t, 55, "Monthly cashflow below -£200", warnings)
+    t = clampMax(t, 55, "Monthly cashflow below -£200", warnings, adjustments)
     criticalFlags.push({
       type: "negative_cashflow",
       message: "⚠ Negative Monthly Cash Flow",
@@ -317,7 +334,7 @@ function applyHardCaps(
     typeof input.profitOnGdv === "number" &&
     input.profitOnGdv < 10
   ) {
-    t = clampMax(t, 40, "Profit on GDV below 10%", warnings)
+    t = clampMax(t, 40, "Profit on GDV below 10%", warnings, adjustments)
     criticalFlags.push({
       type: "dev_not_viable",
       message: "⚠ Scheme Not Viable at Current Inputs",
@@ -542,11 +559,12 @@ export function scoreBtl(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
+  const adjustments: ScoreAdjustment[] = []
   pushIcrFlag(input, criticalFlags)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label, colour } = bandFromTotal(total)
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── HMO scorer ───────────────────────────────────────────────────────
@@ -713,11 +731,12 @@ export function scoreHmo(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
+  const adjustments: ScoreAdjustment[] = []
   pushIcrFlag(input, criticalFlags)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label, colour } = bandFromTotal(total)
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── BRRRR scorer ─────────────────────────────────────────────────────
@@ -912,12 +931,15 @@ export function scoreBrrrr(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   let rawTotal = sumCategories(categories)
+  const adjustments: ScoreAdjustment[] = []
 
   // SA-exit occupancy realism — UK serviced accommodation rarely sustains
   // occupancy much above ~70-75%. An optimistic assumption inflates the whole
   // model, so dock 10 points (and flag it) when the user assumes > 80%.
   if (isSaExit && typeof input.userOccupancyRate === "number" && input.userOccupancyRate > 80) {
+    const before = rawTotal
     rawTotal = Math.max(0, rawTotal - 10)
+    adjustments.push({ kind: "penalty", label: "Optimistic SA occupancy (above 80%)", points: rawTotal - before })
     warnings.push(
       `SA occupancy of ${input.userOccupancyRate.toFixed(0)}% is optimistic for UK serviced accommodation (sustainable average ~65-75%). Score reduced by 10 — re-check at a realistic occupancy.`,
     )
@@ -929,14 +951,14 @@ export function scoreBrrrr(input: ScoringInput): ScoreResult {
   }
 
   pushIcrFlag(input, criticalFlags)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label: baseLabel, colour } = bandFromTotal(total)
 
   // Verdict label carries the exit so the UI can show "Strong BRRRR → HMO".
   const exitLabel = isSaExit ? "SA" : isHmoExit ? "HMO" : "BTL"
   const label = total >= 70 ? `Strong BRRRR → ${exitLabel}` : `${baseLabel} (BRRRR → ${exitLabel})`
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── Flip scorer ──────────────────────────────────────────────────────
@@ -1076,10 +1098,11 @@ export function scoreFlip(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const adjustments: ScoreAdjustment[] = []
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label, colour } = bandFromTotal(total)
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── SA / R2SA scorer ─────────────────────────────────────────────────
@@ -1280,10 +1303,11 @@ export function scoreSa(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const adjustments: ScoreAdjustment[] = []
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label, colour } = bandFromTotal(total)
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── Development scorer ───────────────────────────────────────────────
@@ -1478,10 +1502,11 @@ export function scoreDevelopment(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
-  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
+  const adjustments: ScoreAdjustment[] = []
+  const total = applyHardCaps(rawTotal, input, warnings, criticalFlags, adjustments)
   const { label, colour } = bandFromTotal(total)
 
-  return { total, label, colour, categories, warnings, criticalFlags }
+  return { total, label, colour, categories, warnings, criticalFlags, adjustments }
 }
 
 // ── Public entry point ───────────────────────────────────────────────

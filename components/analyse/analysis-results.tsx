@@ -29,6 +29,7 @@ import { BRRRRResults } from "./brrrr-results"
 import { FlipResults } from "./flip-results"
 import { DevelopmentResults } from "./development-results"
 import { StrategySwitcher } from "./strategy-switcher"
+import { StrategyComparison } from "./strategy-comparison"
 import { EpcBadge } from "./epc-badge"
 import { PropertyComparables, type ComparablesLoadedData } from "./property-comparables"
 import { SAComparables } from "./sa-comparables"
@@ -1856,6 +1857,11 @@ export function AnalysisResults({
           warnings), score dial, colour-coded label, and collapsible
           category breakdown.                                          */}
       <DealScorePanel result={scoreResult} hideScore />
+
+      {/* ── Compare strategies (P3-13) — same property, full engine per strategy ── */}
+      {data.investmentType !== "development" && (
+        <StrategyComparison data={data} results={results} score={scoreResult} backendData={backendData} />
+      )}
 
       {/* ── Property facts (EPC band, auto-fetched) ─────────────────── */}
       {(data.epcBand ?? backendData?.epc_band) && (

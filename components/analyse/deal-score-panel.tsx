@@ -23,7 +23,13 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import type { ScoreResult, ScoreColour, ScoreCategory } from "@/lib/dealScoring"
+import type { ScoreResult, ScoreColour } from "@/lib/dealScoring"
+import {
+  confidenceLabel,
+  scoreBreakdown,
+  type ScoreComponentRow,
+  type ScoreConfidence,
+} from "@/lib/scoreComponents"
 
 interface DealScorePanelProps {
   result: ScoreResult
@@ -31,6 +37,14 @@ interface DealScorePanelProps {
       the score, so only critical flags, warnings and the collapsible
       category breakdown render. */
   hideScore?: boolean
+  /** Data confidence (P3-01 evidence meter). Describes the inputs; never changes the score. */
+  confidence?: ScoreConfidence | null
+}
+
+const confidenceTone: Record<ScoreConfidence["level"], string> = {
+  high: "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  medium: "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  low: "border-red-500/30 bg-red-500/10 text-red-700 dark:text-red-300",
 }
 
 const colourToBadge: Record<ScoreColour, string> = {
@@ -49,8 +63,9 @@ const colourToBar: Record<ScoreColour, string> = {
   red: "bg-red-500",
 }
 
-export function DealScorePanel({ result, hideScore = false }: DealScorePanelProps) {
+export function DealScorePanel({ result, hideScore = false, confidence }: DealScorePanelProps) {
   const [expanded, setExpanded] = useState(false)
+  const breakdown = scoreBreakdown(result)
 
   return (
     <div className="flex flex-col gap-4">
@@ -114,6 +129,15 @@ export function DealScorePanel({ result, hideScore = false }: DealScorePanelProp
             </ul>
           )}
 
+          {confidence && (
+            <span
+              className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${confidenceTone[confidence.level]}`}
+              title="How much of the analysis is backed by data rather than defaults. It does not change the score."
+            >
+              {confidenceLabel(confidence)}
+            </span>
+          )}
+
           <Button
             variant="ghost"
             size="sm"
@@ -131,13 +155,30 @@ export function DealScorePanel({ result, hideScore = false }: DealScorePanelProp
           {/* ── Category breakdown (collapsible) ────────────────── */}
           {expanded && (
             <div className="flex flex-col gap-4 border-t border-border/40 pt-4">
-              {result.categories.map((cat) => (
-                <CategoryBlock
-                  key={cat.name}
-                  category={cat}
-                  colour={result.colour}
-                />
+              {breakdown.components.map((row) => (
+                <CategoryBlock key={row.name} row={row} colour={result.colour} />
               ))}
+              <div className="flex flex-col gap-1 border-t border-border/40 pt-3 text-sm tabular-nums">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Component points</span>
+                  <span>
+                    {breakdown.subtotal}/{breakdown.max}
+                  </span>
+                </div>
+                {breakdown.adjustments.map((a, i) => (
+                  <div key={i} className="flex justify-between gap-3 text-xs text-amber-700 dark:text-amber-400">
+                    <span>{a.label}</span>
+                    <span>
+                      {a.points > 0 ? "+" : ""}
+                      {a.points}
+                    </span>
+                  </div>
+                ))}
+                <div className="flex justify-between font-semibold text-foreground">
+                  <span>Deal score</span>
+                  <span>{breakdown.total}/100</span>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
@@ -190,21 +231,19 @@ function ScoreDial({
 }
 
 function CategoryBlock({
-  category,
+  row,
   colour,
 }: {
-  category: ScoreCategory
+  row: ScoreComponentRow
   colour: ScoreColour
 }) {
-  const pct = category.maxScore > 0
-    ? (category.score / category.maxScore) * 100
-    : 0
+  const pct = row.max > 0 ? (row.points / row.max) * 100 : 0
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between text-sm">
-        <span className="font-semibold text-foreground">{category.name}</span>
+        <span className="font-semibold text-foreground">{row.name}</span>
         <span className="font-medium tabular-nums text-foreground">
-          {category.score}/{category.maxScore}
+          {row.points}/{row.max}
         </span>
       </div>
       <div className="h-2 w-full overflow-hidden rounded-full bg-border/40">
@@ -213,8 +252,9 @@ function CategoryBlock({
           style={{ width: `${pct}%` }}
         />
       </div>
+      <p className="text-xs text-foreground/80">{row.reason}</p>
       <ul className="flex flex-col gap-1 pl-1 text-xs text-muted-foreground">
-        {category.factors.map((factor) => (
+        {row.factors.map((factor) => (
           <li key={factor.name} className="flex items-baseline justify-between gap-3">
             <span>
               • {factor.name}{" "}
