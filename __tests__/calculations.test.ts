@@ -460,3 +460,88 @@ describe("Flip personal tax — trading vs investment (P1-05)", async () => {
     expect(r.flipTaxTreatment).toBeUndefined()
   })
 })
+
+// ─────────────────────────────────────────────────────────────────────────
+// P1-04 — bridge costs carried into capital, exit liability and projection
+// £200k, £140k bridge (30% deposit), 0.85%/month, 12 months, 2% arrangement,
+// 1% exit → arrangement £2,800, interest £14,280, exit fee £1,400.
+// ─────────────────────────────────────────────────────────────────────────
+describe("Bridging — costs carried through (P1-04)", () => {
+  const bridge = (treatment?: "retained" | "rolled-up") =>
+    makeBTL({
+      purchaseType: "bridging-loan",
+      depositPercentage: 30,
+      bridgingMonthlyRate: 0.85,
+      bridgingTermMonths: 12,
+      bridgingArrangementFee: 2,
+      bridgingExitFee: 1,
+      ...(treatment ? { bridgingInterestTreatment: treatment } : {}),
+    })
+  // Same deal, bridge costs ignored: what capital required used to be.
+  const baseCapital = (d: PropertyFormData) => {
+    const r = calculateAll(d)
+    return r.depositAmount + r.sdltAmount + d.legalFees + d.surveyCosts + d.refurbishmentBudget
+  }
+
+  test("cost lines", () => {
+    const b = calculateAll(bridge("retained")).bridgingLoanDetails!
+    expect(b.loanAmount).toBe(140000)
+    expect(b.arrangementFee).toBe(2800)
+    expect(b.totalInterest).toBe(14280)
+    expect(b.exitFee).toBe(1400)
+    expect(b.termEndsMonth).toBe(12)
+  })
+
+  test("retained: capital required +£17,080; exit liability is loan + exit fee", () => {
+    const d = bridge("retained")
+    const r = calculateAll(d)
+    expect(r.totalCapitalRequired - baseCapital(d)).toBe(17080)
+    expect(r.bridgingLoanDetails!.upfrontCost).toBe(17080)
+    expect(r.bridgingLoanDetails!.exitLiability).toBe(141400)
+    expect(r.bridgingLoanDetails!.interestTreatment).toBe("retained")
+  })
+
+  test("rolled-up: capital required +£2,800; exit liability £155,680", () => {
+    const d = bridge("rolled-up")
+    const r = calculateAll(d)
+    expect(r.totalCapitalRequired - baseCapital(d)).toBe(2800)
+    expect(r.bridgingLoanDetails!.exitLiability).toBe(155680)
+    expect(r.bridgingLoanDetails!.interestTreatment).toBe("rolled-up")
+  })
+
+  test("rolled-up is the default when no treatment is given", () => {
+    expect(calculateAll(bridge()).bridgingLoanDetails).toEqual(calculateAll(bridge("rolled-up")).bridgingLoanDetails)
+  })
+
+  test("cash-on-cash uses capital that includes the bridge's day-one costs", () => {
+    const r = calculateAll(bridge("retained"))
+    expect(r.monthlyMortgagePayment).toBe(0) // no payment during the bridge
+    expect(r.cashOnCashReturn).toBeCloseTo((r.annualCashFlow / r.totalCapitalRequired) * 100, 1)
+  })
+
+  test("projection carries the exit liability and is flagged as no-refinance", () => {
+    const r = calculateAll(bridge("rolled-up"))
+    expect(r.projectionAssumesNoRefinance).toBe(true)
+    const y1 = r.fiveYearProjection[0]
+    expect(y1.equity).toBe(y1.propertyValue - 155680)
+  })
+
+  test("BRRRR keeps its own bridge model (no double count)", () => {
+    const d = makeBTL({
+      investmentType: "brr", arv: 260000, refurbishmentBudget: 30000,
+      purchaseType: "bridging-loan", bridgingLTV: 70, bridgingMonthlyRate: 0.85,
+      bridgingTermMonths: 6, bridgingArrangementFee: 2, bridgingExitFee: 1,
+    })
+    const r = calculateAll(d)
+    expect(r.projectionAssumesNoRefinance).toBeUndefined()
+    expect(r.totalCapitalRequired).toBe(r.moneyLeftInDeal)
+  })
+
+  test("non-bridge deals are byte-identical to before P1-04", async () => {
+    const { NON_BRIDGE_CASES } = await import("./fixtures/nonBridgeCases")
+    const expected = (await import("./fixtures/nonBridgeExpected.json")).default as Record<string, unknown>
+    for (const [name, data] of Object.entries(NON_BRIDGE_CASES)) {
+      expect(JSON.parse(JSON.stringify(calculateAll(data))), name).toEqual(expected[name])
+    }
+  })
+})
