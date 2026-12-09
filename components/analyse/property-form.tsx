@@ -1632,6 +1632,40 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     )}
                   />
                 </FormField>
+                <FormField label="Fix length" hint="Lender stress test: 5-year fixes are tested at the pay rate">
+                  <Select
+                    value={String(watch("mortgageFixYears") ?? 2)}
+                    onValueChange={(v) =>
+                      setValue("mortgageFixYears", v === "variable" ? "variable" : (Number(v) as 2 | 5), { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">2-year fix</SelectItem>
+                      <SelectItem value="5">5-year fix</SelectItem>
+                      <SelectItem value="variable">Variable / tracker</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                <FormField label="Lender ICR band" hint="Rental cover lenders require: 125% basic-rate / Ltd, 145% higher-rate">
+                  <Select
+                    value={watch("lenderBorrowerType") ?? "basic_rate"}
+                    onValueChange={(v) =>
+                      setValue("lenderBorrowerType", v as PropertyFormData["lenderBorrowerType"], { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="basic_rate">Basic-rate taxpayer (125%)</SelectItem>
+                      <SelectItem value="higher_additional">Higher / additional-rate (145%)</SelectItem>
+                      <SelectItem value="limited_company">Limited company (125%)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
               </>
             )}
             {/* Capital Growth — visible for all non-R2SA types */}
