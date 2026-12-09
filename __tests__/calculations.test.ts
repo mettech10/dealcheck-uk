@@ -480,7 +480,218 @@ describe("5-year projection (P1-07)", async () => {
   })
 
   test("a bridge without refinance keeps its balance (no payments, no amortisation)", () => {
+    // Changed when merged with P1-04: the carried balance is what is owed at
+    // exit (loan + rolled-up interest + exit fee), not just the loan.
     const r = calculateAll(makeBTL({ purchaseType: "bridging-loan", mortgageType: "repayment", depositPercentage: 30 }))
-    expect(r.fiveYearProjection.every((y) => y.loanBalance === r.mortgageAmount)).toBe(true)
+    const owed = r.bridgingLoanDetails!.exitLiability!
+    expect(owed).toBeGreaterThan(r.mortgageAmount)
+    expect(r.fiveYearProjection.every((y) => y.loanBalance === owed)).toBe(true)
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────
+// P1-06 — SA stays per month derived from occupancy ÷ stay length
+// ─────────────────────────────────────────────────────────────────────────
+describe("SA stays and cleaning (P1-06)", async () => {
+  const { saStaysPerMonth, saMonthlyCleaning } = await import("@/lib/saStays")
+
+  test.each([
+    // occupancy %, stay nights, stays, cleaning at £80
+    [80, 2, 12, 960],
+    [50, 5, 3, 240],
+    [0, 3, 0, 0],
+    [65, undefined, 6.5, 520], // stay length defaults to 3
+  ])("occupancy %i%%, %s-night stays → %d stays, £%d cleaning", (occ, nights, stays, cleaning) => {
+    const d = { saOccupancyRate: occ, saAvgStayLengthNights: nights, saCleaningCostPerStay: 80 }
+    expect(saStaysPerMonth(d)).toBe(stays)
+    expect(saMonthlyCleaning(d)).toBe(cleaning)
+  })
+
+  test("an explicit stays value is kept", () => {
+    const d = { saOccupancyRate: 80, saAvgStayLengthNights: 2, saAvgStaysPerMonth: 7, saCleaningCostPerStay: 50 }
+    expect(saStaysPerMonth(d)).toBe(7)
+    expect(saMonthlyCleaning(d)).toBe(350)
+  })
+
+  const sa = (overrides: Partial<PropertyFormData> = {}) =>
+    makeBTL({
+      investmentType: "r2sa", saOwnershipType: "own", saNightlyRate: 120, saOccupancyRate: 80,
+      saAvgStayLengthNights: 2, saCleaningCostPerStay: 80, saPlatformFeePercent: 15,
+      saUtilitiesMonthly: 200, saInsuranceAnnual: 800, saManagementFeePercent: 20, saMaintenancePercent: 5,
+      ...overrides,
+    } as Partial<PropertyFormData>)
+
+  test("engine gives the same result with or without the form's derived stays", () => {
+    const viaApi = calculateAll(sa())
+    const viaForm = calculateAll(sa({ saAvgStaysPerMonth: 12 }))
+    expect(viaApi).toEqual(viaForm)
+  })
+
+  test("zero occupancy → £0 cleaning in the engine", () => {
+    const withCleaning = calculateAll(sa({ saOccupancyRate: 0, saCleaningCostPerStay: 80 }))
+    const noCleaning = calculateAll(sa({ saOccupancyRate: 0, saCleaningCostPerStay: 0 }))
+    expect(withCleaning.monthlyRunningCosts).toBe(noCleaning.monthlyRunningCosts)
+  })
+
+  test("BRRRR → SA exit uses the same rule", () => {
+    const brr = (o: Partial<PropertyFormData>) =>
+      calculateAll(sa({ investmentType: "brr", brrrExitStrategy: "sa", arv: 260000, refurbishmentBudget: 20000, ...o } as Partial<PropertyFormData>))
+    expect(brr({})).toEqual(brr({ saAvgStaysPerMonth: 12 }))
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────
+// P1-05 — flip tax: trading (Income Tax + Class 4 NIC) vs investment (CGT)
+// Rates: lib/params/uk-personal-tax.ts (2026-27, checked on gov.uk).
+// ─────────────────────────────────────────────────────────────────────────
+describe("Flip personal tax — trading vs investment (P1-05)", async () => {
+  const { flipPersonalTax } = await import("@/lib/flipTax")
+
+  type Row = [profit: number, gain: number, band: "basic" | "higher" | "additional", treatment: "trading" | "investment", expected: number]
+  // profit, gain, band, treatment → total tax
+  test.each<Row>([
+    // £50k, higher band: issue's worked example
+    [50000, 50000, "higher", "trading", 21000], // 40% + 2%
+    [50000, 50000, "higher", "investment", 11280], // 24% × (50,000 − 3,000)
+    [50000, 50000, "basic", "trading", 13000], // 20% + 6%
+    [50000, 50000, "basic", "investment", 8460], // 18% × 47,000
+    [50000, 50000, "additional", "trading", 23500], // 45% + 2%
+    [50000, 50000, "additional", "investment", 11280], // 24% × 47,000
+    // zero and negative profit → no tax
+    ...(["basic", "higher", "additional"] as const).flatMap((band) =>
+      (["trading", "investment"] as const).flatMap((treatment) => [
+        [0, 0, band, treatment, 0] as Row,
+        [-10000, -10000, band, treatment, 0] as Row,
+      ]),
+    ),
+    // gain inside the annual exempt amount
+    [2500, 2500, "higher", "investment", 0],
+  ])("profit %i gain %i, %s band, %s → £%i", (profit, gain, band, treatment, expected) => {
+    const t = flipPersonalTax({ profit, gain, band, treatment })
+    expect(t.total).toBe(expected)
+    expect(t.total).toBe(t.incomeTax + t.class4Nic + t.cgt)
+  })
+
+  test("£50k higher-rate trading splits into £20,000 Income Tax + £1,000 Class 4 NIC (net £29,000)", () => {
+    const t = flipPersonalTax({ profit: 50000, gain: 50000, band: "higher", treatment: "trading" })
+    expect(t.incomeTax).toBe(20000)
+    expect(t.class4Nic).toBe(1000)
+    expect(50000 - t.total).toBe(29000)
+  })
+
+  const flip = (overrides: Partial<PropertyFormData> = {}) =>
+    makeBTL({
+      investmentType: "flip", purchaseType: "cash", arv: 300000, refurbishmentBudget: 30000,
+      flipHoldingMonths: 6, flipTaxBand: "higher", ...overrides,
+    } as Partial<PropertyFormData>)
+
+  test("calculateAll: trading taxes pre-tax profit as income", () => {
+    const r = calculateAll(flip({ flipTaxTreatment: "trading" }))
+    const pre = r.flipPreTaxProfit!
+    expect(r.flipTaxType).toBe("income")
+    expect(r.flipTaxTreatment).toBe("trading")
+    expect(r.flipIncomeTax).toBe(Math.round(Math.max(0, pre) * 0.4))
+    expect(r.flipClass4Nic).toBe(Math.round(Math.max(0, pre) * 0.02))
+    expect(r.flipPostTaxProfit).toBe(pre - r.flipTaxLiability!)
+  })
+
+  test("saved deals without a treatment keep CGT (backwards compatible)", () => {
+    const legacy = calculateAll(flip())
+    const investment = calculateAll(flip({ flipTaxTreatment: "investment" }))
+    expect(legacy.flipTaxType).toBe("cgt")
+    expect(legacy.flipTaxTreatment).toBe("investment")
+    expect(legacy.flipTaxLiability).toBe(investment.flipTaxLiability)
+    expect(legacy.flipIncomeTax).toBeUndefined()
+  })
+
+  test("limited company still pays Corporation Tax whatever the treatment", () => {
+    const r = calculateAll(flip({ flipOwnershipStructure: "limited-company", flipTaxTreatment: "trading" }))
+    expect(r.flipTaxType).toBe("ct")
+    expect(r.flipTaxTreatment).toBeUndefined()
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────
+// P1-04 — bridge costs carried into capital, exit liability and projection
+// £200k, £140k bridge (30% deposit), 0.85%/month, 12 months, 2% arrangement,
+// 1% exit → arrangement £2,800, interest £14,280, exit fee £1,400.
+// ─────────────────────────────────────────────────────────────────────────
+describe("Bridging — costs carried through (P1-04)", () => {
+  const bridge = (treatment?: "retained" | "rolled-up") =>
+    makeBTL({
+      purchaseType: "bridging-loan",
+      depositPercentage: 30,
+      bridgingMonthlyRate: 0.85,
+      bridgingTermMonths: 12,
+      bridgingArrangementFee: 2,
+      bridgingExitFee: 1,
+      ...(treatment ? { bridgingInterestTreatment: treatment } : {}),
+    })
+  // Same deal, bridge costs ignored: what capital required used to be.
+  const baseCapital = (d: PropertyFormData) => {
+    const r = calculateAll(d)
+    return r.depositAmount + r.sdltAmount + d.legalFees + d.surveyCosts + d.refurbishmentBudget
+  }
+
+  test("cost lines", () => {
+    const b = calculateAll(bridge("retained")).bridgingLoanDetails!
+    expect(b.loanAmount).toBe(140000)
+    expect(b.arrangementFee).toBe(2800)
+    expect(b.totalInterest).toBe(14280)
+    expect(b.exitFee).toBe(1400)
+    expect(b.termEndsMonth).toBe(12)
+  })
+
+  test("retained: capital required +£17,080; exit liability is loan + exit fee", () => {
+    const d = bridge("retained")
+    const r = calculateAll(d)
+    expect(r.totalCapitalRequired - baseCapital(d)).toBe(17080)
+    expect(r.bridgingLoanDetails!.upfrontCost).toBe(17080)
+    expect(r.bridgingLoanDetails!.exitLiability).toBe(141400)
+    expect(r.bridgingLoanDetails!.interestTreatment).toBe("retained")
+  })
+
+  test("rolled-up: capital required +£2,800; exit liability £155,680", () => {
+    const d = bridge("rolled-up")
+    const r = calculateAll(d)
+    expect(r.totalCapitalRequired - baseCapital(d)).toBe(2800)
+    expect(r.bridgingLoanDetails!.exitLiability).toBe(155680)
+    expect(r.bridgingLoanDetails!.interestTreatment).toBe("rolled-up")
+  })
+
+  test("rolled-up is the default when no treatment is given", () => {
+    expect(calculateAll(bridge()).bridgingLoanDetails).toEqual(calculateAll(bridge("rolled-up")).bridgingLoanDetails)
+  })
+
+  test("cash-on-cash uses capital that includes the bridge's day-one costs", () => {
+    const r = calculateAll(bridge("retained"))
+    expect(r.monthlyMortgagePayment).toBe(0) // no payment during the bridge
+    expect(r.cashOnCashReturn).toBeCloseTo((r.annualCashFlow / r.totalCapitalRequired) * 100, 1)
+  })
+
+  test("projection carries the exit liability and is flagged as no-refinance", () => {
+    const r = calculateAll(bridge("rolled-up"))
+    expect(r.projectionAssumesNoRefinance).toBe(true)
+    const y1 = r.fiveYearProjection[0]
+    expect(y1.equity).toBe(y1.propertyValue - 155680)
+  })
+
+  test("BRRRR keeps its own bridge model (no double count)", () => {
+    const d = makeBTL({
+      investmentType: "brr", arv: 260000, refurbishmentBudget: 30000,
+      purchaseType: "bridging-loan", bridgingLTV: 70, bridgingMonthlyRate: 0.85,
+      bridgingTermMonths: 6, bridgingArrangementFee: 2, bridgingExitFee: 1,
+    })
+    const r = calculateAll(d)
+    expect(r.projectionAssumesNoRefinance).toBeUndefined()
+    expect(r.totalCapitalRequired).toBe(r.moneyLeftInDeal)
+  })
+
+  test("non-bridge deals are byte-identical to before P1-04", async () => {
+    const { NON_BRIDGE_CASES } = await import("./fixtures/nonBridgeCases")
+    const expected = (await import("./fixtures/nonBridgeExpected.json")).default as Record<string, unknown>
+    for (const [name, data] of Object.entries(NON_BRIDGE_CASES)) {
+      expect(JSON.parse(JSON.stringify(calculateAll(data))), name).toEqual(expected[name])
+    }
   })
 })

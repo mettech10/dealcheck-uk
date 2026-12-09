@@ -17,6 +17,7 @@ import {
   ArrowLeft,
 } from "lucide-react"
 import { toast } from "sonner"
+import { formatPct, type PortfolioMetrics } from "@/lib/portfolio-metrics"
 
 interface Property {
   id: string
@@ -29,6 +30,7 @@ interface Property {
   monthly_rent: number
   mortgage_balance: number
   gross_yield: number
+  metrics?: PortfolioMetrics
   equity: number
   equity_gain: number
   equity_gain_percent: number
@@ -41,8 +43,8 @@ interface PortfolioStats {
   total_properties: number
   total_value: number
   total_equity: number
-  total_monthly_rent: number
-  avg_yield: number
+  total_monthly_gross_income: number
+  portfolio_gross_yield_on_cost?: number | null
 }
 
 export default function PortfolioPage() {
@@ -111,8 +113,8 @@ export default function PortfolioPage() {
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard title="Total Properties" value={stats.total_properties} icon={Building2} />
             <StatCard title="Portfolio Value" value={`£${stats.total_value.toLocaleString()}`} icon={PoundSterling} trend={`£${stats.total_equity.toLocaleString()} equity`} />
-            <StatCard title="Monthly Income" value={`£${stats.total_monthly_rent.toLocaleString()}`} icon={Wallet} trend={`£${(stats.total_monthly_rent * 12).toLocaleString()}/year`} />
-            <StatCard title="Avg Yield" value={`${stats.avg_yield.toFixed(2)}%`} icon={TrendingUp} />
+            <StatCard title="Monthly Income" value={`£${(stats.total_monthly_gross_income ?? 0).toLocaleString()}`} icon={Wallet} trend={`£${((stats.total_monthly_gross_income ?? 0) * 12).toLocaleString()}/year`} />
+            <StatCard title="Gross Yield (on cost)" value={formatPct(stats.portfolio_gross_yield_on_cost ?? null)} icon={TrendingUp} />
           </div>
         )}
 
@@ -134,8 +136,8 @@ export default function PortfolioPage() {
                     <p className="font-semibold">£{property.current_value.toLocaleString()}</p>
                   </div>
                   <div className="rounded bg-muted p-2">
-                    <p className="text-muted-foreground">Yield</p>
-                    <p className="font-semibold">{property.gross_yield.toFixed(2)}%</p>
+                    <p className="text-muted-foreground">Gross yield (on cost)</p>
+                    <p className="font-semibold">{formatPct(property.metrics?.grossYieldOnCost ?? null)}</p>
                   </div>
                 </div>
               </div>

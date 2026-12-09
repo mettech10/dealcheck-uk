@@ -7,6 +7,9 @@
 import { describe, expect, test } from "vitest"
 import {
   SCHEMA_VERSION,
+  QUICK_SCREEN_ASSUMPTIONS,
+  QUICK_SCREEN_COST_ALLOWANCE,
+  quickNetYield,
   applyDomFallbacks,
   buildExtensionConnectHash,
   connectRedirectError,
@@ -101,6 +104,48 @@ describe("simple metrics — not the analyser", () => {
     expect(SIMPLE_CASHFLOW_ANNUAL_RATE).toBe(0.05)
     expect(simpleMonthlyCashflow(200_000, 950)).toBe(325)
     expect(simpleMonthlyCashflow(200_000, null)).toBeNull()
+  })
+})
+
+describe("P1-10 quick net yield", () => {
+  test("£150k, £900 pcm: gross 7.2%, net = (10,800 × 0.81 − 400) / 150,000", () => {
+    expect(simpleGrossYield(150_000, 900)).toBe(7.2)
+    const expected = Math.round(((10_800 * (1 - 0.19) - 400) / 150_000) * 100 * 100) / 100
+    expect(quickNetYield(150_000, 900)).toBe(expected)
+    expect(expected).toBe(5.57)
+  })
+
+  test("allowance constants live in one place", () => {
+    expect(QUICK_SCREEN_COST_ALLOWANCE).toEqual({
+      managementPct: 0.1,
+      maintenancePct: 0.05,
+      voidsPct: 0.04,
+      insuranceAnnual: 400,
+    })
+    expect(QUICK_SCREEN_ASSUMPTIONS).toMatch(/management 10%.*maintenance 5%.*voids 4%.*£400/)
+  })
+
+  test("net < gross for any positive rent", () => {
+    for (const price of [50_000, 150_000, 425_000, 1_200_000]) {
+      for (const rent of [1, 50, 400, 900, 2500, 10_000]) {
+        expect(quickNetYield(price, rent)!).toBeLessThan(simpleGrossYield(price, rent)!)
+      }
+    }
+  })
+
+  test("null without rent or price, like gross yield", () => {
+    expect(quickNetYield(150_000, null)).toBeNull()
+    expect(quickNetYield(150_000, 0)).toBeNull()
+    expect(quickNetYield(0, 900)).toBeNull()
+  })
+
+  test("evaluateRules exposes netYieldQuick; rules still gate on gross", () => {
+    const v = evaluateRules(
+      { price: 150_000, bedrooms: 3, monthlyRent: 900, strategyHint: "btl" },
+      DEFAULT_RULES_PRESET.rules,
+    )
+    expect(v.metrics.grossYield).toBe(7.2)
+    expect(v.metrics.netYieldQuick).toBe(5.57)
   })
 })
 

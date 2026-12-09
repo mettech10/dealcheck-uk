@@ -103,6 +103,7 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
         arvBasis: d.arvBasis ?? "manual",
         flipOwnershipStructure: d.flipOwnershipStructure ?? "individual",
         flipTaxBand: d.flipTaxBand ?? "higher",
+        flipTaxTreatment: d.flipTaxTreatment ?? "trading",
         flipSaleMonths: d.flipSaleMonths ?? 3,
         flipHoldingMonths: d.flipHoldingMonths ?? 6,
       }
@@ -112,7 +113,10 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
         saManagementFeePercent: d.saManagementFeePercent ?? 20,
         saMaintenancePercent: d.saMaintenancePercent ?? 5,
         saInsuranceAnnual: d.saInsuranceAnnual ?? 800,
-        saAvgStaysPerMonth: d.saAvgStaysPerMonth ?? 8,
+        // Leave stays unset unless the user gave one: the engine derives it
+        // from occupancy ÷ stay length (lib/saStays.ts).
+        saAvgStaysPerMonth: d.saAvgStaysPerMonth,
+        saAvgStayLengthNights: d.saAvgStayLengthNights ?? 3,
       }
     default:
       return {}
