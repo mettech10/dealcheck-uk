@@ -67,6 +67,32 @@ export function portfolioMetrics(f: PortfolioFinance): PortfolioMetrics {
   }
 }
 
+/** Stored derived columns on portfolio_properties. Missing ratios are stored as 0. */
+export function portfolioSnapshot(f: PortfolioFinance) {
+  const m = portfolioMetrics(f)
+  return {
+    gross_yield: m.grossYieldOnCost ?? 0,
+    net_yield: m.netYieldOnCost ?? 0,
+    monthly_cashflow: m.monthlyCashflow,
+    ltv: m.ltv ?? 0,
+    equity: m.equity,
+    equity_gain: m.equityGain,
+    equity_gain_percent: m.equityGainPct ?? 0,
+  }
+}
+
+/** The finance inputs of a stored row, coerced to numbers. */
+export function financeOf(row: Partial<Record<keyof PortfolioFinance, unknown>>): PortfolioFinance {
+  return {
+    purchase_price: n(row.purchase_price),
+    current_value: n(row.current_value),
+    outstanding_mortgage: n(row.outstanding_mortgage),
+    monthly_rent: n(row.monthly_rent),
+    monthly_mortgage: n(row.monthly_mortgage),
+    monthly_expenses: n(row.monthly_expenses),
+  }
+}
+
 export interface PortfolioTotals {
   totalProperties: number
   totalValue: number
@@ -130,6 +156,9 @@ export function parsePortfolioPrefill(raw: string | null): Record<string, string
   }
   for (const k of PREFILL_STRINGS) {
     if (typeof src[k] === "string" && (src[k] as string).length <= 200) out[k] = src[k] as string
+  }
+  if (typeof src.analysis_id === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(src.analysis_id)) {
+    out.analysis_id = src.analysis_id
   }
   return Object.keys(out).length ? out : null
 }

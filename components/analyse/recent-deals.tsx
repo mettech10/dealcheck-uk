@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState, useCallback } from "react"
-import { MoreVertical, Trash2, TrendingUp, Calendar, MapPin, ExternalLink } from "lucide-react"
+import { MoreVertical, Trash2, TrendingUp, Calendar, MapPin, ExternalLink, Building2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -194,6 +194,12 @@ export function RecentDeals({ onLoad }: RecentDealsProps) {
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
+                    <DropdownMenuItem asChild onClick={(e) => e.stopPropagation()}>
+                      <a href={`/tools/portfolio?fromAnalysis=${encodeURIComponent(deal.id)}`}>
+                        <Building2 className="mr-2 size-3.5" />
+                        Add to portfolio
+                      </a>
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       className="text-destructive focus:text-destructive"
                       onClick={(e) => handleDelete(e, deal.id)}
