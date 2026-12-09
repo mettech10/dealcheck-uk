@@ -49,6 +49,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
+import { seasoningTimeline, seasoningWarnings } from "@/lib/brrrrSeasoning"
 
 interface BRRRRResultsProps {
   data: PropertyFormData
@@ -94,6 +95,10 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
   const totalInvested = results.brrrrTotalCashInvested ?? 0
   const capitalReturned = results.brrrrCapitalReturned ?? 0
   const moneyLeft = results.moneyLeftInDeal ?? 0
+  const moneyLeftExFees = results.moneyLeftInDealExRefinanceFees
+  const refiMonths = results.brrrrMonthsToRefinance
+  const timeline = seasoningTimeline(data, results)
+  const seasoningNotes = seasoningWarnings(data, results)
   const recycledPct = results.brrrrCapitalRecycledPct ?? 0
   const upliftRatio = results.brrrrRefurbUpliftRatio ?? 0
   const equity = results.equityGained ?? 0
@@ -209,7 +214,11 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
             <HeadlineTile
               label="Money Left In Deal"
               value={formatCurrency(moneyLeft)}
-              sub="Post-refinance"
+              sub={
+                moneyLeftExFees !== undefined && moneyLeftExFees !== moneyLeft
+                  ? `${formatCurrency(moneyLeftExFees)} before refinance fees`
+                  : "Post-refinance"
+              }
               tone={moneyLeft <= 5000 ? "good" : moneyLeft <= 25000 ? "ok" : "bad"}
             />
             <HeadlineTile
@@ -277,6 +286,40 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
               positive
             />
           </ol>
+          {timeline.length > 0 && (
+            <div className="mt-6 border-t pt-4">
+              <p className="mb-3 text-sm font-medium">
+                Timeline — refinance at month {refiMonths}
+              </p>
+              <ol className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {timeline.map((m) => (
+                  <li
+                    key={m.key}
+                    className={`rounded-md border p-3 text-xs ${m.key === "bridge-end" ? "border-amber-500/50 bg-amber-500/5" : ""}`}
+                  >
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="font-semibold text-sm">{m.label}</span>
+                      <span className="text-muted-foreground">Month {m.month}</span>
+                    </div>
+                    <p className="mt-1 text-muted-foreground">{m.detail}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+          {seasoningNotes.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {seasoningNotes.map((w) => (
+                <li
+                  key={w.key}
+                  className={`flex gap-2 rounded-md border p-3 text-xs ${w.tone === "warn" ? "border-amber-500/50 bg-amber-500/5 text-amber-700 dark:text-amber-400" : "text-muted-foreground"}`}
+                >
+                  {w.tone === "warn" && <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />}
+                  <span>{w.text}</span>
+                </li>
+              ))}
+            </ul>
+          )}
         </CardContent>
       </Card>
 
@@ -312,7 +355,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
                   value={refurbContingency}
                 />
                 <Row
-                  label={`Holding costs (${data.refurbHoldingMonths ?? 0} mo)`}
+                  label={`Holding costs (${results.brrrrHoldingMonths ?? data.refurbHoldingMonths ?? 0} mo)`}
                   value={refurbHolding}
                 />
                 <Row label="Phase 2 total" value={refurbTotal} bold />
@@ -320,7 +363,14 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
                 {data.purchaseType === "bridging-loan" && (
                   <>
                     <SectionRow title="Phase 3 — Bridging Finance" />
-                    <Row label="Bridging interest" value={bridgingInt} />
+                    <Row
+                      label={
+                        results.brrrrBridgingInterestMonths !== undefined
+                          ? `Bridging interest (${results.brrrrBridgingInterestMonths} mo)`
+                          : "Bridging interest"
+                      }
+                      value={bridgingInt}
+                    />
                     <Row label="Arrangement + exit fees" value={bridgingFees} />
                     <Row label="Phase 3 total" value={bridgingTotal} bold />
                   </>
@@ -346,6 +396,13 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
                 />
                 <Row label="Capital returned" value={capitalReturned} />
                 <Row label="Money left in deal" value={moneyLeft} bold />
+                {moneyLeftExFees !== undefined && (
+                  <Row
+                    label="Money left in deal, before refinance fees"
+                    value={moneyLeftExFees}
+                    muted
+                  />
+                )}
               </tbody>
             </table>
           </div>
@@ -366,6 +423,9 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
               <KV label="LTV" value={`${data.bridgingLTV ?? 70}%`} />
               <KV label="Monthly rate" value={`${data.bridgingMonthlyRate ?? 0}%`} />
               <KV label="Term" value={`${data.bridgingTermMonths ?? 0} months`} />
+              {results.brrrrBridgingInterestMonths !== undefined && (
+                <KV label="Interest charged for" value={`${results.brrrrBridgingInterestMonths} months`} />
+              )}
               <KV label="Total interest" value={formatCurrency(bridgingInt)} />
               <KV label="Arrangement + exit" value={formatCurrency(bridgingFees)} />
               <KV label="Total cost" value={formatCurrency(bridgingTotal)} bold />

@@ -61,6 +61,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     refurbContingencyPercent: 10,
     refurbHoldingMonths: 6,
     refurbHoldingCostPerMonth: 250,
+    monthsToRefinance: 6,
     refinanceLTV: 75,
     refinanceRate: 5.5,
     refinanceTermYears: 25,
@@ -1331,6 +1332,9 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
                     <Input type="number" className="pl-7" {...register("refurbHoldingCostPerMonth")} />
                   </div>
+                </FormField>
+                <FormField label="Months to Refinance" hint="Purchase to remortgage completing — drives bridge interest. Many lenders want ~6 months' ownership">
+                  <Input type="number" min={1} max={36} {...register("monthsToRefinance")} />
                 </FormField>
                 <FormField label="Refinance LTV" hint="Typical BTL remortgage LTV (75%)">
                   <div className="relative">

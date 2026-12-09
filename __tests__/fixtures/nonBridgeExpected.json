@@ -455,6 +455,8 @@
   "brrrrCapitalRecycledPct": 0,
   "brrrrRefurbUpliftRatio": 1.82,
   "brrrrPostRefinanceRate": 5,
+  "brrrrHoldingMonths": 0,
+  "moneyLeftInDealExRefinanceFees": 116215,
   "fiveYearProjection": [
    {
     "year": 1,
