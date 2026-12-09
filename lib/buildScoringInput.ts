@@ -10,6 +10,7 @@
  * undefined, the scorer then handles "no data" branches per its rubric.
  */
 
+import { effectiveArvBasis } from "./arvBasis"
 import { lenderCheckFor } from "./lending/lenderCheck"
 import type {
   PropertyFormData,
@@ -282,6 +283,7 @@ export function buildScoringInput(
     netRoi,
     profitMarginPct,
     rule70Passes: results.flipPassesStrict70 ?? results.flipPassesSimple70,
+    arvAssumed: effectiveArvBasis(data) === "assumed",
     icrFails: lenderCheckFor(data, results)?.passes === false,
     arvCompsCount:
       data.arvBasis === "comparables"

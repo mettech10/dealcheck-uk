@@ -1,131 +1,84 @@
 import { calculateIcr } from "./lending/icr"
+import { effectiveArvBasis } from "./arvBasis"
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
+import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
+import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
+import { saMonthlyCleaning } from "./saStays"
+import { flipPersonalTax } from "./flipTax"
 
-/**
- * Non-residential / mixed-use SDLT bands (England/NI).
- * Applies to pure commercial property, bare land with no dwelling,
- * and mixed-use schemes (residential + commercial in one transaction).
- * No 5% additional-property surcharge applies here, and no FTB relief.
- *   0% up to 150,000
- *   2% on 150,001 – 250,000
- *   5% above 250,000
- */
-function calculateNonResidentialSDLT(price: number): {
+export interface SdltOptions {
+  /** England & NI (SDLT), Scotland (LBTT + ADS) or Wales (LTT). Default England. */
+  nation?: Nation
+  /** Non-UK residents pay +2pp on residential SDLT (England/NI only). Default true. */
+  ukResident?: boolean
+  /** Company purchases always pay higher rates / ADS. Default individual. */
+  purchaser?: "individual" | "company"
+  /** Relief from the 17% company rate over £500k (e.g. property rental business). Default true. */
+  companyRelief17pc?: boolean
+}
+
+export interface SdltResult {
   total: number
   breakdown: { band: string; tax: number }[]
-} {
-  const bands = [
-    { threshold: 150000, rate: 0, label: "Up to 150,000 (non-res)" },
-    { threshold: 250000, rate: 0.02, label: "150,001 - 250,000 (non-res)" },
-    { threshold: Infinity, rate: 0.05, label: "Over 250,000 (non-res)" },
-  ]
-  let remaining = price
-  let total = 0
-  const breakdown: { band: string; tax: number }[] = []
-  let prevThreshold = 0
-  for (const band of bands) {
-    const taxable = Math.min(remaining, band.threshold - prevThreshold)
-    if (taxable <= 0) break
-    const tax = taxable * band.rate
-    if (tax > 0) breakdown.push({ band: band.label, tax: Math.round(tax) })
-    total += tax
-    remaining -= taxable
-    prevThreshold = band.threshold
-  }
-  return { total: Math.round(total), breakdown }
+  /** "SDLT" | "LBTT" | "LBTT + ADS" | "LTT" */
+  taxName: string
+  notes: string[]
+  rulesVersion: string
 }
 
 /**
- * Calculate UK Stamp Duty Land Tax (SDLT) for England/NI
- * Rates effective from April 2025
+ * UK transaction tax for a purchase — a wrapper over the shared rules in
+ * lib/tax/transactionTax.ts (mirror of the Flask tax_rules module, P2-02).
+ * Keeps the original (price, buyerType, rateType) call shape; `options`
+ * adds nation, residency and company purchases. `total` and band `tax`
+ * are whole pounds, as before.
  *
- * `rateType` selects between the residential bands (default) and the
- * non-residential / mixed-use bands. For Development deals acquiring
- * bare land or mixed-use sites, rateType should be "non-residential"
- * or "mixed-use" — both use the non-residential band set, which
- * typically saves 5-figure sums vs the residential additional-property
- * surcharge on the same purchase price.
+ * `rateType` "non-residential" / "mixed-use" uses the non-residential bands
+ * (England only; Scotland/Wales non-residential is not modelled, so the
+ * England bands are used with a note).
  */
 export function calculateSDLT(
   price: number,
   buyerType: BuyerType,
-  rateType: "residential" | "non-residential" | "mixed-use" = "residential"
-): { total: number; breakdown: { band: string; tax: number }[] } {
-  // Non-residential / mixed-use: use commercial bands, no FTB relief, no surcharge.
-  if (rateType === "non-residential" || rateType === "mixed-use") {
-    return calculateNonResidentialSDLT(price)
+  rateType: "residential" | "non-residential" | "mixed-use" = "residential",
+  options: SdltOptions = {},
+): SdltResult {
+  const nonRes = rateType === "non-residential" || rateType === "mixed-use"
+  let nation: Nation = options.nation ?? "england"
+  const extraNotes: string[] = []
+  if (nonRes && nation !== "england") {
+    extraNotes.push(
+      `${nation === "scotland" ? "LBTT" : "LTT"} non-residential rates are not modelled; England SDLT non-residential bands used as an approximation.`,
+    )
+    nation = "england"
   }
-  // An ordinary standalone dwelling below £40,000 is outside higher rates.
-  if (price < 40000) return { total: 0, breakdown: [] }
-  // First-time buyer relief (England/NI, from 1 April 2025): 0% up to £300k,
-  // 5% on £300k–£500k, relief removed entirely if price > £500,000.
-  // (The temporary £425k/£625k thresholds expired 31 March 2025.)
-  if (buyerType === "first-time" && price <= 500000) {
-    const bands = [
-      { threshold: 300000, rate: 0, label: "Up to 300,000" },
-      { threshold: 500000, rate: 0.05, label: "300,001 - 500,000" },
-    ]
-    let remaining = price
-    let total = 0
-    const breakdown: { band: string; tax: number }[] = []
-    let prevThreshold = 0
-    for (const band of bands) {
-      const taxable = Math.min(remaining, band.threshold - prevThreshold)
-      if (taxable <= 0) break
-      const tax = taxable * band.rate
-      if (tax > 0) breakdown.push({ band: band.label, tax: Math.round(tax) })
-      total += tax
-      remaining -= taxable
-      prevThreshold = band.threshold
-    }
-    return { total: Math.round(total), breakdown }
+  const r = calculateTransactionTax(Math.max(0, Number(price) || 0), nation, {
+    type: options.purchaser === "company" ? "company" : "individual",
+    uk_resident: options.ukResident ?? true,
+    first_time_buyer: buyerType === "first-time",
+    additional_dwelling: buyerType === "additional",
+    property_use: rateType === "non-residential" ? "non_residential" : rateType === "mixed-use" ? "mixed" : "residential",
+    company_relief_from_17pc: options.companyRelief17pc ?? true,
+  })
+  return {
+    total: Math.round(r.tax),
+    breakdown: r.breakdown
+      .filter((b) => b.amount > 0)
+      .map((b) => ({ band: b.band, tax: Math.round(b.amount) })),
+    taxName: r.tax_name,
+    notes: [...extraNotes, ...r.notes],
+    rulesVersion: r.rules_version,
   }
+}
 
-  // Standard / additional property rates
-  const surcharge = buyerType === "additional" ? 0.05 : 0
-
-  const bands = [
-    { threshold: 125000, rate: 0, label: "Up to 125,000" },
-    { threshold: 250000, rate: 0.02, label: "125,001 - 250,000" },
-    { threshold: 925000, rate: 0.05, label: "250,001 - 925,000" },
-    { threshold: 1500000, rate: 0.10, label: "925,001 - 1,500,000" },
-    { threshold: Infinity, rate: 0.12, label: "Over 1,500,000" },
-  ]
-
-  let remaining = price
-  let total = 0
-  const breakdown: { band: string; tax: number }[] = []
-  let prevThreshold = 0
-
-  for (const band of bands) {
-    const taxable = Math.min(remaining, band.threshold - prevThreshold)
-    if (taxable <= 0) break
-
-    const effectiveRate = band.rate + surcharge
-    const tax = taxable * effectiveRate
-
-    if (tax > 0) {
-      breakdown.push({
-        band: band.label,
-        tax: Math.round(tax),
-      })
-    }
-
-    total += tax
-    remaining -= taxable
-    prevThreshold = band.threshold
+/** Transaction-tax options carried on the form (P2-02). */
+export function sdltOptionsFrom(data: Pick<PropertyFormData, "nation" | "ukResident" | "purchaser">): SdltOptions {
+  return {
+    nation: data.nation,
+    ukResident: data.ukResident ?? true,
+    purchaser: data.purchaser ?? "individual",
   }
-
-  // If additional property and price > 0, there's always at least the surcharge on the first band
-  if (buyerType === "additional" && price > 0 && price <= 125000) {
-    const tax = price * surcharge
-    total = tax
-    breakdown.length = 0
-    breakdown.push({ band: "Up to 125,000", tax: Math.round(tax) })
-  }
-
-  return { total: Math.round(total), breakdown }
 }
 
 /**
@@ -253,51 +206,18 @@ export function yieldAfterFinanceOf(results: Pick<CalculationResults, "netYield"
 }
 
 /**
- * Calculate 5-year projection
- */
-function calculateProjection(
-  purchasePrice: number,
-  annualRent: number,
-  annualCashFlow: number,
-  mortgageAmount: number,
-  capitalGrowthRate: number = 3,
-  rentGrowthRate: number = 2
-): YearProjection[] {
-  const projections: YearProjection[] = []
-  let cumulativeCashFlow = 0
-
-  for (let year = 1; year <= 5; year++) {
-    const growthMultiplier = Math.pow(1 + capitalGrowthRate / 100, year)
-    const rentMultiplier = Math.pow(1 + rentGrowthRate / 100, year)
-
-    const propertyValue = Math.round(purchasePrice * growthMultiplier)
-    const equity = propertyValue - mortgageAmount
-    const projectedRent = Math.round(annualRent * rentMultiplier)
-    const projectedCashFlow = Math.round(annualCashFlow * rentMultiplier)
-    cumulativeCashFlow += projectedCashFlow
-
-    projections.push({
-      year,
-      propertyValue,
-      equity,
-      annualRent: projectedRent,
-      annualCashFlow: projectedCashFlow,
-      cumulativeCashFlow,
-      totalReturn: equity - (purchasePrice - mortgageAmount) + cumulativeCashFlow,
-    })
-  }
-
-  return projections
-}
-
-/**
  * Run full analysis calculations
  */
-export function calculateInvestmentSDLT(price: number, buyerType: BuyerType, rateType: PropertyFormData["sdltRateType"] = "residential") {
+export function calculateInvestmentSDLT(
+  price: number,
+  buyerType: BuyerType,
+  rateType: PropertyFormData["sdltRateType"] = "residential",
+  options: SdltOptions = {},
+) {
   // FTB relief requires occupation as the purchaser's only/main residence.
   // A first purchase held as an investment pays standard rates, not the
   // additional-property surcharge and not first-time-buyer relief.
-  return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType)
+  return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType, options)
 }
 
 export function calculateAll(data: PropertyFormData): CalculationResults {
@@ -309,14 +229,17 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // never has to null-check.
   if (data.investmentType === "development") {
     const dev = calculateDevelopment(data)
-    const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
       data.purchasePrice,
       data.buyerType,
       data.sdltRateType ?? "residential",
+      sdltOptionsFrom(data),
     )
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost: dev.totalDevelopmentCost,
       totalCapitalRequired: dev.equityRequired,
       depositAmount: dev.equityRequired,
@@ -352,7 +275,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // ── SA Operating Costs (from detailed form fields) ──
     const platformFee     = saRevenue * ((data.saPlatformFeePercent ?? 15) / 100)
-    const cleaningCosts   = (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8)
+    const cleaningCosts   = saMonthlyCleaning(data)
     const utilities       = data.saUtilitiesMonthly ?? 200
     const saInsurance     = (data.saInsuranceAnnual ?? 800) / 12
     const saManagement    = saRevenue * ((data.saManagementFeePercent ?? 20) / 100)
@@ -409,10 +332,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     }
 
     // ── SA-Owned: you own the property, run it as SA ──
-    const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
       data.purchasePrice,
       data.buyerType,
-      data.sdltRateType
+      data.sdltRateType,
+      sdltOptionsFrom(data),
     )
     const depositAmount = data.purchaseType === "cash"
       ? data.purchasePrice
@@ -447,14 +371,28 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       : 0
 
     const capitalGrowthRate = Math.min(Math.max(data.capitalGrowthRate ?? 4, 0), 30)
-    const fiveYearProjection = calculateProjection(
-      data.purchasePrice, annualSARevenue, annualCashFlow,
-      mortgageAmount, capitalGrowthRate, 2
-    )
+    const saRentLinkedMonthly = platformFee + saManagement + saMaintenance
+    const fiveYearProjection = projectYears({
+      value0: data.purchasePrice,
+      annualIncome: annualSARevenue,
+      rentLinkedCosts: saRentLinkedMonthly * 12,
+      otherCosts: (monthlyOpCosts - saRentLinkedMonthly) * 12,
+      loan: data.purchaseType === "cash" ? 0 : mortgageAmount,
+      annualRate: data.interestRate,
+      termYears: data.mortgageTerm,
+      mortgageType: data.mortgageType,
+      monthlyPayment: monthlyMortgage,
+      rentGrowthPct: data.annualRentIncrease ?? 2,
+      costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
+      capitalGrowthPct: capitalGrowthRate,
+      capitalInvested: totalCapitalRequired,
+    })
 
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost,
       totalCapitalRequired,
       depositAmount,
@@ -479,9 +417,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // ── Flip: Buy, refurbish, sell for profit ────────────────────────────
   // 7-phase model: Acquisition → Refurb → Holding → Finance → Exit → Tax → ROI
   if (data.investmentType === "flip") {
+    // No ARV ⇒ fall back to the purchase price so the model still runs, but
+    // tag it: results.arvBasis === "assumed" drives the badge and score flag.
     const arv = data.arv || data.purchasePrice // selling price
-    const { total: sdltAmount, breakdown: sdltBreakdown } =
-      calculateInvestmentSDLT(data.purchasePrice, data.buyerType, data.sdltRateType)
+    const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } =
+      calculateInvestmentSDLT(data.purchasePrice, data.buyerType, data.sdltRateType, sdltOptionsFrom(data))
 
     // ── Phase 1 — Acquisition ───────────────────────────────────
     const flipAcquisitionCost = Math.round(
@@ -581,7 +521,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // ── Phase 7 — Tax (CGT for individual, CT for Ltd) ───────────
     const ownership = data.flipOwnershipStructure ?? "individual"
-    let flipTaxType: "cgt" | "ct" = "cgt"
+    let flipTaxType: "cgt" | "ct" | "income" = "cgt"
+    let flipTaxTreatment: "trading" | "investment" | undefined
+    let flipIncomeTax: number | undefined
+    let flipClass4Nic: number | undefined
     let flipTaxableGain = 0
     let flipTaxLiability = 0
     let flipTaxRateUsed = 0
@@ -598,11 +541,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipTaxableGain = Math.max(0, flipPreTaxProfit)
       flipTaxLiability = Math.round(flipTaxableGain * (ctRate / 100))
     } else {
-      flipTaxType = "cgt"
       // CGT basis: gain = ARV - allowable cost base. Holding (council tax,
       // utilities, insurance) and finance interest are NOT allowable for
-      // CGT (those are revenue-style costs, only relevant if HMRC treats
-      // activity as trading income). So we exclude them from cost base.
+      // CGT. On a trading basis every cost is deductible (pre-tax profit).
       const costBase =
         data.purchasePrice +
         sdltAmount +
@@ -611,17 +552,29 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         flipRefurbTotal +
         flipExitCostsTotal
       const rawGain = Math.max(0, arv - costBase)
-      const allowance = Math.min(
-        Math.max(data.flipCGTAllowanceRemaining ?? 3000, 0),
-        3000,
-      )
       const otherGains = Math.max(data.flipOtherGainsThisYear ?? 0, 0)
       // Other gains eat into the allowance first.
-      const effectiveAllowance = Math.max(0, allowance - otherGains)
-      flipTaxableGain = Math.round(Math.max(0, rawGain - effectiveAllowance))
-      // 2024/25 residential CGT: basic 18%, higher/additional 24%.
-      flipTaxRateUsed = data.flipTaxBand === "basic" ? 18 : 24
-      flipTaxLiability = Math.round(flipTaxableGain * (flipTaxRateUsed / 100))
+      const allowanceRemaining = Math.max(
+        0,
+        Math.min(Math.max(data.flipCGTAllowanceRemaining ?? 3000, 0), 3000) - otherGains,
+      )
+      // Saved deals from before the trading option keep CGT.
+      flipTaxTreatment = data.flipTaxTreatment ?? "investment"
+      const personal = flipPersonalTax({
+        treatment: flipTaxTreatment,
+        band: data.flipTaxBand ?? "higher",
+        profit: flipPreTaxProfit,
+        gain: rawGain,
+        allowanceRemaining,
+      })
+      flipTaxType = flipTaxTreatment === "trading" ? "income" : "cgt"
+      flipTaxableGain = personal.taxableAmount
+      flipTaxRateUsed = personal.rate
+      flipTaxLiability = personal.total
+      if (flipTaxTreatment === "trading") {
+        flipIncomeTax = personal.incomeTax
+        flipClass4Nic = personal.class4Nic
+      }
     }
 
     const flipPostTaxProfit = flipPreTaxProfit - flipTaxLiability
@@ -687,6 +640,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     return {
       sdltAmount,
       sdltBreakdown,
+      sdltTaxName,
+      sdltNotes,
       totalPurchaseCost: flipAcquisitionCost + flipRefurbBudget,
       totalCapitalRequired: flipTotalCapitalInvested,
       depositAmount: deposit,
@@ -725,6 +680,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipFinanceTotal,
       flipPreTaxProfit,
       flipTaxType,
+      flipTaxTreatment,
+      flipIncomeTax,
+      flipClass4Nic,
       flipTaxableGain,
       flipTaxLiability,
       flipTaxRateUsed,
@@ -735,6 +693,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipStrictMAO,
       flipPassesSimple70,
       flipPassesStrict70,
+      arvBasis: effectiveArvBasis(data),
       flipPercentOfARV,
       flipTotalProjectMonths: flipHoldingMonths,
       flipDealScore: score.total,
@@ -743,10 +702,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     }
   }
 
-  const { total: sdltAmount, breakdown: sdltBreakdown } = calculateInvestmentSDLT(
+  const { total: sdltAmount, breakdown: sdltBreakdown, taxName: sdltTaxName, notes: sdltNotes } = calculateInvestmentSDLT(
     data.purchasePrice,
     data.buyerType,
-    data.sdltRateType
+    data.sdltRateType,
+    sdltOptionsFrom(data),
   )
 
   // Deposit & Mortgage
@@ -766,8 +726,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     data.surveyCosts +
     data.refurbishmentBudget
 
-  // Total capital required (deposit + all costs except the mortgage portion)
-  const totalCapitalRequired =
+  // Total capital required (deposit + all costs except the mortgage portion).
+  // A bridged purchase adds the bridge's day-one costs below.
+  let totalCapitalRequired =
     depositAmount +
     sdltAmount +
     data.legalFees +
@@ -777,7 +738,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // Mortgage or Bridging Loan calculations
   let monthlyMortgagePayment = 0
   let annualMortgageCost = 0
-  let bridgingLoanDetails = undefined
+  let bridgingLoanDetails: CalculationResults["bridgingLoanDetails"] = undefined
 
   if (data.purchaseType === "cash") {
     // Cash purchase - no financing costs
@@ -789,14 +750,32 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     const bridgingMonthlyRate = data.bridgingMonthlyRate || 0.75 // 0.75% per month default
     const bridgingTermMonths = data.bridgingTermMonths || 12 // 12 months default
     
+    const interestTreatment: "rolled-up" | "retained" =
+      data.bridgingInterestTreatment === "retained" ? "retained" : "rolled-up"
     const bridgingResult = calculateBridgingLoan(
       mortgageAmount,
       bridgingMonthlyRate,
       bridgingTermMonths,
       data.bridgingArrangementFee || 1, // 1% default
       data.bridgingExitFee || 0.5, // 0.5% default
-      true // interest rolled up
+      interestTreatment === "rolled-up"
     )
+
+    // Day one: arrangement fee, plus the interest if the lender retains it.
+    // At exit: the loan, plus rolled-up interest, plus the exit fee.
+    const upfrontCost =
+      bridgingResult.arrangementFee +
+      (interestTreatment === "retained" ? bridgingResult.totalInterest : 0)
+    const exitLiability = Math.round(
+      (mortgageAmount +
+        (interestTreatment === "rolled-up" ? bridgingResult.totalInterest : 0) +
+        bridgingResult.exitFee) * 100
+    ) / 100
+
+    // BRRRR models its own bridge (Phase 3 below) — don't count it twice.
+    if (data.investmentType !== "brr") {
+      totalCapitalRequired += upfrontCost
+    }
     
     // Map to the correct type format
     bridgingLoanDetails = {
@@ -809,7 +788,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       exitFee: bridgingResult.exitFee,
       totalCost: bridgingResult.totalCost,
       totalRepayment: bridgingResult.totalRepayment,
-      apr: bridgingResult.apr
+      apr: bridgingResult.apr,
+      interestTreatment,
+      upfrontCost,
+      exitLiability,
+      termEndsMonth: bridgingTermMonths,
     }
     
     // For cash flow calculations, bridging has no monthly payments
@@ -913,7 +896,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // SA management + SA maintenance (mirrors the standalone R2SA branch).
   const saMonthlyOpCosts = Math.round(
     (saRevenue * ((data.saPlatformFeePercent ?? 15) / 100) +          // platform commission
-      (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8) + // cleaning per turnover
+      saMonthlyCleaning(data) +                                       // cleaning per turnover
       (data.saUtilitiesMonthly ?? 200) +                              // utilities
       (data.saInsuranceAnnual ?? 800) / 12 +                          // SA insurance
       saRevenue * ((data.saManagementFeePercent ?? 20) / 100) +       // SA management
@@ -963,6 +946,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   let brrrrRefinanceLoanByIcr: number | undefined
   let brrrrRefinanceLimitedBy: "ltv" | "icr" | undefined
   let brrrrRefinanceRentForLtvLoan: number | undefined
+  let brrrrRefinanceShortfall: number | undefined
   let brrrrRefinanceFees: number | undefined
   let brrrrTotalCashInvested: number | undefined
   let brrrrCapitalReturned: number | undefined
@@ -1073,7 +1057,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     // Capital returned at refinance = new loan − the loan it pays off
     // (bridging loan, purchase mortgage, or 0 for cash — see Phase 1).
     brrrrCapitalReturned = Math.max(0, refinancedMortgageAmount - originalLoanPayoff)
-    moneyLeftInDeal = Math.max(0, brrrrTotalCashInvested - brrrrCapitalReturned)
+    // If the new loan (e.g. capped by ICR) doesn't clear the loan it replaces,
+    // the investor tops up the difference in cash: it adds to money left in.
+    brrrrRefinanceShortfall = Math.max(0, originalLoanPayoff - refinancedMortgageAmount)
+    moneyLeftInDeal = Math.max(0, brrrrTotalCashInvested - brrrrCapitalReturned + brrrrRefinanceShortfall)
     finalTotalCapital = moneyLeftInDeal
     brrrrCapitalRecycledPct = brrrrTotalCashInvested > 0
       ? Math.round((brrrrCapitalReturned / brrrrTotalCashInvested) * 10000) / 100
@@ -1120,14 +1107,42 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
   // 5-year projection — use user-supplied capitalGrowthRate (default 4%, clamped 0–30%)
   const capitalGrowthRate = Math.min(Math.max(data.capitalGrowthRate ?? 4, 0), 30)
-  const fiveYearProjection = calculateProjection(
-    data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
-    annualRent,
-    finalAnnualCashFlow,
-    finalMortgageAmount,
-    capitalGrowthRate,
-    data.annualRentIncrease
-  )
+  // A bridge with no refinance modelled is not a 5-year loan: carry what is
+  // owed at exit (loan + rolled-up interest + exit fee) as the balance, and
+  // flag it so the UI says the projection assumes no refinance.
+  const projectionAssumesNoRefinance =
+    data.purchaseType === "bridging-loan" &&
+    data.investmentType !== "brr" &&
+    bridgingLoanDetails?.exitLiability !== undefined
+  // Costs that are a % of rent grow with rent; the rest with cost inflation.
+  const rentLinkedAnnual = isBrrSa
+    ? saRevenue *
+      (((data.saPlatformFeePercent ?? 15) + (data.saManagementFeePercent ?? 20) + (data.saMaintenancePercent ?? 5)) / 100) *
+      12
+    : monthlyManagement * 12 + (data.maintenancePercent > 0 ? maintenanceAnnual : 0)
+  const refinanced = isBrr && refinancedMortgageAmount !== undefined
+  const fiveYearProjection = projectYears({
+    value0: data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
+    annualIncome: annualRent,
+    rentLinkedCosts: rentLinkedAnnual,
+    otherCosts: annualRunningCosts - rentLinkedAnnual,
+    loan: finalMortgageAmount,
+    annualRate: refinanced ? (brrrrPostRefinanceRate ?? data.interestRate) : data.interestRate,
+    termYears: refinanced ? Math.max(data.refinanceTermYears ?? 25, 1) : data.mortgageTerm,
+    mortgageType: data.mortgageType,
+    monthlyPayment: finalMonthlyMortgage,
+    // A bridge does not amortise. With no refinance modelled (P1-04) carry
+    // what is owed at exit: loan + rolled-up interest + exit fee.
+    fixedBalance: projectionAssumesNoRefinance
+      ? bridgingLoanDetails!.exitLiability!
+      : data.purchaseType === "bridging-loan" && !refinanced
+        ? finalMortgageAmount
+        : undefined,
+    rentGrowthPct: data.annualRentIncrease,
+    costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
+    capitalGrowthPct: capitalGrowthRate,
+    capitalInvested: finalTotalCapital,
+  })
 
   // HMO-specific result fields (only populated when investmentType === "hmo")
   const hmoResults = isHMO
@@ -1154,8 +1169,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     : {}
 
   return {
+    ...(data.investmentType === "brr" ? { arvBasis: effectiveArvBasis(data) } : {}),
     sdltAmount,
     sdltBreakdown,
+    sdltTaxName,
+    sdltNotes,
     totalPurchaseCost,
     totalCapitalRequired: finalTotalCapital,
     depositAmount,
@@ -1163,6 +1181,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     monthlyMortgagePayment: finalMonthlyMortgage,
     annualMortgageCost: finalAnnualMortgage,
     bridgingLoanDetails,
+    ...(projectionAssumesNoRefinance ? { projectionAssumesNoRefinance: true } : {}),
     grossYield,
     netYield,
     yieldAfterFinance,
@@ -1178,6 +1197,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     brrrrRefinanceLoanByIcr,
     brrrrRefinanceLimitedBy,
     brrrrRefinanceRentForLtvLoan,
+    brrrrRefinanceShortfall,
     moneyLeftInDeal,
     equityGained,
     brrrrEquityAtRefinance:
@@ -1233,6 +1253,8 @@ export function formatPercent(value: number): string {
  *   5%  ≤ ROI < 10%  → 25 – 50
  *   0%  ≤ ROI < 5%   → 0  – 25
  *   ROI < 0%         → 0
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export function calculateDealScore(cashOnCashReturn: number): number {
   if (cashOnCashReturn >= 20) return 100
@@ -1254,6 +1276,8 @@ export function calculateDealScore(cashOnCashReturn: number): number {
  *
  * Returns the total score plus a per-axis breakdown so the UI can render
  * a radar/bar chart, and a qualitative label ("Excellent" ... "Poor").
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export interface BRRRRDealScore {
   total: number
@@ -1437,6 +1461,8 @@ export function calculateBRRRRDealScore(
  *   Timeline Risk      (15 pts) — shorter project = lower risk
  *
  * Short label for the UI: Excellent / Strong / Decent / Marginal / Poor.
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export interface FlipDealScoreInput {
   preTaxProfit: number

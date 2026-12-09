@@ -105,8 +105,10 @@ function buildFormData(
   // the asking price (a real uplift signal); otherwise assume no uplift and
   // say so, rather than inventing one.
   let arv = 0
+  let arvBasis: "comparables" | "assumed" = "assumed"
   if (area.medianSoldPrice && area.medianSoldPrice > listing.price) {
     arv = area.medianSoldPrice
+    arvBasis = "comparables"
     assumptions.push(`ARV set to area median sale price (£${arv.toLocaleString()})`)
   } else {
     arv = listing.price
@@ -143,7 +145,8 @@ function buildFormData(
     bills: investmentType === "hmo" ? 400 : 0,
     // BRRRR / Flip
     arv,
-    arvBasis: "comparables",
+    // P1-11: the asking-price fallback is an assumption, not comparables.
+    arvBasis,
     brrrExitStrategy: "btl",
     refurbContingencyPercent: 10,
     refurbHoldingMonths: 6,
@@ -179,7 +182,7 @@ function buildFormData(
     saOccupancyRate: 65,
     saPlatformFeePercent: 15,
     saCleaningCostPerStay: 80,
-    saAvgStaysPerMonth: 8,
+    saAvgStayLengthNights: 3, // stays derived from occupancy (lib/saStays.ts)
     saUtilitiesMonthly: 200,
     saInsuranceAnnual: 800,
     saManagementFeePercent: 20,

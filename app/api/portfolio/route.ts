@@ -16,43 +16,25 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { NextResponse } from "next/server"
 import { tierFromId } from "@/lib/tiers"
+import { portfolioMetrics, portfolioTotals, type PortfolioFinance } from "@/lib/portfolio-metrics"
 
 const FREE_PORTFOLIO_CAP = 3
 
 // ── Derived-field calculator ─────────────────────────────────────────
 
-interface FinanceShape {
-  purchase_price: number
-  current_value: number
-  outstanding_mortgage: number
-  monthly_rent: number
-  monthly_mortgage: number
-  monthly_expenses: number
-}
-function deriveSnapshot(f: FinanceShape) {
-  const monthlyRevenue = f.monthly_rent
-  const monthlyOutgoings = f.monthly_mortgage + f.monthly_expenses
-  const monthlyCashflow = monthlyRevenue - monthlyOutgoings
-  const annualRevenue = monthlyRevenue * 12
-  const annualNet = monthlyCashflow * 12
-  const equity = f.current_value - f.outstanding_mortgage
-  const equityGain = f.current_value - f.purchase_price
-  const equityGainPct =
-    f.purchase_price > 0 ? (equityGain / f.purchase_price) * 100 : 0
-  const grossYield =
-    f.current_value > 0 ? (annualRevenue / f.current_value) * 100 : 0
-  const netYield =
-    f.current_value > 0 ? (annualNet / f.current_value) * 100 : 0
-  const ltv =
-    f.current_value > 0 ? (f.outstanding_mortgage / f.current_value) * 100 : 0
+/** Stored derived columns. Same definitions as the UI (lib/portfolio-metrics.ts):
+ *  gross_yield and net_yield are ON COST (purchase price), like the deal
+ *  analyser; net_yield excludes finance. Missing ratios are stored as 0. */
+function deriveSnapshot(f: PortfolioFinance) {
+  const m = portfolioMetrics(f)
   return {
-    gross_yield: Math.round(grossYield * 100) / 100,
-    net_yield: Math.round(netYield * 100) / 100,
-    monthly_cashflow: Math.round(monthlyCashflow * 100) / 100,
-    ltv: Math.round(ltv * 100) / 100,
-    equity: Math.round(equity * 100) / 100,
-    equity_gain: Math.round(equityGain * 100) / 100,
-    equity_gain_percent: Math.round(equityGainPct * 100) / 100,
+    gross_yield: m.grossYieldOnCost ?? 0,
+    net_yield: m.netYieldOnCost ?? 0,
+    monthly_cashflow: m.monthlyCashflow,
+    ltv: m.ltv ?? 0,
+    equity: m.equity,
+    equity_gain: m.equityGain,
+    equity_gain_percent: m.equityGainPct ?? 0,
   }
 }
 
@@ -74,25 +56,25 @@ export async function GET() {
     return NextResponse.json({ error: "Failed to fetch portfolio" }, { status: 500 })
   }
 
-  const rows = properties ?? []
-  const sumVal = rows.reduce((s, p) => s + Number(p.current_value || 0), 0)
-  const sumDebt = rows.reduce((s, p) => s + Number(p.outstanding_mortgage || 0), 0)
-  const sumRent = rows.reduce((s, p) => s + Number(p.monthly_rent || 0), 0)
-  const sumCf   = rows.reduce((s, p) => s + Number(p.monthly_cashflow || 0), 0)
-  const totalEquity = sumVal - sumDebt
-  const portfolioGrossYield = sumVal > 0 ? (sumRent * 12 / sumVal) * 100 : 0
-  const avgLtv = sumVal > 0 ? (sumDebt / sumVal) * 100 : 0
+  // Recompute from the inputs on read, so rows saved under older
+  // definitions still show the current ones. `metrics` and the *_on_cost /
+  // *_on_value stats are additive; existing fields keep their names.
+  const rows = (properties ?? []).map((p) => ({ ...p, metrics: portfolioMetrics(p) }))
+  const t = portfolioTotals(properties ?? [])
 
   return NextResponse.json({
     properties: rows,
     stats: {
-      total_properties: rows.length,
-      total_value: sumVal,
-      total_equity: totalEquity,
-      total_monthly_gross_income: sumRent,
-      total_monthly_cashflow: sumCf,
-      portfolio_gross_yield: portfolioGrossYield,
-      avg_ltv: avgLtv,
+      total_properties: t.totalProperties,
+      total_value: t.totalValue,
+      total_equity: t.totalEquity,
+      total_monthly_gross_income: t.monthlyRent,
+      total_monthly_cashflow: t.monthlyCashflow,
+      /** @deprecated basis was ambiguous; equals portfolio_gross_yield_on_value. */
+      portfolio_gross_yield: t.grossYieldOnValue ?? 0,
+      portfolio_gross_yield_on_cost: t.grossYieldOnCost,
+      portfolio_gross_yield_on_value: t.grossYieldOnValue,
+      avg_ltv: t.ltv ?? 0,
     },
   })
 }
@@ -135,7 +117,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const finance: FinanceShape = {
+  const finance: PortfolioFinance = {
     purchase_price: Number(body.purchase_price) || 0,
     current_value: Number(body.current_value) || 0,
     outstanding_mortgage: Number(body.outstanding_mortgage) || 0,
@@ -206,7 +188,7 @@ export async function PATCH(req: Request) {
   }
 
   const merged = { ...existing, ...updates }
-  const finance: FinanceShape = {
+  const finance: PortfolioFinance = {
     purchase_price: Number(merged.purchase_price) || 0,
     current_value: Number(merged.current_value) || 0,
     outstanding_mortgage: Number(merged.outstanding_mortgage) || 0,

@@ -16,8 +16,10 @@ import {
 import { Loader2, Link2, Info, Trash2, Plus, X } from "lucide-react"
 import type { PropertyFormData, PropertyTypeDetail, TenureType } from "@/lib/types"
 import { estimateRefurbCost } from "@/lib/calculations"
+import { lookupNation, normalisePostcode } from "@/lib/tax/nation"
 import { AutoArvButton, type ArvEstimate } from "./auto-arv"
 import { AutoGdvButton } from "./auto-gdv"
+import { saStaysPerMonth } from "@/lib/saStays"
 
 
 interface PropertyFormProps {
@@ -87,6 +89,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     // Flip tax — sensible individual higher-rate defaults (most BTL investors)
     flipOwnershipStructure: "individual",
     flipTaxBand: "higher",
+    flipTaxTreatment: "trading",
     flipCGTAllowanceRemaining: 3000,
     flipCorporationTaxRate: 25,
     flipOtherGainsThisYear: 0,
@@ -153,6 +156,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     devVATApplicable: false,           // new-build residential zero-rated by default
     monthlyRent: 0,
     annualRentIncrease: 2,
+    annualCostGrowth: 2.5,
     voidWeeks: 2,
     managementFeePercent: 10,
     insurance: 300,
@@ -192,6 +196,31 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
   const avgRoomRateValue = watch("avgRoomRate")
   const bedroomsValue = watch("bedrooms")
   const arvValue = watch("arv")
+  const nationValue = watch("nation")
+  const ukResidentValue = watch("ukResident")
+  const purchaserValue = watch("purchaser")
+
+  // Transaction-tax nation from the postcode (postcodes.io country, never the
+  // outward code). Only auto-set while the user hasn't chosen one themselves.
+  const [nationStatus, setNationStatus] = useState<"idle" | "detected" | "failed">("idle")
+  useEffect(() => {
+    if (dirtyFields.nation) return
+    const pc = normalisePostcode(postcodeValue)
+    if (!pc) return
+    let cancelled = false
+    lookupNation(pc).then((n) => {
+      if (cancelled) return
+      if (n) {
+        setValue("nation", n, { shouldDirty: false })
+        setNationStatus("detected")
+      } else {
+        setNationStatus("failed")
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [postcodeValue, dirtyFields.nation, setValue])
 
   // Maintenance toggle: % of annual rent vs £ flat (annual). The calc engine
   // (lib/calculations.ts) prefers maintenancePercent when > 0, else uses the
@@ -249,9 +278,10 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
 
   // Auto-calculate saAvgStaysPerMonth from occupancy rate ÷ avg stay length
   useEffect(() => {
-    if ((investmentType === "r2sa" || isBrrSa) && saAvgStayLengthNights > 0 && saOccupancyRate > 0) {
-      const nightsBooked = (saOccupancyRate / 100) * 30
-      const stays = Math.round((nightsBooked / saAvgStayLengthNights) * 10) / 10
+    // Same rule as the engine (lib/saStays.ts), so form and API agree.
+    // Zero occupancy means zero stays, not the previous value.
+    if ((investmentType === "r2sa" || isBrrSa) && saAvgStayLengthNights > 0) {
+      const stays = saStaysPerMonth({ saOccupancyRate, saAvgStayLengthNights })
       setValue("saAvgStaysPerMonth", stays, { shouldDirty: false })
     }
   }, [investmentType, isBrrSa, saOccupancyRate, saAvgStayLengthNights, setValue])
@@ -1139,6 +1169,56 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 />
               </FormField>
             </div>
+            <FormField
+              label="Nation"
+              hint={
+                dirtyFields.nation
+                  ? "Set by you"
+                  : nationStatus === "detected"
+                  ? "Detected from postcode — change if wrong"
+                  : nationStatus === "failed"
+                  ? "Couldn't detect from postcode — please confirm"
+                  : "Sets SDLT (England & NI), LBTT + ADS (Scotland) or LTT (Wales)"
+              }
+            >
+              <Select
+                value={nationValue ?? "england"}
+                onValueChange={(v) =>
+                  setValue("nation", v as PropertyFormData["nation"], { shouldDirty: true })
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="england">England &amp; NI — SDLT</SelectItem>
+                  <SelectItem value="scotland">Scotland — LBTT (+ ADS)</SelectItem>
+                  <SelectItem value="wales">Wales — LTT</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Buyer" hint="Companies always pay the higher rates (ADS in Scotland)">
+              <div className="flex flex-col gap-2 pt-1 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={purchaserValue === "company"}
+                    onChange={(e) =>
+                      setValue("purchaser", e.target.checked ? "company" : "individual", { shouldDirty: true })
+                    }
+                  />
+                  Buying through a limited company
+                </label>
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={ukResidentValue === false}
+                    onChange={(e) => setValue("ukResident", !e.target.checked, { shouldDirty: true })}
+                  />
+                  Non-UK resident (+2% SDLT in England &amp; NI)
+                </label>
+              </div>
+            </FormField>
             <FormField label="Refurbishment Budget" hint={dirtyFields.refurbishmentBudget ? "Your entered refurbishment budget" : sqftValue ? "Estimate based on condition and size; replace with your quote if available." : "Enter manually or set floor size + condition above"}>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
@@ -1184,9 +1264,11 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     bedrooms={bedroomsValue}
                     sqft={sqftValue}
                     currentArv={arvValue}
-                    onSelectArv={(val) =>
+                    onSelectArv={(val) => {
                       setValue("arv", val, { shouldDirty: true, shouldValidate: true })
-                    }
+                      // Picked from the Land Registry comps estimator.
+                      setValue("arvBasis", "comparables", { shouldDirty: true })
+                    }}
                     onEstimate={(e: ArvEstimate | null) => {
                       // Stash the auto-estimate on a hidden-form field so
                       // downstream sensitivity sliders (Section 5) can
@@ -1218,6 +1300,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                         <SelectItem value="surveyor">RICS surveyor</SelectItem>
                         <SelectItem value="agent">Estate agent estimate</SelectItem>
                         <SelectItem value="manual">Manual / other</SelectItem>
+                        <SelectItem value="assumed">Assumption / rough estimate</SelectItem>
                       </SelectContent>
                     </Select>
                   )}
@@ -1514,7 +1597,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <h5 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Tax &amp; Ownership Structure
                 </h5>
-                <FormField label="Ownership" hint="Individual owners pay CGT; Ltd companies pay Corporation Tax">
+                <FormField label="Ownership" hint="Individuals pay Income Tax + NIC (trading) or CGT (one-off investment); Ltd companies pay Corporation Tax">
                   <Controller
                     control={control}
                     name="flipOwnershipStructure"
@@ -1524,7 +1607,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="individual">Individual (Capital Gains Tax)</SelectItem>
+                          <SelectItem value="individual">Individual</SelectItem>
                           <SelectItem value="limited-company">Limited Company (Corporation Tax)</SelectItem>
                         </SelectContent>
                       </Select>
@@ -1533,7 +1616,27 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 </FormField>
                 {flipOwnership === "individual" && (
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <FormField label="Tax Band" hint="Basic: 18% CGT · Higher/Additional: 24% CGT on residential (2024/25)">
+                    <FormField
+                      label="Tax Treatment"
+                      hint="Repeated buy-refurb-sell is usually a trade (HMRC badges of trade). Estimate, not tax advice."
+                    >
+                      <Controller
+                        control={control}
+                        name="flipTaxTreatment"
+                        render={({ field }) => (
+                          <Select value={field.value ?? "trading"} onValueChange={field.onChange}>
+                            <SelectTrigger className="w-full">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="trading">Trading (Income Tax + Class 4 NIC)</SelectItem>
+                              <SelectItem value="investment">One-off investment (Capital Gains Tax)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        )}
+                      />
+                    </FormField>
+                    <FormField label="Tax Band" hint="Your marginal Income Tax band, 2026/27 (England, Wales, NI; Scotland differs)">
                       <Controller
                         control={control}
                         name="flipTaxBand"
@@ -1543,14 +1646,15 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="basic">Basic Rate (under £50,270 income)</SelectItem>
-                              <SelectItem value="higher">Higher / Additional Rate</SelectItem>
+                              <SelectItem value="basic">Basic rate (£12,571–£50,270)</SelectItem>
+                              <SelectItem value="higher">Higher rate (£50,271–£125,140)</SelectItem>
+                              <SelectItem value="additional">Additional rate (over £125,140)</SelectItem>
                             </SelectContent>
                           </Select>
                         )}
                       />
                     </FormField>
-                    <FormField label="CGT Allowance Remaining" hint="£3,000 total for 2024/25 — subtract any gains already used this tax year">
+                    <FormField label="CGT Allowance Remaining" hint="Investment basis only. £3,000 for 2026/27, minus any already used this tax year">
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
                         <Input type="number" className="pl-7" {...register("flipCGTAllowanceRemaining")} />
@@ -1752,6 +1856,23 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </FormField>
+                <FormField label="Interest" hint="Rolled up = paid at exit · Retained = deducted at completion">
+                  <Controller
+                    control={control}
+                    name="bridgingInterestTreatment"
+                    render={({ field }) => (
+                      <Select value={field.value ?? "rolled-up"} onValueChange={field.onChange}>
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="rolled-up">Rolled up (paid at exit)</SelectItem>
+                          <SelectItem value="retained">Retained (deducted at completion)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormField>
               </>
             )}
           </div>
@@ -1873,6 +1994,18 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                       step="0.5"
                       className="pr-7"
                       {...register("annualRentIncrease")}
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                  </div>
+                </FormField>
+                <FormField label="Annual Cost Increase" hint="Running-cost inflation for the 5-year projection (default 2.5%)">
+                  <div className="relative">
+                    <Input
+                      type="number"
+                      step="0.5"
+                      className="pr-7"
+                      placeholder="2.5"
+                      {...register("annualCostGrowth")}
                     />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>

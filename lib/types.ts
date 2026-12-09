@@ -84,6 +84,12 @@ export interface PropertyFormData {
 
   // Purchase Costs
   buyerType: BuyerType
+  /** Transaction-tax nation (P2-02). Auto-detected from the postcode via postcodes.io; editable. Default England. */
+  nation?: "england" | "scotland" | "wales"
+  /** Non-UK resident buyers pay +2pp SDLT (England/NI). Default true. */
+  ukResident?: boolean
+  /** Buying through a limited company — higher rates / ADS always apply. Default individual. */
+  purchaser?: "individual" | "company"
   refurbishmentBudget: number
   legalFees: number
   surveyCosts: number
@@ -105,10 +111,15 @@ export interface PropertyFormData {
   bridgingTermMonths?: number // typically 3-18 months
   bridgingArrangementFee?: number // % of loan
   bridgingExitFee?: number // % of loan
+  /** How bridge interest is paid. "rolled-up" (default): added to the balance
+   *  repaid at exit. "retained": deducted from the advance at completion, so
+   *  the buyer funds it on day one. */
+  bridgingInterestTreatment?: "rolled-up" | "retained"
 
   // BRR / Flip
   arv?: number // After Repair Value
-  arvBasis?: "comparables" | "surveyor" | "agent" | "manual"
+  /** "assumed" = no evidence: the user accepted a rule-of-thumb estimate (P1-11). */
+  arvBasis?: "comparables" | "surveyor" | "agent" | "manual" | "assumed"
 
   // BRRRR exit strategy — how the property is rented AFTER refinancing.
   // Purchase / refurb / refinance phases are identical across exits; only
@@ -158,7 +169,10 @@ export interface PropertyFormData {
 
   // Flip tax — CGT (individual) or Corporation Tax (Ltd).
   flipOwnershipStructure?: "individual" | "limited-company"
-  flipTaxBand?: "basic" | "higher"  // individuals — determines 18% / 24% CGT
+  flipTaxBand?: "basic" | "higher" | "additional"  // individuals — marginal band (default higher)
+  /** Individuals: "trading" (Income Tax + Class 4 NIC) or "investment" (CGT).
+   *  New analyses default to "trading"; saved deals without it are "investment". */
+  flipTaxTreatment?: "trading" | "investment"
   flipCGTAllowanceRemaining?: number // £ of annual CGT allowance unused (cap £3,000 24/25)
   flipCorporationTaxRate?: number   // Ltd co — 19 (small), 25 (main), or marginal
   flipOtherGainsThisYear?: number   // individuals — other taxable gains in same year
@@ -251,6 +265,8 @@ export interface PropertyFormData {
   // Rental Income
   monthlyRent: number
   annualRentIncrease: number
+  /** Running-cost inflation for the projection, % a year (default 2.5). */
+  annualCostGrowth?: number
   voidWeeks: number
 
   // Running Costs
@@ -266,6 +282,9 @@ export interface CalculationResults {
   // SDLT
   sdltAmount: number
   sdltBreakdown: { band: string; tax: number }[]
+  /** "SDLT" | "LBTT" | "LBTT + ADS" | "LTT" (P2-02) */
+  sdltTaxName?: string
+  sdltNotes?: string[]
 
   // Total Costs
   totalPurchaseCost: number
@@ -289,7 +308,19 @@ export interface CalculationResults {
     totalCost: number
     totalRepayment: number
     apr: number
+    /** "rolled-up" | "retained" — see PropertyFormData.bridgingInterestTreatment. */
+    interestTreatment?: "rolled-up" | "retained"
+    /** Paid at completion and included in totalCapitalRequired:
+     *  arrangement fee + interest if retained. */
+    upfrontCost?: number
+    /** Balance due when the bridge ends: loan + rolled-up interest + exit fee. */
+    exitLiability?: number
+    /** Month the bridge must be repaid (refinance or sale). */
+    termEndsMonth?: number
   }
+  /** True when a bridged purchase has no refinance modelled: the projection
+   *  carries the bridge exit liability as the loan balance. */
+  projectionAssumesNoRefinance?: boolean
 
   // Yields
   grossYield: number
@@ -334,6 +365,7 @@ export interface CalculationResults {
   brrrrRefinanceLoanByIcr?: number   // P2-05: rent × 12 ÷ (required ICR × stress rate); undefined if not computable
   brrrrRefinanceLimitedBy?: "ltv" | "icr" // P2-05: which limit set the new loan
   brrrrRefinanceRentForLtvLoan?: number // P2-05: monthly rent needed for the full LTV loan to pass ICR
+  brrrrRefinanceShortfall?: number   // P2-05: cash top-up when the new loan doesn't clear the old one (0 otherwise)
   brrrrTotalCashInvested?: number    // sum of all outflows before refinance
   brrrrCapitalReturned?: number      // refinance minus bridging/mortgage payoff
   brrrrCapitalRecycledPct?: number   // capitalReturned / totalCashInvested * 100
@@ -362,7 +394,10 @@ export interface CalculationResults {
 
   // Profit + tax
   flipPreTaxProfit?: number          // ARV - all costs (acq + refurb + holding + finance + exit)
-  flipTaxType?: "cgt" | "ct"         // which tax regime applies
+  flipTaxType?: "cgt" | "ct" | "income" // which tax regime applies ("income" = trading)
+  flipTaxTreatment?: "trading" | "investment" // individuals only
+  flipIncomeTax?: number             // trading: Income Tax part of flipTaxLiability
+  flipClass4Nic?: number             // trading: Class 4 NIC part of flipTaxLiability
   flipTaxableGain?: number           // gain after cost base + allowance
   flipTaxLiability?: number          // CGT or CT payable
   flipTaxRateUsed?: number           // 18 / 24 / 19 / 25 etc
@@ -374,6 +409,8 @@ export interface CalculationResults {
   flipSimpleMAO?: number             // ARV × 0.70 - (refurb + contingency)
   flipStrictMAO?: number             // ARV × 0.70 - all non-purchase costs
   flipPassesSimple70?: boolean       // purchase ≤ simple MAO
+  /** BRRRR/Flip only: where the ARV came from. "assumed" ⇒ amber badge + score flag. */
+  arvBasis?: "user" | "comparables" | "assumed"
   flipPassesStrict70?: boolean       // purchase ≤ strict MAO
   flipPercentOfARV?: number          // purchase / ARV (%) — compare to 70
 
@@ -411,7 +448,14 @@ export interface YearProjection {
   annualRent: number
   annualCashFlow: number
   cumulativeCashFlow: number
+  /** Equity − capital invested + cumulative cash flow. */
   totalReturn: number
+  /** Loan outstanding at the end of the year (amortised for repayment). */
+  loanBalance?: number
+  annualMortgage?: number
+  annualCosts?: number
+  /** Equity after assumed selling costs (3%). */
+  equityNet?: number
 }
 
 export interface AIAnalysis {

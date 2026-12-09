@@ -22,14 +22,17 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { ArvAssumedBadge } from "@/components/analyse/arv-assumed-badge"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
 import {
   formatCurrency,
   formatPercent,
-  calculateBRRRRDealScore,
 } from "@/lib/calculations"
+import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
+import { buildScoringInput } from "@/lib/buildScoringInput"
+import { bandFromTotal, scoreBadgeClass, scoreColourClass, scoreTone } from "@/lib/score-bands"
 import {
   Hammer,
   Wallet,
@@ -45,6 +48,7 @@ import {
   Download,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
 
 interface BRRRRResultsProps {
   data: PropertyFormData
@@ -52,16 +56,16 @@ interface BRRRRResultsProps {
   backendData?: BackendResults | null
   /** Forwarded to GdvComparables — lifts ARV comps for the Deal Package PDF. */
   onEvidence?: (partial: Partial<DealPdfEvidence>) => void
+  /** The headline score from the results page, so this panel never disagrees with it. */
+  scoreResult?: ScoreResult
 }
 
-export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRResultsProps) {
+export function BRRRRResults({ data, results, backendData, onEvidence, scoreResult }: BRRRRResultsProps) {
   const arv = data.arv ?? 0
-  const score = calculateBRRRRDealScore(results, arv, {
-    monthlyRent: data.monthlyRent,
-    purchasePrice: data.purchasePrice,
-    exit: data.brrrExitStrategy ?? "btl",
-    occupancyRate: data.saOccupancyRate,
-  })
+  // One scorer for every surface: the same unified score as the results
+  // headline (passed in), never the legacy 5-axis BRRRR scorer.
+  const canonical = scoreResult ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined))
+  const score = { total: canonical.total, label: bandFromTotal(canonical.total).label }
 
   // Phase costs (safe defaults if missing)
   const acqCost = results.brrrrAcquisitionCost ?? 0
@@ -124,7 +128,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
     exit === "sa"
       ? [
           { label: `Platform fee (${data.saPlatformFeePercent ?? 15}%)`, value: saRev * ((data.saPlatformFeePercent ?? 15) / 100) },
-          { label: `Cleaning (${data.saAvgStaysPerMonth ?? 8} stays)`, value: (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8) },
+          { label: `Cleaning (${saStaysPerMonth(data)} stays)`, value: saMonthlyCleaning(data) },
           { label: "Utilities", value: data.saUtilitiesMonthly ?? 200 },
           { label: "Insurance (SA)", value: (data.saInsuranceAnnual ?? 800) / 12 },
           { label: `SA management (${data.saManagementFeePercent ?? 20}%)`, value: saRev * ((data.saManagementFeePercent ?? 20) / 100) },
@@ -132,12 +136,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
         ]
       : []
 
-  const verdictColor =
-    score.total >= 70
-      ? "bg-success/10 text-success border-success/30"
-      : score.total >= 50
-      ? "bg-warning/10 text-warning border-warning/30"
-      : "bg-destructive/10 text-destructive border-destructive/30"
+  const verdictColor = scoreBadgeClass(score.total)
 
   // Browser print-to-PDF: toggle body class so @media print CSS hides
   // all non-BRRRR chrome, then call window.print(). Users save as PDF
@@ -223,7 +222,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
               label="BRRRR Score"
               value={`${score.total}/100`}
               sub={score.label}
-              tone={score.total >= 70 ? "good" : score.total >= 50 ? "ok" : "bad"}
+              tone={scoreTone(score.total)}
             />
           </div>
         </CardContent>
@@ -397,6 +396,12 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
                 )}
               </div>
             )}
+            {(results.brrrrRefinanceShortfall ?? 0) > 0 && (
+              <p className="rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs leading-relaxed">
+                The new loan doesn&apos;t clear the purchase finance: you would top up{" "}
+                {formatCurrency(results.brrrrRefinanceShortfall ?? 0)} in cash, which is included in money left in.
+              </p>
+            )}
             {results.brrrrRefinanceLimitedBy === "ltv" && results.brrrrRefinanceLoanByIcr != null && (
               <KV label="Limited by" value={`LTV (ICR allows ${formatCurrency(results.brrrrRefinanceLoanByIcr)})`} />
             )}
@@ -495,55 +500,12 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
         </CardContent>
       </Card>
 
-      {/* ── 6. 5-Axis Score Bars ────────────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Target className="size-5 text-primary" />
-            Deal Score Breakdown
-          </CardTitle>
-          <CardDescription>How the {score.total}/100 splits across the five axes</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <ScoreBar
-            label="Capital Recycling"
-            score={score.breakdown.capitalRecycling.score}
-            max={score.breakdown.capitalRecycling.max}
-            note={score.breakdown.capitalRecycling.note}
-          />
-          <ScoreBar
-            label="Cashflow"
-            score={score.breakdown.cashflow.score}
-            max={score.breakdown.cashflow.max}
-            note={score.breakdown.cashflow.note}
-          />
-          <ScoreBar
-            label="Refurb Uplift"
-            score={score.breakdown.refurbUplift.score}
-            max={score.breakdown.refurbUplift.max}
-            note={score.breakdown.refurbUplift.note}
-          />
-          <ScoreBar
-            label="Yield on ARV"
-            score={score.breakdown.yieldOnARV.score}
-            max={score.breakdown.yieldOnARV.max}
-            note={score.breakdown.yieldOnARV.note}
-          />
-          <ScoreBar
-            label="ROCE"
-            score={score.breakdown.roce.score}
-            max={score.breakdown.roce.max}
-            note={score.breakdown.roce.note}
-          />
-        </CardContent>
-      </Card>
-
       {/* ── 7. Verdict Card ─────────────────────────────────────────── */}
       <Card>
         <CardContent className="py-5">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 shrink-0 text-muted-foreground">
-              {score.total >= 70 ? (
+            <div className={`mt-0.5 shrink-0 ${scoreColourClass(score.total)}`}>
+              {scoreTone(score.total) === "good" ? (
                 <CheckCircle2 className="size-5" />
               ) : (
                 <AlertTriangle className="size-5" />
@@ -575,6 +537,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence }: BRRRRRe
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <ArvAssumedBadge data={data} className="mb-3" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <HeadlineTile
               label="Purchase Price"
@@ -770,56 +733,22 @@ function ComparisonTile({
   )
 }
 
-function ScoreBar({
-  label,
-  score,
-  max,
-  note,
-}: {
-  label: string
-  score: number
-  max: number
-  note: string
-}) {
-  const pct = max > 0 ? (score / max) * 100 : 0
-  const barColor =
-    pct >= 75 ? "bg-success/80" : pct >= 50 ? "bg-warning/80" : "bg-destructive/80"
-  return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {score}/{max}
-        </span>
-      </div>
-      <div className="h-1.5 rounded-full bg-muted">
-        <div
-          className={`h-1.5 rounded-full ${barColor}`}
-          style={{ width: `${Math.min(100, pct)}%` }}
-        />
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">{note}</div>
-    </div>
-  )
-}
-
 function verdictCopy(
   total: number,
   recycled: number,
   moneyLeft: number,
   uplift: number
 ): string {
-  if (total >= 85) {
-    return `Exceptional BRRRR: ${recycled.toFixed(0)}% of capital recycled with only ${formatCurrency(moneyLeft)} left in the deal. A ${uplift.toFixed(2)}× refurb uplift plus strong cashflow means this is a repeatable, scaling-friendly deal.`
-  }
-  if (total >= 70) {
-    return `Strong BRRRR numbers. ${formatCurrency(moneyLeft)} left in the deal and ${recycled.toFixed(0)}% recycled puts you in position to refinance and redeploy. Check refurb quotes and refinance LTV assumptions before committing.`
-  }
-  if (total >= 50) {
-    return `Workable but not exceptional. ${formatCurrency(moneyLeft)} stays in the deal. Push refurb efficiency, re-quote the refinance at a realistic ARV, and trim void months to improve recycling.`
-  }
-  if (total >= 30) {
-    return `Marginal. Either the refurb uplift is too thin, capital recycling is weak, or post-refinance cashflow is tight. Re-evaluate the purchase price or ARV before proceeding.`
+  switch (bandFromTotal(total).label) {
+    case "Exceptional":
+      return `Exceptional BRRRR: ${recycled.toFixed(0)}% of capital recycled with only ${formatCurrency(moneyLeft)} left in the deal. A ${uplift.toFixed(2)}× refurb uplift plus strong cashflow means this is a repeatable, scaling-friendly deal.`
+    case "Good Deal":
+      return `Strong BRRRR numbers. ${formatCurrency(moneyLeft)} left in the deal and ${recycled.toFixed(0)}% recycled puts you in position to refinance and redeploy. Check refurb quotes and refinance LTV assumptions before committing.`
+    case "Fair Deal":
+      return `Workable but not exceptional. ${formatCurrency(moneyLeft)} stays in the deal. Push refurb efficiency, re-quote the refinance at a realistic ARV, and trim void months to improve recycling.`
+    case "Marginal":
+    case "Weak Deal":
+      return `Marginal. Either the refurb uplift is too thin, capital recycling is weak, or post-refinance cashflow is tight. Re-evaluate the purchase price or ARV before proceeding.`
   }
   return `This deal fails BRRRR fundamentals — refurb uplift, capital recycling, and cashflow are all below target. Consider switching strategy or renegotiating the purchase.`
 }

@@ -58,9 +58,11 @@ import {
   Cell,
 } from "recharts"
 import type { PropertyFormData, CalculationResults, BackendResults, RiskFlag, RegionalBenchmark, InvestmentType } from "@/lib/types"
-import { formatCurrency, formatPercent, calculateDealScore, calculateAll, estimateRefurbCost, yieldAfterFinanceOf } from "@/lib/calculations"
+import { formatCurrency, formatPercent, calculateAll, estimateRefurbCost, yieldAfterFinanceOf } from "@/lib/calculations"
+import { bandFromTotal, scoreColourClass, verdictFromScore } from "@/lib/score-bands"
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
+import { DEFAULT_SA_CLEANING_PER_STAY, saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
 import {
   Home,
   AlertTriangle,
@@ -1391,9 +1393,15 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
 function SensitivityAnalysisPanel({
   baseFormData,
   baseResults,
+  baseScore,
+  backendData,
 }: {
   baseFormData: PropertyFormData
   baseResults: CalculationResults
+  /** The headline score — shown until a slider moves, so the panel never
+   *  disagrees with the main score. */
+  baseScore: ScoreResult
+  backendData?: BackendResults | null
 }) {
   const strategy = baseFormData.investmentType ?? "btl"
   const isBRRRR = strategy === "brr"
@@ -1417,6 +1425,7 @@ function SensitivityAnalysisPanel({
   const [bridgingRate,   setBridgingRate]   = useState<number>(baseBridgingRate)
 
   const [scenarioResults, setScenarioResults] = useState<CalculationResults | null>(null)
+  const [scenarioData, setScenarioData] = useState<PropertyFormData | null>(null)
 
   const priceMin   = Math.round(basePurchasePrice * 0.8 / 1000) * 1000
   const priceMax   = Math.round(basePurchasePrice * 1.2 / 1000) * 1000
@@ -1433,9 +1442,10 @@ function SensitivityAnalysisPanel({
       interestRate: mortgageRate,
       monthlyRent,
       voidWeeks,
-      ...(isBRRRR || isFlip ? { arv, refurbBudget: refurbCost } : {}),
+      ...(isBRRRR || isFlip ? { arv, refurbishmentBudget: refurbCost } : {}),
       ...(isFlip ? { bridgingMonthlyRate: bridgingRate } : {}),
     }
+    setScenarioData(scenarioData)
     setScenarioResults(calculateAll(scenarioData))
   }, [baseFormData, purchasePrice, mortgageRate, monthlyRent, vacancyRate, arv, refurbCost, bridgingRate, isBRRRR, isFlip])
 
@@ -1444,9 +1454,18 @@ function SensitivityAnalysisPanel({
   const yield_      = active.grossYield
   const coc         = active.cashOnCashReturn
   const totalCapital = active.totalCapitalRequired
-  const score       = calculateDealScore(coc)
-  const verdict     = score >= 75 ? "PROCEED" : score >= 50 ? "REVIEW" : "AVOID"
-  const verdictColor = verdict === "PROCEED" ? "text-success" : verdict === "AVOID" ? "text-destructive" : "text-warning"
+  // Scenario scored by the real multi-factor scorer (same as the headline),
+  // never by a cash-on-cash-only shortcut on a different scale.
+  const scenarioScore = useMemo<ScoreResult>(
+    () =>
+      scenarioResults && scenarioData
+        ? scoreDeal(buildScoringInput(scenarioData, scenarioResults, backendData ?? undefined))
+        : baseScore,
+    [scenarioResults, scenarioData, backendData, baseScore],
+  )
+  const score        = scenarioScore.total
+  const verdict      = verdictFromScore(score)
+  const verdictColor = scoreColourClass(score)
 
   function Slider({
     label, value, min, max, step, format, onChange, hint,
@@ -1560,6 +1579,9 @@ function SensitivityAnalysisPanel({
             <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
               <p className="text-xs text-muted-foreground">Verdict</p>
               <p className={`mt-1 text-base font-bold ${verdictColor}`}>{verdict}</p>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">
+                {score}/100 · {bandFromTotal(score).label}
+              </p>
             </div>
           </div>
         </div>
@@ -1845,17 +1867,17 @@ export function AnalysisResults({
 
       {/* ── BRRRR-specific 8-display panel ─────────────────────────── */}
       {data.investmentType === "brr" && (
-        <BRRRRResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} />
+        <BRRRRResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} scoreResult={scoreResult} />
       )}
 
       {/* ── Flip-specific 8-display panel ──────────────────────────── */}
       {data.investmentType === "flip" && (
-        <FlipResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} />
+        <FlipResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} scoreResult={scoreResult} />
       )}
 
       {/* ── Development-specific feasibility panel ─────────────────── */}
       {data.investmentType === "development" && (
-        <DevelopmentResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} />
+        <DevelopmentResults data={data} results={results} backendData={backendData} onEvidence={updatePdfEvidence} scoreResult={scoreResult} />
       )}
 
       {/* ── 5-Year Projection — toggle chart + year table ───────────── */}
@@ -1864,6 +1886,7 @@ export function AnalysisResults({
           projection={results.fiveYearProjection}
           capitalGrowthRate={data.capitalGrowthRate}
           annualRentIncrease={data.annualRentIncrease}
+          assumesNoRefinance={results.projectionAssumesNoRefinance}
         />
       )}
 
@@ -1874,6 +1897,8 @@ export function AnalysisResults({
         amount={results.sdltAmount}
         breakdown={results.sdltBreakdown}
         buyerType={data.buyerType}
+        taxName={results.sdltTaxName}
+        notes={results.sdltNotes}
       />
 
       {/* ── Full Financial Breakdown — SA / R2SA ────────────────────── */}
@@ -1884,9 +1909,9 @@ export function AnalysisResults({
         const occupancy = data.saOccupancyRate ?? 0
         const platformPct = data.saPlatformFeePercent ?? 15
         const platformCost = monthlyRevenue * (platformPct / 100)
-        const cleaningPerStay = data.saCleaningCostPerStay ?? 0
-        const stays = data.saAvgStaysPerMonth ?? 0
-        const cleaningCost = cleaningPerStay * stays
+        const cleaningPerStay = data.saCleaningCostPerStay ?? DEFAULT_SA_CLEANING_PER_STAY
+        const stays = saStaysPerMonth(data)
+        const cleaningCost = saMonthlyCleaning(data)
         const utilities = data.saUtilitiesMonthly ?? 0
         const insuranceMonthly = (data.saInsuranceAnnual ?? 0) / 12
         const mgmtPct = data.saManagementFeePercent ?? 0
@@ -2441,7 +2466,7 @@ export function AnalysisResults({
       {hasBenchmark && <RegionalBenchmarkPanel benchmark={backendData?.regional_benchmark} />}
 
       {/* ── Sensitivity Analysis ────────────────────────────────────── */}
-      <SensitivityAnalysisPanel baseFormData={data} baseResults={results} />
+      <SensitivityAnalysisPanel baseFormData={data} baseResults={results} baseScore={scoreResult} backendData={backendData} />
 
       {/* ── Strategy Suitability ────────────────────────────────────── */}
       {hasStrategies && (
@@ -2671,7 +2696,13 @@ export function AnalysisResults({
               address: data.address,
               postcode: data.postcode,
               purchase_price: data.purchasePrice,
+              current_value: data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
+              outstanding_mortgage: results.mortgageAmount,
+              mortgage_rate: data.purchaseType === "mortgage" ? data.interestRate : undefined,
+              mortgage_type: data.mortgageType === "repayment" ? "repayment" : "interest_only",
               monthly_rent: data.monthlyRent,
+              monthly_mortgage: Math.round(results.monthlyMortgagePayment),
+              monthly_expenses: Math.round(results.monthlyRunningCosts),
               strategy: (data.investmentType || "btl").toUpperCase(),
             }))}`}
             className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
