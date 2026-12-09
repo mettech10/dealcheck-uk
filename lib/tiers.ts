@@ -12,7 +12,10 @@
  * The four tiers (2026-05 rules — Free upgraded to full feature visibility):
  *  - free               → 3 analyses / month, ALL 6 strategies, full results
  *                         page, NO PDF export, NO saved deals
- *  - pay_per_analysis   → £2.99 each (one-time), PDF + save for that deal
+ *  - pay_per_analysis   → £2.99 each (one-time) "deal pack": PDF (with
+ *                         evidence & sources) + save for that deal
+ *  - pro annual         → optional, behind NEXT_PUBLIC_PRICING_ANNUAL;
+ *                         12 months for the price of 10 (lib/pricing.ts)
  *  - pro                → £19.99 / month recurring, unlimited everything
  *  - enterprise         → bespoke pricing (mailto: CTA); same frontend
  *                         gating as Pro
@@ -53,6 +56,10 @@ export interface Tier {
   strategies: ReadonlyArray<"btl" | "hmo" | "brr" | "flip" | "r2sa" | "development">
   /** Feature flags evaluated by usage gate / UI. */
   unlocks: {
+    /** SDLT/LTT/LBTT on every result. Always free — basic accuracy is not paywalled. */
+    transactionTax: true
+    /** Lender ICR / stress test on every financed result. Always free. */
+    icrStress: true
     aiAreaAnalysis: boolean
     pdfExport: boolean
     marketComparables: boolean
@@ -82,6 +89,8 @@ const FREE: Tier = {
   freeAnalysesPerMonth: 3,
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
+    transactionTax: true,
+    icrStress: true,
     aiAreaAnalysis: true,
     pdfExport: false,
     marketComparables: true,
@@ -103,6 +112,7 @@ const FREE: Tier = {
     { text: "5-year projections" },
     { text: "Live regional benchmarks" },
     { text: "Deal score" },
+    { text: "Stamp duty and lender stress test on every deal" },
     { text: "SDLT calculator (unlimited, no login)" },
     { text: "Personal vs Ltd Co calculator (unlimited, no login)" },
     { text: "Portfolio tracker: 3 properties" },
@@ -123,6 +133,8 @@ const PAY_PER_ANALYSIS: Tier = {
   badge: "No subscription",
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
+    transactionTax: true,
+    icrStress: true,
     aiAreaAnalysis: true,
     pdfExport: true,
     marketComparables: true,
@@ -134,7 +146,7 @@ const PAY_PER_ANALYSIS: Tier = {
   },
   features: [
     { text: "Everything in Free" },
-    { text: "PDF report export for this analysis" },
+    { text: "Deal pack PDF for this analysis: evidence & sources, assumptions, sensitivities" },
     { text: "Save this deal (1 deal per purchase)" },
     { text: "Deal comparison: up to 3 deals" },
   ],
@@ -151,6 +163,8 @@ const PRO: Tier = {
   highlighted: true,
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
+    transactionTax: true,
+    icrStress: true,
     aiAreaAnalysis: true,
     pdfExport: true,
     marketComparables: true,
@@ -182,6 +196,8 @@ const ENTERPRISE: Tier = {
   cta: "Contact Us",
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
+    transactionTax: true,
+    icrStress: true,
     aiAreaAnalysis: true,
     pdfExport: true,
     marketComparables: true,
