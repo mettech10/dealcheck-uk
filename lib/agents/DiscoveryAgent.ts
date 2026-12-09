@@ -26,6 +26,7 @@ import { resetDistrictIntelCache } from "@/lib/discovery/areaIntel"
 import { ingestListings, type CanonicalListing } from "@/lib/discovery/ingest"
 import { sendBrevoEmail, baseTemplate } from "@/lib/brevo-email"
 import { randomUUID } from "crypto"
+import { verdictFromScore } from "@/lib/score-bands"
 
 /** Hard cap on Tier 2 analyses per run — non-negotiable cost control. */
 export const TIER2_CAP = 15
@@ -223,7 +224,7 @@ export class DiscoveryAgent extends BaseAgent {
             row.best_score = deep.bestScore
             row.status = "analysed"
             totalAnalysed++
-            if (deep.bestScore >= 70) {
+            if (verdictFromScore(deep.bestScore) === "PROCEED") {
               strongDeals.push({
                 address: listing.address,
                 strategy: deep.bestStrategy,

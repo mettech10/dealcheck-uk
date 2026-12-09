@@ -1200,6 +1200,8 @@ export function formatPercent(value: number): string {
  *   5%  ≤ ROI < 10%  → 25 – 50
  *   0%  ≤ ROI < 5%   → 0  – 25
  *   ROI < 0%         → 0
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export function calculateDealScore(cashOnCashReturn: number): number {
   if (cashOnCashReturn >= 20) return 100
@@ -1221,6 +1223,8 @@ export function calculateDealScore(cashOnCashReturn: number): number {
  *
  * Returns the total score plus a per-axis breakdown so the UI can render
  * a radar/bar chart, and a qualitative label ("Excellent" ... "Poor").
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export interface BRRRRDealScore {
   total: number
@@ -1404,6 +1408,8 @@ export function calculateBRRRRDealScore(
  *   Timeline Risk      (15 pts) — shorter project = lower risk
  *
  * Short label for the UI: Excellent / Strong / Decent / Marginal / Poor.
+ * @deprecated Not shown in the UI. The one deal score is scoreDeal() in
+ * lib/dealScoring.ts, banded by lib/score-bands.ts.
  */
 export interface FlipDealScoreInput {
   preTaxProfit: number

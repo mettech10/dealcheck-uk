@@ -48,6 +48,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { getScoreColor } from "./deal-score"
+import { scoreBadgeClass } from "@/lib/score-bands"
 import { ListingModal, type ScrapedListing } from "./property-listing-card"
 import type {
   CalculationResults,
@@ -104,12 +105,7 @@ export function DealSummaryHeader({
     year: "numeric",
   })
   const scoreColor = getScoreColor(score)
-  const badgeClass =
-    score >= 75
-      ? "bg-success/10 text-success border-success/30"
-      : score >= 50
-      ? "bg-warning/10 text-warning border-warning/30"
-      : "bg-destructive/10 text-destructive border-destructive/30"
+  const badgeClass = scoreBadgeClass(score)
 
   const address = data.address || listing?.address || ""
   const price = data.purchasePrice || listing?.price || 0

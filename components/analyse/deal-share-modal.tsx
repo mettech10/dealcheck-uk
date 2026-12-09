@@ -33,6 +33,7 @@ import {
   generateDealCardImage,
 } from "@/lib/generateDealCard"
 import { scoreDeal } from "@/lib/dealScoring"
+import { bandFromTotal } from "@/lib/score-bands"
 import { buildScoringInput } from "@/lib/buildScoringInput"
 import type {
   BackendResults,
@@ -70,7 +71,8 @@ export function DealShareModal({
   const runRef = useRef(0)
 
   const scoreResult = useMemo(
-    () => scoreDeal(buildScoringInput(data, results, backendData ?? undefined)),
+    // Same source as the results headline so the card never disagrees.
+    () => backendData?.canonical_score ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined)),
     [data, results, backendData],
   )
   const strategyLabel = getStrategyLabel(data.investmentType)
@@ -357,7 +359,7 @@ export function DealShareModal({
               areaLabel={areaLabel}
               strategy={strategyLabel}
               dealScore={scoreResult.total}
-              scoreLabel={scoreResult.label}
+              scoreLabel={bandFromTotal(scoreResult.total).label}
               metrics={metrics}
               referralCode={referralCode}
             />

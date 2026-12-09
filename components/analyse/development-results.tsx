@@ -36,6 +36,9 @@ import type { DevelopmentResult } from "@/lib/developmentCalculations"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
 import { formatCurrency, calculateAll } from "@/lib/calculations"
+import { bandFromTotal, scoreBadgeClass, verdictFromScore } from "@/lib/score-bands"
+import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
+import { buildScoringInput } from "@/lib/buildScoringInput"
 import {
   AlertTriangle,
   Banknote,
@@ -62,6 +65,8 @@ interface DevelopmentResultsProps {
   backendData?: BackendResults | null
   /** Forwarded to GdvComparables — lifts ARV comps for the Deal Package PDF. */
   onEvidence?: (partial: Partial<DealPdfEvidence>) => void
+  /** The headline score from the results page, so this panel never disagrees with it. */
+  scoreResult?: ScoreResult
 }
 
 /** Tailwind colour per cost-stack line (kept explicit for print). */
@@ -81,28 +86,12 @@ function severityIcon(sev: "info" | "warn" | "danger") {
   return <Info className="size-4 text-blue-500" />
 }
 
-function verdictFromScore(score: number): {
-  label: string
-  verdict: "PROCEED" | "REVIEW" | "AVOID"
-  tone: string
-} {
-  if (score >= 70)
-    return {
-      label: "Proceed",
-      verdict: "PROCEED",
-      tone: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30",
-    }
-  if (score >= 50)
-    return {
-      label: "Review",
-      verdict: "REVIEW",
-      tone: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
-    }
-  return {
-    label: "Avoid",
-    verdict: "AVOID",
-    tone: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/30",
-  }
+const VERDICT_LABEL = { PROCEED: "Proceed", REVIEW: "Review", AVOID: "Avoid" } as const
+
+/** Verdict chip from the shared score scale (lib/score-bands.ts). */
+function developmentVerdict(score: number) {
+  const verdict = verdictFromScore(score)
+  return { label: VERDICT_LABEL[verdict], verdict, tone: scoreBadgeClass(score) }
 }
 
 export function DevelopmentResults({
@@ -110,6 +99,7 @@ export function DevelopmentResults({
   results,
   backendData,
   onEvidence,
+  scoreResult,
 }: DevelopmentResultsProps) {
   const dev: DevelopmentResult | undefined = results.development
   // If engine didn't run (shouldn't happen — calculateAll always populates
@@ -132,7 +122,7 @@ export function DevelopmentResults({
   const [buildDeltaPct, setBuildDeltaPct] = useState(0) // -10 .. +10
   const [rateDelta, setRateDelta] = useState(0) // -2 .. +2 (%)
 
-  const sensitivityDev: DevelopmentResult | null = useMemo(() => {
+  const sensitivityRun = useMemo(() => {
     if (gdvDeltaPct === 0 && buildDeltaPct === 0 && rateDelta === 0)
       return null
     // Shallow-override the form payload and re-run calculateAll.
@@ -155,10 +145,19 @@ export function DevelopmentResults({
         (Number(data.devFinanceRate) || 0) + rateDelta,
       ),
     }
-    return calculateAll(nudged).development ?? null
-  }, [data, gdvDeltaPct, buildDeltaPct, rateDelta])
+    const nudgedResults = calculateAll(nudged)
+    if (!nudgedResults.development) return null
+    return {
+      dev: nudgedResults.development,
+      score: scoreDeal(buildScoringInput(nudged, nudgedResults, backendData ?? undefined)).total,
+    }
+  }, [data, gdvDeltaPct, buildDeltaPct, rateDelta, backendData])
+  const sensitivityDev: DevelopmentResult | null = sensitivityRun?.dev ?? null
 
-  const verdict = verdictFromScore(dev.dealScore)
+  // One score on the page: the headline (canonical) score, never the
+  // legacy appraisal score in dev.dealScore.
+  const devScore = (scoreResult ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined))).total
+  const verdict = developmentVerdict(devScore)
   const buildMonths = dev.financeTermMonths || 0
 
   // ── Print → browser save-as-PDF ─────────────────────────────────
@@ -234,7 +233,7 @@ export function DevelopmentResults({
                   Verdict
                 </p>
                 <p className="text-sm font-bold text-slate-900">
-                  {verdict.label} · {dev.dealScore}/100
+                  {verdict.label} · {devScore}/100
                 </p>
               </div>
             </div>
@@ -313,14 +312,14 @@ export function DevelopmentResults({
           {/* Score + label */}
           <div className="flex items-end gap-3">
             <div className="text-4xl font-bold text-foreground">
-              {dev.dealScore}
+              {devScore}
             </div>
             <div className="flex flex-col pb-1">
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                 Deal Score / 100
               </span>
               <span className="text-sm font-semibold text-primary">
-                {dev.dealScoreLabel}
+                {bandFromTotal(devScore).label}
               </span>
             </div>
           </div>
@@ -880,9 +879,9 @@ export function DevelopmentResults({
               />
               <DevMiniStat
                 label="Deal Score"
-                base={String(dev.dealScore)}
-                next={String(sensitivityDev.dealScore)}
-                positive={sensitivityDev.dealScore >= dev.dealScore}
+                base={String(devScore)}
+                next={String(sensitivityRun?.score ?? devScore)}
+                positive={(sensitivityRun?.score ?? devScore) >= devScore}
               />
             </div>
           )}

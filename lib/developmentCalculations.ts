@@ -21,6 +21,7 @@
 
 import type { PropertyFormData } from "./types"
 import { calculateInvestmentSDLT } from "./calculations"
+import { bandFromTotal } from "./score-bands"
 
 /** Per-unit-type GDV contribution. */
 export interface DevelopmentUnitLine {
@@ -144,7 +145,7 @@ export interface DevelopmentResult {
   flags: DevelopmentFlag[]
   affordableHousingTriggered: boolean
   dealScore: number                  // 0–100
-  dealScoreLabel: string             // "Excellent" | "Good" | "Fair" | "Weak" | "Poor"
+  dealScoreLabel: string             // band label from lib/score-bands.ts
 }
 
 /** Round to nearest pound. */
@@ -549,12 +550,7 @@ export function calculateDevelopment(
   score -= dangerCount * 10
   score = Math.max(0, Math.min(100, Math.round(score)))
 
-  let dealScoreLabel: string
-  if (score >= 85) dealScoreLabel = "Excellent"
-  else if (score >= 70) dealScoreLabel = "Good"
-  else if (score >= 55) dealScoreLabel = "Fair"
-  else if (score >= 35) dealScoreLabel = "Weak"
-  else dealScoreLabel = "Poor"
+  const dealScoreLabel = bandFromTotal(score).label
 
   // ── 16 · Assemble result ────────────────────────────────
   return {

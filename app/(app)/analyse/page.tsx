@@ -30,7 +30,7 @@ import {
   useLoadingTracker,
 } from "@/lib/useLoadingTracker"
 import type { ScrapedListing } from "@/components/analyse/property-listing-card"
-import { calculateAll, calculateDealScore } from "@/lib/calculations"
+import { calculateAll } from "@/lib/calculations"
 import type { PropertyFormData, CalculationResults, BackendResults, InvestmentType } from "@/lib/types"
 import {
   BarChart3,
