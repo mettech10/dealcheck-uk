@@ -187,6 +187,8 @@ export interface PropertyFormData {
   // Serviced Accommodation (SA / R2SA)
   saMonthlySARevenue?: number // legacy field (kept for compat)
   saSetupCosts?: number       // one-off setup / furnishing costs
+  /** Pre-let compliance items ticked by the user (P3-15), England. Added to acquisition cost and capital. */
+  complianceItems?: { id: string; cost: number }[]
   saOwnershipType?: "own" | "rent-to-sa"
   saNightlyRate?: number      // average nightly rate £
   saOccupancyRate?: number    // expected occupancy % (0-100)

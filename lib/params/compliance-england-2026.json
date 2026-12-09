@@ -1,0 +1,40 @@
+{
+  "rules_version": "compliance-england-2026-12-v1",
+  "nation": "england",
+  "verified_on": "2026-12-09",
+  "note": "Legal requirements are from gov.uk (England, private rented sector). Costs are Metalyzi placeholder assumptions, not market data or quotes: no official price exists. Users must replace them with their own quotes.",
+  "items": [
+    {
+      "id": "gas_safety",
+      "label": "Gas safety check",
+      "requirement": "A Gas Safe registered engineer must check each gas appliance and flue every year; tenants get a copy of the record.",
+      "frequency": "Every 12 months (where there is gas)",
+      "source_url": "https://www.gov.uk/private-renting/your-landlords-safety-responsibilities",
+      "assumed_cost": 90
+    },
+    {
+      "id": "eicr",
+      "label": "Electrical safety report (EICR)",
+      "requirement": "Electrical installations must be inspected and tested by a qualified person at least every 5 years; remedial work within 28 days.",
+      "frequency": "At least every 5 years",
+      "source_url": "https://www.gov.uk/government/publications/electrical-safety-standards-in-the-private-and-social-rented-sectors-guidance/electrical-safety-standards-in-the-private-and-social-rented-sectors-guidance",
+      "assumed_cost": 200
+    },
+    {
+      "id": "alarms",
+      "label": "Smoke and carbon monoxide alarms",
+      "requirement": "At least one smoke alarm on every storey used as living accommodation, and a carbon monoxide alarm in any such room with a fixed combustion appliance (excluding gas cookers).",
+      "frequency": "In place from the start of each tenancy",
+      "source_url": "https://www.gov.uk/government/publications/smoke-and-carbon-monoxide-alarms-explanatory-booklet-for-landlords/the-smoke-and-carbon-monoxide-alarm-england-regulations-2015-qa-booklet-for-the-private-rented-sector-landlords-and-tenants",
+      "assumed_cost": 150
+    },
+    {
+      "id": "epc",
+      "label": "Energy Performance Certificate (EPC)",
+      "requirement": "An EPC is needed before marketing a property to rent and is valid for 10 years; a let property must be EPC E or above unless an exemption is registered.",
+      "frequency": "Every 10 years",
+      "source_url": "https://www.gov.uk/guidance/domestic-private-rented-property-minimum-energy-efficiency-standard-landlord-guidance",
+      "assumed_cost": 80
+    }
+  ]
+}

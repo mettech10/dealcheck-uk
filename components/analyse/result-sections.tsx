@@ -56,6 +56,8 @@ import type {
   YearProjection,
 } from "@/lib/types"
 import { formatCurrency, formatPercent } from "@/lib/calculations"
+import type { StripMetric } from "@/lib/stripMetrics"
+import { MetricInfo } from "./metric-info"
 
 const CHART_TOOLTIP_STYLE = {
   backgroundColor: "var(--card)",
@@ -202,23 +204,18 @@ export function DealSummaryHeader({
 
 // ── B. Key metrics strip ───────────────────────────────────────────────────
 
-export interface StripMetric {
-  label: string
-  value: string
-  sub?: string
-  /** true → success tint, false → destructive tint, undefined → plain */
-  positive?: boolean
-}
+export type { StripMetric } from "@/lib/stripMetrics"
 
 export function KeyMetricsStrip({ items }: { items: StripMetric[] }) {
   if (items.length === 0) return null
   return (
     <Card>
-      <CardContent className="grid grid-cols-2 gap-x-6 gap-y-5 py-5 sm:grid-cols-4 lg:grid-cols-8">
+      <CardContent className="grid grid-cols-2 gap-x-6 gap-y-5 py-5 sm:grid-cols-4 lg:grid-cols-[repeat(auto-fit,minmax(104px,1fr))]">
         {items.map((m) => (
           <div key={m.label} className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
               {m.label}
+              <MetricInfo id={m.id} />
             </span>
             <span
               className={`text-lg font-semibold leading-tight ${
