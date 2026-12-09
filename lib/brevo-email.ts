@@ -66,14 +66,14 @@ export function logoBlock(): string {
       <tr>
         <td align="center">
           <img
-            src="${siteUrl}/logo.png"
+            src="${siteUrl}/logo-mark-navy.png"
             alt="Metalyzi"
             width="48"
             height="48"
             style="display:block;border-radius:10px;border:0;"
             onerror="this.style.display='none'"
           />
-          <div style="margin-top:10px;font-size:20px;font-weight:700;color:#ffffff;letter-spacing:-0.5px;">
+          <div style="margin-top:10px;font-size:20px;font-weight:700;color:#081430;letter-spacing:-0.5px;">
             Metalyzi
           </div>
         </td>
@@ -84,8 +84,8 @@ export function logoBlock(): string {
 function emailFooter(): string {
   return `
     <tr>
-      <td style="padding:20px 36px 28px;border-top:1px solid #2a2a2a;">
-        <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+      <td style="padding:20px 36px 28px;border-top:1px solid #E2E1DB;">
+        <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
           © 2025 Metalyzi. All rights reserved.
         </p>
       </td>
@@ -109,11 +109,11 @@ export function baseTemplate(content: string): string {
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background:#0f0f0f;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-  <table width="100%" cellpadding="0" cellspacing="0" class="email-wrapper" style="background:#0f0f0f;padding:40px 16px;">
+<body style="margin:0;padding:0;background:#F4F4F2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <table width="100%" cellpadding="0" cellspacing="0" class="email-wrapper" style="background:#F4F4F2;padding:40px 16px;">
     <tr>
       <td align="center">
-        <table width="560" cellpadding="0" cellspacing="0" class="email-card" style="max-width:560px;width:100%;background:#1a1a1a;border-radius:12px;border:1px solid #2a2a2a;overflow:hidden;">
+        <table width="560" cellpadding="0" cellspacing="0" class="email-card" style="max-width:560px;width:100%;background:#ffffff;border-radius:20px;border:1px solid #E2E1DB;overflow:hidden;">
           <!-- Content -->
           <tr>
             <td class="email-body" style="padding:36px;">
@@ -136,10 +136,10 @@ function verificationEmailHtml(verificationUrl: string): string {
   return baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       Confirm your email address
     </h1>
-    <p style="margin:0 0 28px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 28px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       Thanks for signing up to Metalyzi. Click the button below to verify
       your email and get started with smarter property investment.
     </p>
@@ -149,14 +149,14 @@ function verificationEmailHtml(verificationUrl: string): string {
         <td align="center">
           <a href="${verificationUrl}"
              class="cta-button"
-             style="display:inline-block;background:#ffffff;color:#0f0f0f;font-size:15px;font-weight:700;padding:14px 36px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+             style="display:inline-block;background:#081430;color:#ffffff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:999px;text-decoration:none;letter-spacing:0.2px;">
             Verify Email
           </a>
         </td>
       </tr>
     </table>
 
-    <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       If you didn't create a Metalyzi account, you can safely ignore this email.<br />
       This link expires in 24 hours.
     </p>
@@ -170,10 +170,10 @@ function welcomeEmailHtml(): string {
   return baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       Welcome to Metalyzi
     </h1>
-    <p style="margin:0 0 28px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 28px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       You're all set. Metalyzi helps you analyse property investment deals
       faster and smarter — so you can make confident decisions backed by
       real data.
@@ -184,7 +184,7 @@ function welcomeEmailHtml(): string {
         <td align="center">
           <a href="${dashboardUrl}"
              class="cta-button"
-             style="display:inline-block;background:#ffffff;color:#0f0f0f;font-size:15px;font-weight:700;padding:14px 36px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+             style="display:inline-block;background:#081430;color:#ffffff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:999px;text-decoration:none;letter-spacing:0.2px;">
             Start Analysing
           </a>
         </td>
@@ -195,18 +195,18 @@ function welcomeEmailHtml(): string {
 
 function waitlistEmailHtml(): string {
   return baseTemplate(`
-    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;line-height:1.3;">
+    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#081430;line-height:1.3;">
       You're on the waitlist! 🎉
     </h1>
-    <p style="margin:0 0 24px;font-size:15px;color:#9ca3af;line-height:1.6;">
+    <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.6;">
       Thanks for joining the Metalyzi waitlist. We'll let you know as soon as early access opens up.
     </p>
 
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111;border:1px solid #2a2a2a;border-radius:8px;margin-bottom:28px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAFAF8;border:1px solid #E2E1DB;border-radius:14px;margin-bottom:28px;">
       <tr>
         <td style="padding:20px 24px;">
-          <p style="margin:0 0 14px;font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;">What's coming</p>
-          <ul style="margin:0;padding:0 0 0 18px;color:#d1d5db;font-size:14px;line-height:2;">
+          <p style="margin:0 0 14px;font-size:13px;font-weight:600;color:#6E6E69;text-transform:uppercase;letter-spacing:0.5px;">What's coming</p>
+          <ul style="margin:0;padding:0 0 0 18px;color:#081430;font-size:14px;line-height:2;">
             <li>AI-powered property deal analysis</li>
             <li>Instant cashflow &amp; yield calculations</li>
             <li>Comparable sales &amp; rental data</li>
@@ -216,7 +216,7 @@ function waitlistEmailHtml(): string {
       </tr>
     </table>
 
-    <p style="margin:0;font-size:14px;color:#6b7280;line-height:1.6;">
+    <p style="margin:0;font-size:14px;color:#6E6E69;line-height:1.6;">
       We'll be in touch soon. In the meantime, feel free to reply to this email if you have any questions.
     </p>
   `)
@@ -225,18 +225,18 @@ function waitlistEmailHtml(): string {
 function signUpWelcomeEmailHtml(name?: string): string {
   const greeting = name ? `Welcome, ${name.split(" ")[0]}!` : "Welcome to Metalyzi!"
   return baseTemplate(`
-    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;line-height:1.3;">
+    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#081430;line-height:1.3;">
       ${greeting} 👋
     </h1>
-    <p style="margin:0 0 28px;font-size:15px;color:#9ca3af;line-height:1.6;">
+    <p style="margin:0 0 28px;font-size:15px;color:#5F5F5B;line-height:1.6;">
       Your account is ready. Start analysing property deals with AI in seconds.
     </p>
 
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111;border:1px solid #2a2a2a;border-radius:8px;margin-bottom:28px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAFAF8;border:1px solid #E2E1DB;border-radius:14px;margin-bottom:28px;">
       <tr>
         <td style="padding:20px 24px;">
-          <p style="margin:0 0 14px;font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;">Get started</p>
-          <ul style="margin:0;padding:0 0 0 18px;color:#d1d5db;font-size:14px;line-height:2;">
+          <p style="margin:0 0 14px;font-size:13px;font-weight:600;color:#6E6E69;text-transform:uppercase;letter-spacing:0.5px;">Get started</p>
+          <ul style="margin:0;padding:0 0 0 18px;color:#081430;font-size:14px;line-height:2;">
             <li>Enter any UK property address to analyse a deal</li>
             <li>Get cashflow, yield, and deal score instantly</li>
             <li>View comparable sales and rentals nearby</li>
@@ -247,7 +247,7 @@ function signUpWelcomeEmailHtml(name?: string): string {
     </table>
 
     <a href="https://metalyzi.co.uk/analyse"
-       style="display:inline-block;background:#ffffff;color:#000000;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+       style="display:inline-block;background:#081430;color:#ffffff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:999px;text-decoration:none;letter-spacing:0.2px;">
       Start Analysing →
     </a>
   `)
@@ -264,25 +264,25 @@ function receiptEmailHtml(plan: string, amount: string): string {
       : "Subscription"
 
   return baseTemplate(`
-    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#ffffff;line-height:1.3;">
+    <h1 style="margin:0 0 8px;font-size:24px;font-weight:700;color:#081430;line-height:1.3;">
       Payment confirmed ✓
     </h1>
-    <p style="margin:0 0 28px;font-size:15px;color:#9ca3af;line-height:1.6;">
+    <p style="margin:0 0 28px;font-size:15px;color:#5F5F5B;line-height:1.6;">
       Thanks for subscribing to Metalyzi. Your access is now active.
     </p>
 
-    <table width="100%" cellpadding="0" cellspacing="0" style="background:#111;border:1px solid #2a2a2a;border-radius:8px;margin-bottom:28px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="background:#FAFAF8;border:1px solid #E2E1DB;border-radius:14px;margin-bottom:28px;">
       <tr>
         <td style="padding:20px 24px;">
-          <p style="margin:0 0 16px;font-size:13px;font-weight:600;color:#6b7280;text-transform:uppercase;letter-spacing:0.5px;">Receipt summary</p>
+          <p style="margin:0 0 16px;font-size:13px;font-weight:600;color:#6E6E69;text-transform:uppercase;letter-spacing:0.5px;">Receipt summary</p>
           <table width="100%" cellpadding="0" cellspacing="0">
             <tr>
-              <td style="font-size:14px;color:#9ca3af;padding:6px 0;border-bottom:1px solid #2a2a2a;">Plan</td>
-              <td align="right" style="font-size:14px;color:#ffffff;font-weight:600;padding:6px 0;border-bottom:1px solid #2a2a2a;">${planLabel}</td>
+              <td style="font-size:14px;color:#5F5F5B;padding:6px 0;border-bottom:1px solid #E2E1DB;">Plan</td>
+              <td align="right" style="font-size:14px;color:#081430;font-weight:600;padding:6px 0;border-bottom:1px solid #E2E1DB;">${planLabel}</td>
             </tr>
             <tr>
-              <td style="font-size:14px;color:#9ca3af;padding:6px 0 0;">Amount</td>
-              <td align="right" style="font-size:14px;color:#ffffff;font-weight:600;padding:6px 0 0;">${amount}</td>
+              <td style="font-size:14px;color:#5F5F5B;padding:6px 0 0;">Amount</td>
+              <td align="right" style="font-size:14px;color:#081430;font-weight:600;padding:6px 0 0;">${amount}</td>
             </tr>
           </table>
         </td>
@@ -290,11 +290,11 @@ function receiptEmailHtml(plan: string, amount: string): string {
     </table>
 
     <a href="https://metalyzi.co.uk/analyse"
-       style="display:inline-block;background:#ffffff;color:#000000;font-size:14px;font-weight:600;padding:12px 28px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+       style="display:inline-block;background:#081430;color:#ffffff;font-size:14px;font-weight:600;padding:12px 28px;border-radius:999px;text-decoration:none;letter-spacing:0.2px;">
       Start Analysing →
     </a>
 
-    <p style="margin:20px 0 0;font-size:13px;color:#6b7280;line-height:1.6;">
+    <p style="margin:20px 0 0;font-size:13px;color:#6E6E69;line-height:1.6;">
       If you have any questions about your plan, just reply to this email.
     </p>
   `)
@@ -304,10 +304,10 @@ function passwordResetEmailHtml(resetUrl: string): string {
   return baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       Reset your password
     </h1>
-    <p style="margin:0 0 28px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 28px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       We received a request to reset your Metalyzi password. Click the button
       below to choose a new one.
     </p>
@@ -317,14 +317,14 @@ function passwordResetEmailHtml(resetUrl: string): string {
         <td align="center">
           <a href="${resetUrl}"
              class="cta-button"
-             style="display:inline-block;background:#ffffff;color:#0f0f0f;font-size:15px;font-weight:700;padding:14px 36px;border-radius:8px;text-decoration:none;letter-spacing:0.2px;">
+             style="display:inline-block;background:#081430;color:#ffffff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:999px;text-decoration:none;letter-spacing:0.2px;">
             Reset Password
           </a>
         </td>
       </tr>
     </table>
 
-    <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       If you didn't request a password reset, you can safely ignore this email.<br />
       This link expires in 1 hour.
     </p>

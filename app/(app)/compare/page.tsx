@@ -79,7 +79,7 @@ export default function ComparePage() {
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image src="/logo-navy.png" alt="Metalyzi" width={32} height={32} className="rounded-lg dark:hidden" />
+            <Image src="/logo-mark-navy.png" alt="Metalyzi" width={32} height={32} className="rounded-lg dark:hidden" />
             <Image src="/logo.png" alt="Metalyzi" width={32} height={32} className="rounded-lg hidden dark:block" />
             <span className="text-lg font-semibold">Metalyzi</span>
           </Link>
@@ -218,22 +218,22 @@ export default function ComparePage() {
 
             {comparison.best && (
               <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <div className="rounded-lg bg-primary/10 p-4">
+                <div className="rounded-lg bg-quiet p-4">
                   <p className="text-sm text-muted-foreground">Best Yield</p>
                   <p className="text-lg font-bold">{comparison.best.yield.deal}</p>
                   <p className="text-2xl font-bold text-primary">{comparison.best.yield.value}%</p>
                 </div>
-                <div className="rounded-lg bg-primary/10 p-4">
+                <div className="rounded-lg bg-quiet p-4">
                   <p className="text-sm text-muted-foreground">Best Cashflow</p>
                   <p className="text-lg font-bold">{comparison.best.cashflow.deal}</p>
                   <p className="text-2xl font-bold text-primary">£{comparison.best.cashflow.value}</p>
                 </div>
-                <div className="rounded-lg bg-primary/10 p-4">
+                <div className="rounded-lg bg-quiet p-4">
                   <p className="text-sm text-muted-foreground">Best ROI</p>
                   <p className="text-lg font-bold">{comparison.best.roi.deal}</p>
                   <p className="text-2xl font-bold text-primary">{comparison.best.roi.value}%</p>
                 </div>
-                <div className="rounded-lg bg-primary/10 p-4">
+                <div className="rounded-lg bg-quiet p-4">
                   <p className="text-sm text-muted-foreground">Best Score</p>
                   <p className="text-lg font-bold">{comparison.best.score.deal}</p>
                   <p className="text-2xl font-bold text-primary">{comparison.best.score.value}/100</p>
@@ -251,7 +251,7 @@ export default function ComparePage() {
                       className="flex items-center justify-between rounded-lg border border-border p-3"
                     >
                       <div className="flex items-center gap-3">
-                        <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 font-bold">
+                        <span className="flex size-8 items-center justify-center rounded-full bg-quiet font-bold">
                           {index + 1}
                         </span>
                         <div>
@@ -266,7 +266,7 @@ export default function ComparePage() {
                           deal.verdict === "PROCEED"
                             ? "bg-green-100 text-green-800"
                             : deal.verdict === "AVOID"
-                            ? "bg-red-100 text-red-800"
+                            ? "bg-red-100 text-destructive"
                             : "bg-yellow-100 text-yellow-800"
                         }`}
                       >

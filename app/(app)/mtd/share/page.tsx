@@ -185,7 +185,7 @@ function ShareBody() {
                       <div className="text-sm font-medium">
                         {link.taxYear ? `${link.taxYear} Q${link.quarter}` : "Accountant pack"}
                         {expired && (
-                          <span className="ml-2 text-[10px] uppercase text-amber-600">Expired</span>
+                          <span className="ml-2 text-[10px] uppercase text-warning">Expired</span>
                         )}
                       </div>
                       <div className="truncate font-mono text-[11px] text-muted-foreground">
@@ -211,7 +211,7 @@ function ShareBody() {
                       <Button
                         size="sm"
                         variant="ghost"
-                        className="gap-1.5 text-red-600"
+                        className="gap-1.5 text-destructive"
                         onClick={() => void revoke(link.id)}
                       >
                         <Trash2 className="size-3.5" />

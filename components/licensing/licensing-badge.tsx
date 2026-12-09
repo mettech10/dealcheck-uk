@@ -22,7 +22,7 @@ export function LicensingBadge({
   const tone = trafficTone(model.trafficLight)
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${tone.bg} ${tone.border} ${tone.text} ${className ?? ""}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${tone.bg} ${tone.border} ${tone.text} ${className ?? ""}`}
       title="Screening aid — not legal clearance"
     >
       <TrafficLightDot light={model.trafficLight} size="sm" />

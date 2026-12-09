@@ -167,8 +167,8 @@ export function AiAreaAnalysisCard({
             {[0, 1, 2, 3].map((i) => (
               <div key={i} className="space-y-2">
                 <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-                <div className="h-3 w-full animate-pulse rounded bg-muted/60" />
-                <div className="h-3 w-5/6 animate-pulse rounded bg-muted/60" />
+                <div className="h-3 w-full animate-pulse rounded bg-track" />
+                <div className="h-3 w-5/6 animate-pulse rounded bg-track" />
               </div>
             ))}
           </div>
@@ -227,7 +227,7 @@ export function AiAreaAnalysisCard({
             {meta.district} · {meta.council}
             {strategyLabel ? ` · ${strategyLabel}` : ""}
           </span>
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-quiet px-2.5 py-0.5 text-[10px] font-semibold text-foreground">
             <Sparkles className="size-3" />
             Metalyzi Intelligence
           </span>
@@ -239,7 +239,7 @@ export function AiAreaAnalysisCard({
             <Section key={i} title={s.title} body={s.body} />
           ))}
           {verdict && (
-            <div className="rounded-lg border border-primary/30 bg-primary/5 p-3">
+            <div className="border-l-2 border-foreground py-1 pl-3">
               <h4 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-primary">
                 {verdict.title || "Investor Verdict"}
               </h4>

@@ -22,7 +22,7 @@ export function ThemeToggle() {
     return (
       <span
         aria-hidden
-        className="inline-flex h-8 w-[64px] rounded-full border border-border/60 bg-card"
+        className="inline-flex h-8 w-[64px] rounded-full bg-quiet dark:border dark:border-border/60 dark:bg-card"
       />
     )
   }
@@ -35,7 +35,7 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="inline-flex items-center gap-0.5 rounded-full border border-border/60 bg-card p-0.5 transition-colors hover:border-primary/50"
+      className="inline-flex items-center gap-0.5 rounded-full bg-quiet p-0.5 transition-colors hover:bg-quiet-hover dark:border dark:border-border/60 dark:bg-card dark:hover:border-primary/50"
     >
       {/* Sun segment — active in light mode */}
       <span

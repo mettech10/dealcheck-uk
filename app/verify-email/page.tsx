@@ -44,7 +44,7 @@ function VerifyEmailContent() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -73,7 +73,7 @@ function VerifyEmailContent() {
       <main className="flex flex-1 items-center justify-center px-6 py-12">
         <div className="w-full max-w-md text-center">
           {/* Icon */}
-          <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-primary/10">
+          <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-quiet">
             <Mail className="size-8 text-primary" />
           </div>
 

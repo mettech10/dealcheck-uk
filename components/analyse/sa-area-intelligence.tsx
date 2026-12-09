@@ -113,7 +113,7 @@ export function SAAreaIntelligence({
           <CardDescription className="text-xs">{district}</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3">
+          <div className="flex items-start gap-2 border-l-2 border-warning py-1 pl-3">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
             <p className="text-xs text-muted-foreground leading-relaxed">
               SA area data unavailable for {district} — verify local demand

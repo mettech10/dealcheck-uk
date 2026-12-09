@@ -7,11 +7,10 @@ export function MtdDisclaimerBanner({ compact = false }: { compact?: boolean }) 
     <div
       role="note"
       className={cn(
-        "flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/8 px-4 py-3",
-        compact && "py-2.5",
+        "flex items-start gap-3 border-l-2 border-warning py-1 pl-4",
       )}
     >
-      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
       <div className="text-sm leading-relaxed text-foreground">
         <span className="font-semibold">Not HMRC submission software. </span>
         <span className="text-muted-foreground">

@@ -65,7 +65,7 @@ function CompCard({ comp }: { comp: GdvComparable }) {
   const ppm2 =
     comp.floorSizeM2 && comp.price ? Math.round(comp.price / comp.floorSizeM2) : null
   return (
-    <div className="flex items-start gap-3 rounded-lg border border-border/60 bg-card p-3">
+    <div className="flex items-start gap-3 border-b border-border py-3">
       {comp.thumbnailUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -79,7 +79,7 @@ function CompCard({ comp }: { comp: GdvComparable }) {
           }}
         />
       ) : (
-        <div className="flex size-[60px] shrink-0 items-center justify-center rounded bg-muted/60" style={{ width: 80, height: 60 }}>
+        <div className="flex size-[60px] shrink-0 items-center justify-center rounded-lg bg-quiet" style={{ width: 80, height: 60 }}>
           <Home className="size-4 text-muted-foreground/50" />
         </div>
       )}
@@ -199,7 +199,7 @@ export function GdvComparables({
   const district = (postcode ?? "").split(" ")[0].toUpperCase()
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border/50 bg-card/40 p-4">
+    <div className="flex flex-col gap-3 border-t border-border pt-4">
       <div>
         <h4 className="text-sm font-semibold text-foreground">
           {heading}
@@ -216,7 +216,7 @@ export function GdvComparables({
       ) : result ? (
         <>
           {/* Summary bar */}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 rounded-lg bg-muted/40 px-3 py-2 text-xs">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 border-y border-border py-2 text-xs">
             <span className="text-muted-foreground">
               <span className="font-semibold text-foreground">{result.totalComps}</span> comparables
             </span>

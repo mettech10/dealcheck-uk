@@ -95,21 +95,21 @@ export async function POST(req: Request) {
   if (userEmail && amount > 0) {
     const html = baseTemplate(`
       ${logoBlock()}
-      <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+      <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
         Your Metalyzi account has been topped up
       </h1>
-      <p style="margin:0 0 18px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
-        Our team added <strong style="color:#2dd4bf">${amount} analysis credit${amount === 1 ? "" : "s"}</strong> to your account.
+      <p style="margin:0 0 18px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
+        Our team added <strong style="color:#081430">${amount} analysis credit${amount === 1 ? "" : "s"}</strong> to your account.
       </p>
-      <p style="margin:0 0 24px;font-size:14px;color:#9ca3af;line-height:1.7;text-align:center;">
-        New balance: <strong style="color:#ffffff">${newBalance} credit${newBalance === 1 ? "" : "s"}</strong>.
+      <p style="margin:0 0 24px;font-size:14px;color:#5F5F5B;line-height:1.7;text-align:center;">
+        New balance: <strong style="color:#081430">${newBalance} credit${newBalance === 1 ? "" : "s"}</strong>.
         ${notes ? `<br/><br/><em>Note: ${notes}</em>` : ""}
       </p>
       <div style="text-align:center;margin-bottom:24px;">
-        <a href="${SITE_URL}/analyse" style="display:inline-block;background:#2dd4bf;color:#0f1c1a;padding:12px 28px;border-radius:8px;text-decoration:none;font-weight:600;font-size:14px;">Run an Analysis →</a>
+        <a href="${SITE_URL}/analyse" style="display:inline-block;background:#2EE9D9;color:#04211F;padding:12px 28px;border-radius:999px;text-decoration:none;font-weight:600;font-size:14px;">Run an Analysis →</a>
       </div>
-      <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.6;text-align:center;">
-        Questions? Reply to this email or contact <a href="mailto:contact@metalyzi.co.uk" style="color:#2dd4bf;text-decoration:none;">contact@metalyzi.co.uk</a>.
+      <p style="margin:0;font-size:13px;color:#5F5F5B;line-height:1.6;text-align:center;">
+        Questions? Reply to this email or contact <a href="mailto:contact@metalyzi.co.uk" style="color:#081430;text-decoration:underline;">contact@metalyzi.co.uk</a>.
       </p>
     `)
     try {

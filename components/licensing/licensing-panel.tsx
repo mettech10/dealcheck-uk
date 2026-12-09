@@ -273,7 +273,7 @@ function DealImpactBlock({ impact }: { impact: LicensingDealImpact }) {
         Deal impact (indicative)
       </p>
       {killers.length > 0 && (
-        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-red-800 dark:text-red-300">
+        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-destructive">
           {killers.map((k, i) => (
             <li key={k.flag_id ?? k.title ?? String(i)}>{k.title || k.summary}</li>
           ))}
@@ -350,12 +350,12 @@ function Banner({ banner }: { banner: LicensingBanner }) {
   const Icon = banner.tone === "info" ? Info : AlertTriangle
   const cls =
     banner.tone === "amber"
-      ? "border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200"
+      ? "border-warning text-foreground"
       : banner.tone === "grey"
-        ? "border-border/60 bg-muted/40 text-muted-foreground"
-        : "border-border/50 bg-card text-foreground"
+        ? "border-border text-muted-foreground"
+        : "border-foreground text-foreground"
   return (
-    <div className={`rounded-lg border px-3 py-2 ${cls}`}>
+    <div className={`border-l-2 py-1 pl-3 ${cls}`}>
       <div className="mb-0.5 flex items-center gap-1.5 text-xs font-semibold">
         <Icon className="size-3.5 shrink-0" />
         {banner.title}

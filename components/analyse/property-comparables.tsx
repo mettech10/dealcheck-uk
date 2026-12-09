@@ -411,7 +411,7 @@ export function PropertyComparables({
 
             {/* Average Price */}
             {soldData && soldData.average > 0 && (
-              <div className="rounded-lg bg-primary/5 p-3">
+              <div className="min-w-0 border-t border-border pt-3">
                 <div className="text-sm text-muted-foreground">Average Sold Price</div>
                 <div className="text-2xl font-bold text-foreground">
                   {formatCurrency(soldData.average)}
@@ -426,7 +426,7 @@ export function PropertyComparables({
 
             {/* Rental Estimate (from PropertyData / LR fallback) */}
             {rentalEstimate && rentalEstimate.monthly > 0 && (
-              <div className="rounded-lg bg-primary/5 p-3">
+              <div className="min-w-0 border-t border-border pt-3">
                 <div className="text-sm text-muted-foreground">Estimated Monthly Rent</div>
                 <div className="text-lg font-bold text-foreground">
                   {formatCurrency(rentalEstimate.monthly)}
@@ -457,7 +457,7 @@ export function PropertyComparables({
                   {soldData.sales.slice(0, 8).map((sale, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between text-sm p-2 rounded bg-muted/50"
+                      className="flex items-center justify-between border-b border-border py-2.5 text-sm"
                     >
                       <div className="flex flex-col gap-0.5">
                         <span className="font-medium">{formatCurrency(sale.price)}</span>
@@ -467,7 +467,7 @@ export function PropertyComparables({
                         {(sale.propertyType || sale.tenure) && (
                           <div className="flex gap-1">
                             {sale.propertyType && (
-                              <span className="text-[10px] capitalize rounded bg-primary/10 text-primary px-1.5 py-0.5">
+                              <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold capitalize text-foreground">
                                 {sale.propertyType}
                               </span>
                             )}
@@ -541,7 +541,7 @@ export function PropertyComparables({
             </CardDescription>
 
             {isHmoDeal && (
-              <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 These are single-let (AST) rents — useful for refinance
                 underwriting. For your HMO exit, see the Room Listings tab for
                 room-rate comparables.
@@ -559,7 +559,7 @@ export function PropertyComparables({
             {!rentalLoading && rentalListings && rentalListings.listings.length > 0 && (
               <>
                 {/* Summary stats */}
-                <div className="rounded-lg bg-primary/5 p-3">
+                <div className="min-w-0 border-t border-border pt-3">
                   <div className="text-sm text-muted-foreground">Average Rent</div>
                   <div className="text-2xl font-bold text-foreground">
                     {formatCurrency(rentalListings.averageRent)}
@@ -584,10 +584,10 @@ export function PropertyComparables({
                   {rentalListings.listings.map((listing, i) => (
                     <div
                       key={i}
-                      className="flex gap-3 p-2 rounded bg-muted/50 text-sm"
+                      className="flex gap-3 border-b border-border py-2.5 text-sm"
                     >
                       {/* Thumbnail or placeholder */}
-                      <div className="shrink-0 w-20 h-14 rounded overflow-hidden bg-muted/80 flex items-center justify-center">
+                      <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-quiet">
                         {listing.imageUrl ? (
                           <img
                             src={listing.imageUrl}
@@ -613,7 +613,7 @@ export function PropertyComparables({
                             </div>
                             <div className="flex items-center gap-1.5 mt-1">
                               {listing.bedrooms && (
-                                <span className="text-[10px] rounded bg-primary/10 text-primary px-1.5 py-0.5">
+                                <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-foreground">
                                   {listing.bedrooms} bed
                                 </span>
                               )}
@@ -678,7 +678,7 @@ export function PropertyComparables({
                 </div>
 
                 {investmentType === "r2sa" && (
-                  <div className="text-xs text-amber-600 bg-amber-50 dark:bg-amber-950/30 rounded p-2">
+                  <div className="border-l-2 border-warning py-1 pl-3 text-xs text-warning">
                     SA comparables are approximate — nightly rates converted to monthly estimates.
                   </div>
                 )}

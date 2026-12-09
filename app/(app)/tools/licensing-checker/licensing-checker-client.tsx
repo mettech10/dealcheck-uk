@@ -47,7 +47,7 @@ export function LicensingCheckerClient({
       <ToolsTopBar />
 
       <div className="flex items-start gap-4">
-        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-quiet text-primary">
           <Scale className="size-6" />
         </div>
         <div className="flex flex-col gap-1">
@@ -138,7 +138,7 @@ export function LicensingCheckerClient({
                   ).map(([v, l]) => (
                     <label
                       key={v}
-                      className="flex cursor-pointer items-center gap-3 rounded-md border border-border/40 p-3 text-sm has-[:checked]:border-primary/60 has-[:checked]:bg-primary/5"
+                      className="flex cursor-pointer items-center gap-3 rounded-md border border-border/40 p-3 text-sm has-[:checked]:border-foreground"
                     >
                       <input
                         type="radio"

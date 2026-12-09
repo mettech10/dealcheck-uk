@@ -136,7 +136,7 @@ function PaymentSuccessInner() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -160,7 +160,7 @@ function PaymentSuccessInner() {
         <div className="w-full max-w-md text-center">
           {state.kind === "loading" && (
             <>
-              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-primary/10">
+              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-quiet">
                 <Loader2 className="size-8 animate-spin text-primary" />
               </div>
               <h1 className="text-2xl font-bold text-foreground">
@@ -174,7 +174,7 @@ function PaymentSuccessInner() {
 
           {state.kind === "success" && (
             <>
-              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-primary/10">
+              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-quiet">
                 <CheckCircle2 className="size-8 text-primary" />
               </div>
               <h1 className="text-2xl font-bold text-foreground">
@@ -222,8 +222,8 @@ function PaymentSuccessInner() {
 
           {state.kind === "error" && (
             <>
-              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-amber-500/10">
-                <AlertTriangle className="size-8 text-amber-500" />
+              <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full">
+                <AlertTriangle className="size-8 text-warning" />
               </div>
               <h1 className="text-2xl font-bold text-foreground">
                 Couldn&apos;t confirm your payment

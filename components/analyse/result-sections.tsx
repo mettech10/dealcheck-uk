@@ -1,29 +1,27 @@
 "use client"
 
 /**
- * Result-page layout sections — the structural building blocks for the
- * restructured analysis result page:
+ * Result-page layout sections, laid out to the approved Result board:
  *
- *   DealSummaryHeader     — property meta line + AI deal score card (top row)
- *   KeyMetricsStrip       — single horizontal card of strategy-aware metrics
- *   FiveYearProjectionCard— line chart (Cash Flow ⇄ Equity toggle) + Y1–Y5 table
- *   SdltBreakdownCard     — collapsed accordion row, expands to SDLT bands
- *   MortgageSummaryCard   — sidebar financing summary
- *   MonthlyCashFlowCard   — sidebar bar chart (rent → costs → net)
- *   AnalyseAnotherCard    — sidebar CTA with plan/usage note
+ *   DealSummaryHeader     — address, meta, actions, big AI deal score
+ *   KeyMetricsStrip       — strategy-aware key figures in the open
+ *   ResultSection         — main-column section with a 26px heading
+ *   SideSection           — sidebar block with a small uppercase heading
+ *   ScoreSideCard         — sidebar score ring
+ *   FiveYearProjectionCard— line chart (Cash flow ⇄ Equity toggle) + year table
+ *   SdltBreakdownCard     — accordion row, expands to tax bands
+ *   MortgageSummaryCard   — sidebar financing rows
+ *   MonthlyCashFlowCard   — sidebar bars (rent, outgoings, net)
+ *   AnalyseAnotherCard    — CTA band with plan/usage note
  *
- * All colours come from the existing theme tokens (--chart-*, --primary,
- * text-success/-warning/-destructive, Card/border styles) — no new colours.
+ * Presentation only: every figure comes from the engine's results.
  */
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { useCredits } from "@/lib/useCredits"
 import Link from "next/link"
 import {
-  Bar,
-  BarChart,
   CartesianGrid,
-  Cell,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -31,40 +29,130 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
-import { ArrowRight, Sparkles } from "lucide-react"
+import { ArrowRight, Plus, Sparkles } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion"
-import { getScoreColor } from "./deal-score"
-import { scoreBadgeClass } from "@/lib/score-bands"
+import { CountUp, ScoreRing } from "@/components/mz/score"
+import { Reveal } from "@/components/mz/reveal"
 import { ListingModal, type ScrapedListing } from "./property-listing-card"
 import type {
   CalculationResults,
   PropertyFormData,
   YearProjection,
 } from "@/lib/types"
+import type { ScoreResult } from "@/lib/dealScoring"
 import { formatCurrency, formatPercent } from "@/lib/calculations"
+import { getStrategyLabel } from "@/lib/dealCardMetrics"
 
 const CHART_TOOLTIP_STYLE = {
-  backgroundColor: "var(--card)",
+  backgroundColor: "var(--popover)",
   border: "1px solid var(--border)",
-  borderRadius: "8px",
+  borderRadius: "12px",
   color: "var(--foreground)",
+  fontSize: 13,
 }
 
-// ── A. Deal summary header row ─────────────────────────────────────────────
+/** −£1,234 with a true minus sign; £1,234 otherwise. */
+function money(n: number): string {
+  const r = Math.round(n)
+  return r < 0 ? `−${formatCurrency(Math.abs(r))}` : formatCurrency(r)
+}
+
+// ── Shared section shells ─────────────────────────────────────────────────
+
+export function ResultSection({
+  title,
+  description,
+  aside,
+  children,
+  id,
+  className = "",
+}: {
+  title: string
+  description?: ReactNode
+  aside?: ReactNode
+  children: ReactNode
+  id?: string
+  className?: string
+}) {
+  const headingId = id ? `${id}-h` : undefined
+  return (
+    <Reveal as="section" aria-labelledby={headingId} className={`min-w-0 ${className}`}>
+      <div className="mb-[22px] flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5">
+        <div className="min-w-0">
+          <h2
+            id={headingId}
+            className="font-heading text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground"
+          >
+            {title}
+          </h2>
+          {description && (
+            <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{description}</p>
+          )}
+        </div>
+        {aside}
+      </div>
+      {children}
+    </Reveal>
+  )
+}
+
+export function SideSection({
+  title,
+  children,
+  className = "",
+}: {
+  title: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <Reveal as="section" className={`min-w-0 ${className}`}>
+      <h3 className="mb-1.5 font-sans text-[13px] font-bold uppercase tracking-[0.06em] text-muted-foreground">
+        {title}
+      </h3>
+      {children}
+    </Reveal>
+  )
+}
+
+/** Board-style label/value row with a hairline under it. */
+export function ResultRow({
+  label,
+  value,
+  variant,
+}: {
+  label: ReactNode
+  value: ReactNode
+  /** "total" draws a navy rule above; "key" also enlarges the value. */
+  variant?: "total" | "key"
+}) {
+  const strong = variant === "total" || variant === "key"
+  return (
+    <div
+      className={`num flex justify-between gap-4 py-3 text-[14.5px] ${
+        strong
+          ? "-mt-px border-t border-foreground"
+          : "border-b border-border last:border-b-0"
+      }`}
+    >
+      <span className={strong ? "font-bold text-foreground" : "text-muted-foreground"}>{label}</span>
+      <b
+        className={`text-right ${
+          variant === "key"
+            ? "font-heading text-xl font-extrabold text-foreground"
+            : strong
+            ? "font-bold text-foreground"
+            : "font-semibold text-foreground"
+        }`}
+      >
+        {value}
+      </b>
+    </div>
+  )
+}
+
+// ── A. Deal summary header ────────────────────────────────────────────────
 
 const PROPERTY_TYPE_LABEL: Record<string, string> = {
   "semi-detached": "Semi-detached",
@@ -84,6 +172,7 @@ export function DealSummaryHeader({
   label,
   listing,
   analysedAt,
+  actions,
 }: {
   data: PropertyFormData
   score: number
@@ -91,6 +180,8 @@ export function DealSummaryHeader({
   /** Scraped listing (Rightmove/OTM) — renders the photo + View details. */
   listing?: ScrapedListing | null
   analysedAt?: string | Date | null
+  /** PDF, save and share buttons from the page. */
+  actions?: ReactNode
 }) {
   const [showDetails, setShowDetails] = useState(false)
 
@@ -104,8 +195,6 @@ export function DealSummaryHeader({
     month: "long",
     year: "numeric",
   })
-  const scoreColor = getScoreColor(score)
-  const badgeClass = scoreBadgeClass(score)
 
   const address = data.address || listing?.address || ""
   const price = data.purchasePrice || listing?.price || 0
@@ -118,85 +207,72 @@ export function DealSummaryHeader({
       : listing?.source
 
   return (
-    /* Single header block — property identity left, score right, one thin
-       rule underneath separating it from the metrics strip. */
-    <div className="flex flex-col gap-4 border-b border-border/40 pb-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 items-start gap-4">
+    <header className="flex flex-wrap items-start justify-between gap-x-12 gap-y-7 border-b border-border pb-9 pt-8">
+      <div className="min-w-0 flex-[1_1_560px]">
+        <div className="flex min-w-0 items-start gap-5">
           {thumb && (
             /* eslint-disable-next-line @next/next/no-img-element */
             <img
               src={thumb}
               alt={address ? `Photo of ${address}` : "Property photo"}
-              className="h-20 w-28 shrink-0 rounded-lg border border-border/40 object-cover"
+              className="mt-1 hidden h-[84px] w-28 shrink-0 rounded-xl object-cover sm:block"
               onError={(e) => {
                 ;(e.target as HTMLImageElement).style.display = "none"
               }}
             />
           )}
-          <div className="flex min-w-0 flex-col gap-1">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-              Deal Analysis
-            </p>
+          <div className="min-w-0">
+            <p className="eyebrow">Deal analysis</p>
             {address && (
-              <h2 className="text-xl font-semibold leading-tight text-foreground sm:text-2xl">
+              <h1 className="mt-3 font-heading text-[clamp(30px,5vw,52px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
                 {address}
-              </h2>
-            )}
-            <p className="text-sm text-muted-foreground">
-              {price > 0 && (
-                <span className="font-medium text-foreground">
-                  {formatCurrency(price)}
-                  {" · "}
-                </span>
-              )}
-              {data.postcode && <>{data.postcode} · </>}
-              {typeLabel}
-              {data.bedrooms > 0 && <> · {data.bedrooms} bed</>}
-              {" · "}Analysed {dateLabel}
-            </p>
-            {listing && (
-              <button
-                type="button"
-                onClick={() => setShowDetails(true)}
-                className="mt-1 inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
-              >
-                {sourceLabel && (
-                  <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium">
-                    {sourceLabel}
-                  </span>
-                )}
-                View details
-              </button>
+              </h1>
             )}
           </div>
         </div>
-
-        {/* AI Deal Score — same level as the property block */}
-        <div className="flex min-w-[170px] flex-col items-center gap-1.5 px-4 py-2">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground">
-            AI Deal Score
-          </p>
-          <p className="leading-none">
-            <span className="text-4xl font-bold" style={{ color: scoreColor }}>
-              {score}
-            </span>
-            <span className="ml-1 text-sm text-muted-foreground">/100</span>
-          </p>
-          <span
-            className={`rounded-md border px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider ${badgeClass}`}
+        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+          {price > 0 && (
+            <>
+              <b className="num font-semibold text-foreground">{formatCurrency(price)}</b>
+              {" · "}
+            </>
+          )}
+          {data.postcode && <>{data.postcode} · </>}
+          {typeLabel}
+          {data.bedrooms > 0 && <> · {data.bedrooms} bed</>}
+          {" · "}
+          {getStrategyLabel(data.investmentType)}
+          {" · "}Analysed {dateLabel}
+        </p>
+        {listing && (
+          <button
+            type="button"
+            onClick={() => setShowDetails(true)}
+            className="mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-foreground underline underline-offset-[3px]"
           >
-            {label}
-          </span>
-        </div>
+            {sourceLabel ? `View the ${sourceLabel} listing` : "View listing details"}
+          </button>
+        )}
+        {actions && <div className="mt-6">{actions}</div>}
       </div>
 
-      {/* Full listing details open directly in a modal — no intermediate
-          card expanding under the header. */}
+      {/* AI deal score */}
+      <div className="min-w-[200px] flex-none">
+        <p className="eyebrow">AI deal score</p>
+        <p className="num mt-2 font-heading text-[72px] font-extrabold leading-none tracking-[-0.05em] text-foreground">
+          <CountUp value={score} delay={300} duration={1200} />
+          <span className="ml-1 text-[22px] font-bold tracking-normal text-muted-foreground">/100</span>
+        </p>
+        <span className="mt-3 inline-flex max-w-[280px] items-center rounded-full border border-foreground px-3 py-1 text-xs font-bold uppercase tracking-[0.05em] text-foreground">
+          {label}
+        </span>
+      </div>
+
+      {/* Full listing details open in a modal. */}
       {showDetails && listing && (
         <ListingModal listing={listing} onClose={() => setShowDetails(false)} />
       )}
-    </div>
+    </header>
   )
 }
 
@@ -206,42 +282,94 @@ export interface StripMetric {
   label: string
   value: string
   sub?: string
-  /** true → success tint, false → destructive tint, undefined → plain */
+  /** false → destructive tint; true and undefined → plain navy */
   positive?: boolean
 }
 
 export function KeyMetricsStrip({ items }: { items: StripMetric[] }) {
   if (items.length === 0) return null
   return (
-    <Card>
-      <CardContent className="grid grid-cols-2 gap-x-6 gap-y-5 py-5 sm:grid-cols-4 lg:grid-cols-8">
-        {items.map((m) => (
-          <div key={m.label} className="flex flex-col gap-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-              {m.label}
-            </span>
-            <span
-              className={`text-lg font-semibold leading-tight ${
-                m.positive === true
-                  ? "text-success"
-                  : m.positive === false
-                  ? "text-destructive"
-                  : "text-foreground"
-              }`}
-            >
-              {m.value}
-            </span>
-            {m.sub && (
-              <span className="text-xs text-muted-foreground">{m.sub}</span>
-            )}
-          </div>
-        ))}
-      </CardContent>
-    </Card>
+    <div className="grid grid-cols-2 gap-x-5 gap-y-[26px] pb-14 pt-9 min-[721px]:grid-cols-4 min-[721px]:gap-8">
+      {items.map((m, i) => (
+        <Reveal key={m.label} delay={Math.min(i, 7) * 40} className="min-w-0">
+          <small className="block text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+            {m.label}
+          </small>
+          <b
+            className={`num mt-1.5 block font-heading text-[clamp(24px,3vw,30px)] font-extrabold leading-[1.1] tracking-[-0.03em] ${
+              m.positive === false ? "text-destructive" : "text-foreground"
+            }`}
+          >
+            {m.value}
+          </b>
+          {m.sub && <span className="mt-1 block text-[13px] text-muted-foreground">{m.sub}</span>}
+        </Reveal>
+      ))}
+    </div>
+  )
+}
+
+// ── Sidebar score ring ────────────────────────────────────────────────────
+
+export function ScoreSideCard({ result }: { result: ScoreResult }) {
+  const names = result.categories.map((c) => c.name.toLowerCase())
+  const scoredOn =
+    names.length > 1
+      ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`
+      : names[0]
+  return (
+    <SideSection title="Deal score">
+      <div className="mt-3 flex items-center gap-5">
+        <ScoreRing score={result.total} />
+        <div className="min-w-0">
+          <b className="mb-1 block font-heading text-lg leading-tight text-foreground">{result.label}</b>
+          {scoredOn && (
+            <p className="text-[13.5px] leading-relaxed text-muted-foreground">Scored on {scoredOn}.</p>
+          )}
+        </div>
+      </div>
+    </SideSection>
+  )
+}
+
+// ── Segmented toggle ──────────────────────────────────────────────────────
+
+function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  label,
+}: {
+  value: T
+  options: readonly (readonly [T, string])[]
+  onChange: (v: T) => void
+  label: string
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-0.5 rounded-full bg-quiet p-[3px]">
+      {options.map(([key, lbl]) => (
+        <button
+          key={key}
+          type="button"
+          aria-pressed={value === key}
+          onClick={() => onChange(key)}
+          className={`min-h-9 rounded-full px-3.5 text-[13.5px] font-semibold transition-colors duration-200 ${
+            value === key
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {lbl}
+        </button>
+      ))}
+    </div>
   )
 }
 
 // ── C-left. 5-Year projection (toggle chart + year table) ──────────────────
+
+const TH = "border-b border-border py-2.5 pr-3 text-left text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
+const TD = "border-b border-border py-[11px] pr-3"
 
 export function FiveYearProjectionCard({
   projection,
@@ -259,148 +387,146 @@ export function FiveYearProjectionCard({
   if (!projection || projection.length === 0) return null
 
   const chartData = projection.map((y) => ({
-    name: `Y${y.year}`,
-    "Annual Cash Flow": Math.round(y.annualCashFlow),
-    "Cumulative Cash Flow": Math.round(y.cumulativeCashFlow),
+    name: `Year ${y.year}`,
+    "Annual cash flow": Math.round(y.annualCashFlow),
+    "Cumulative cash flow": Math.round(y.cumulativeCashFlow),
     Equity: Math.round(y.equity),
   }))
 
-  return (
-    <Card>
-      <CardHeader>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle className="text-base">5-Year Projection</CardTitle>
-            <CardDescription>
-              Assuming {capitalGrowthRate ?? 4}% capital growth
-              {annualRentIncrease !== undefined &&
-                ` and ${annualRentIncrease}% rent increase`}
-            </CardDescription>
-            {assumesNoRefinance && (
-              <p
-                role="note"
-                className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300"
-              >
-                Projection assumes no refinance: the bridge balance due at exit is carried as the loan.
-              </p>
-            )}
-          </div>
-          {/* Cash Flow ⇄ Equity toggle */}
-          <div className="flex rounded-lg border border-border/50 bg-muted/30 p-0.5">
-            {(
-              [
-                ["cashflow", "Cash flow"],
-                ["equity", "Equity"],
-              ] as const
-            ).map(([key, lbl]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setView(key)}
-                className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${
-                  view === key
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {lbl}
-              </button>
-            ))}
-          </div>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        <div className="h-56">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis
-                dataKey="name"
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-              />
-              <YAxis
-                tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
-                tickFormatter={(v) => `£${(v / 1000).toFixed(0)}k`}
-              />
-              <Tooltip
-                contentStyle={CHART_TOOLTIP_STYLE}
-                formatter={(value: number) => [
-                  `£${value.toLocaleString()}`,
-                  undefined,
-                ]}
-              />
-              {/* NOTE: recharts ignores children wrapped in fragments —
-                  each Line must be a direct (conditional) child.      */}
-              {view === "cashflow" && (
-                <Line
-                  type="monotone"
-                  dataKey="Annual Cash Flow"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                />
-              )}
-              {view === "cashflow" && (
-                <Line
-                  type="monotone"
-                  dataKey="Cumulative Cash Flow"
-                  stroke="var(--chart-2)"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                />
-              )}
-              {view === "equity" && (
-                <Line
-                  type="monotone"
-                  dataKey="Equity"
-                  stroke="var(--chart-1)"
-                  strokeWidth={2}
-                  dot={{ r: 4 }}
-                />
-              )}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+  const axisTick = { fill: "var(--faint)", fontSize: 11 }
 
-        {/* Year-by-year table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                <th className="py-2 pr-4 font-semibold">Year</th>
-                <th className="py-2 pr-4 font-semibold">Annual Rent</th>
-                <th className="py-2 pr-4 font-semibold">Cash Flow</th>
-                <th className="py-2 pr-4 font-semibold">Cumulative CF</th>
-                <th className="py-2 font-semibold">Equity</th>
+  return (
+    <ResultSection
+      id="projection"
+      title={`${projection.length}-year projection`}
+      description={
+        <>
+          Assumes {capitalGrowthRate ?? 4}% capital growth a year
+          {annualRentIncrease !== undefined && ` and a ${annualRentIncrease}% rent increase`}.
+        </>
+      }
+      aside={
+        <Segmented
+          label="Chart view"
+          value={view}
+          onChange={setView}
+          options={[
+            ["cashflow", "Cash flow"],
+            ["equity", "Equity"],
+          ] as const}
+        />
+      }
+    >
+      {assumesNoRefinance && (
+        <p role="note" className="-mt-2 mb-4 text-[13px] font-medium text-warning">
+          Projection assumes no refinance: the bridge balance due at exit is carried as the loan.
+        </p>
+      )}
+      <div className="h-60">
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" />
+            <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
+            <YAxis
+              tick={axisTick}
+              axisLine={false}
+              tickLine={false}
+              width={52}
+              tickFormatter={(v) => `£${(v / 1000).toFixed(0)}k`}
+            />
+            <Tooltip
+              contentStyle={CHART_TOOLTIP_STYLE}
+              formatter={(value: number) => [`£${value.toLocaleString("en-GB")}`, undefined]}
+            />
+            {/* NOTE: recharts ignores children wrapped in fragments —
+                each Line must be a direct (conditional) child.      */}
+            {view === "cashflow" && (
+              <Line
+                type="monotone"
+                dataKey="Cumulative cash flow"
+                stroke="var(--foreground)"
+                strokeWidth={2.5}
+                dot={{ r: 3.5, fill: "var(--background)", strokeWidth: 2 }}
+              />
+            )}
+            {view === "cashflow" && (
+              <Line
+                type="monotone"
+                dataKey="Annual cash flow"
+                stroke="var(--faint)"
+                strokeDasharray="5 5"
+                strokeWidth={2}
+                dot={false}
+              />
+            )}
+            {view === "equity" && (
+              <Line
+                type="monotone"
+                dataKey="Equity"
+                stroke="var(--foreground)"
+                strokeWidth={2.5}
+                dot={{ r: 3.5, fill: "var(--background)", strokeWidth: 2 }}
+              />
+            )}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-[18px] text-[13px] text-muted-foreground">
+        {view === "cashflow" ? (
+          <>
+            <span className="inline-flex items-center gap-2">
+              <i className="inline-block w-[18px] border-t-[2.5px] border-foreground" aria-hidden />
+              Cumulative cash flow
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <i className="inline-block w-[18px] border-t-[2.5px] border-dashed border-faint" aria-hidden />
+              Annual cash flow
+            </span>
+          </>
+        ) : (
+          <span className="inline-flex items-center gap-2">
+            <i className="inline-block w-[18px] border-t-[2.5px] border-foreground" aria-hidden />
+            Equity (value minus the loan)
+          </span>
+        )}
+      </div>
+
+      {/* Year-by-year table */}
+      <div className="mt-[22px] overflow-x-auto">
+        <table className="num w-full border-collapse text-sm">
+          <thead>
+            <tr>
+              <th scope="col" className={TH}>Year</th>
+              <th scope="col" className={`${TH} text-right`}>Annual rent</th>
+              <th scope="col" className={`${TH} text-right`}>Cash flow</th>
+              <th scope="col" className={`${TH} text-right`}>Cumulative</th>
+              <th scope="col" className={`${TH} !pr-0 text-right`}>Equity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {projection.map((y) => (
+              <tr key={y.year} className="[&:last-child>td]:border-b-0">
+                <td className={`${TD} text-foreground`}>{y.year}</td>
+                <td className={`${TD} text-right text-foreground`}>
+                  {formatCurrency(Math.round(y.annualRent))}
+                </td>
+                <td
+                  className={`${TD} text-right font-semibold ${
+                    y.annualCashFlow >= 0 ? "text-foreground" : "text-destructive"
+                  }`}
+                >
+                  {money(y.annualCashFlow)}
+                </td>
+                <td className={`${TD} text-right text-foreground`}>{money(y.cumulativeCashFlow)}</td>
+                <td className={`${TD} pr-0 text-right text-foreground`}>
+                  {formatCurrency(Math.round(y.equity))}
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {projection.map((y) => (
-                <tr key={y.year} className="border-b border-border/30 last:border-0">
-                  <td className="py-2 pr-4 text-muted-foreground">Y{y.year}</td>
-                  <td className="py-2 pr-4 text-foreground">
-                    {formatCurrency(Math.round(y.annualRent))}
-                  </td>
-                  <td
-                    className={`py-2 pr-4 font-medium ${
-                      y.annualCashFlow >= 0 ? "text-success" : "text-destructive"
-                    }`}
-                  >
-                    {formatCurrency(Math.round(y.annualCashFlow))}
-                  </td>
-                  <td className="py-2 pr-4 text-foreground">
-                    {formatCurrency(Math.round(y.cumulativeCashFlow))}
-                  </td>
-                  <td className="py-2 font-medium text-foreground">
-                    {formatCurrency(Math.round(y.equity))}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </CardContent>
-    </Card>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </ResultSection>
   )
 }
 
@@ -420,66 +546,64 @@ export function SdltBreakdownCard({
   taxName?: string
   notes?: string[]
 }) {
+  const [open, setOpen] = useState(false)
   if (amount <= 0) return null
+  const note =
+    taxName !== "SDLT"
+      ? taxName === "LBTT + ADS"
+        ? "Scottish LBTT plus the Additional Dwelling Supplement."
+        : taxName === "LTT"
+        ? "Welsh Land Transaction Tax."
+        : "Scottish LBTT."
+      : buyerType === "first-time"
+      ? "First-time buyer rates applied."
+      : buyerType === "additional"
+      ? "Includes the 5% surcharge on additional properties."
+      : "Standard residential rates applied."
   return (
-    <Card className="py-0">
-      <Accordion type="single" collapsible>
-        <AccordionItem value="sdlt" className="border-0 px-6">
-          <AccordionTrigger className="py-4 hover:no-underline">
-            <span className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-              {taxName} Breakdown
-            </span>
-            <span className="ml-auto mr-2 text-sm font-bold text-foreground">
-              {formatCurrency(amount)} due
-            </span>
-          </AccordionTrigger>
-          <AccordionContent className="flex flex-col gap-1.5 pb-4">
-            <p className="mb-1 text-xs text-muted-foreground">
-              {taxName !== "SDLT"
-                ? taxName === "LBTT + ADS"
-                  ? "Scottish LBTT plus the Additional Dwelling Supplement."
-                  : taxName === "LTT"
-                  ? "Welsh Land Transaction Tax."
-                  : "Scottish LBTT."
-                : buyerType === "first-time"
-                ? "First-time buyer rates applied."
-                : buyerType === "additional"
-                ? "Includes 5% additional-property surcharge."
-                : "Standard residential rates applied."}
-            </p>
-            {breakdown.map((band) => (
-              <div
-                key={band.band}
-                className="flex items-center justify-between text-sm"
-              >
-                <span className="text-muted-foreground">Band: {band.band}</span>
-                <span className="font-medium text-foreground">
-                  {formatCurrency(band.tax)}
-                </span>
-              </div>
-            ))}
+    <Reveal as="section" aria-label={`${taxName} breakdown`} className="min-w-0">
+      <div className="border-y border-border">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="sdlt-bands"
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-14 w-full items-center gap-4 py-4 text-left text-foreground"
+        >
+          <span className="font-heading text-[19px] font-extrabold tracking-[-0.02em]">{taxName} breakdown</span>
+          <span className="num ml-auto text-[15px] font-bold">{formatCurrency(amount)} due</span>
+          <Plus
+            aria-hidden
+            className={`size-5 shrink-0 text-muted-foreground transition-transform duration-200 motion-reduce:transition-none ${
+              open ? "rotate-45" : ""
+            }`}
+          />
+        </button>
+        <div
+          id="sdlt-bands"
+          className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+          style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+        >
+          <div className="min-h-0 overflow-hidden" style={{ visibility: open ? "visible" : "hidden" }}>
+            <p className="pb-1.5 text-[13.5px] text-muted-foreground">{note}</p>
+            <div className="pb-3">
+              {breakdown.map((band) => (
+                <ResultRow key={band.band} label={band.band} value={formatCurrency(band.tax)} />
+              ))}
+            </div>
             {notes.map((n) => (
-              <p key={n} className="mt-1 text-xs text-muted-foreground">
+              <p key={n} className="pb-3 text-[12.5px] text-faint">
                 {n}
               </p>
             ))}
-          </AccordionContent>
-        </AccordionItem>
-      </Accordion>
-    </Card>
+          </div>
+        </div>
+      </div>
+    </Reveal>
   )
 }
 
-// ── C-right. Mortgage summary card ─────────────────────────────────────────
-
-function SummaryRow({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between border-b border-border/30 py-2.5 text-sm last:border-0">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium text-foreground">{value}</span>
-    </div>
-  )
-}
+// ── C-right. Mortgage summary ──────────────────────────────────────────────
 
 export function MortgageSummaryCard({
   data,
@@ -494,83 +618,63 @@ export function MortgageSummaryCard({
     data.purchaseType === "bridging-loan" && results.bridgingLoanDetails
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          {isBridging ? "Bridging Summary" : "Mortgage Summary"}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col">
-        <SummaryRow
-          label="Property value"
-          value={formatCurrency(data.purchasePrice)}
-        />
-        <SummaryRow
+    <SideSection title={isBridging ? "Bridging loan" : "Mortgage"}>
+      <div>
+        <ResultRow label="Property value" value={formatCurrency(data.purchasePrice)} />
+        <ResultRow
           label={`Deposit (${data.depositPercentage}%)`}
           value={formatCurrency(results.depositAmount)}
         />
-        <SummaryRow
+        <ResultRow
           label={isBridging ? "Bridging loan" : "Loan amount"}
           value={formatCurrency(results.mortgageAmount)}
         />
-        <SummaryRow label="LTV" value={`${100 - data.depositPercentage}%`} />
+        <ResultRow label="LTV" value={`${100 - data.depositPercentage}%`} />
         {isBridging && results.bridgingLoanDetails ? (
           <>
-            <SummaryRow
-              label={`Rate (${results.bridgingLoanDetails.monthlyInterestRate}%/mo)`}
+            <ResultRow
+              label={`Rate (${results.bridgingLoanDetails.monthlyInterestRate}% a month)`}
               value={formatCurrency(results.bridgingLoanDetails.monthlyInterest) + "/mo"}
             />
-            <SummaryRow
+            <ResultRow
               label={`Total interest (${results.bridgingLoanDetails.termMonths} months)`}
               value={formatCurrency(results.bridgingLoanDetails.totalInterest)}
             />
-            <SummaryRow
+            <ResultRow
               label={`Arrangement fee${results.bridgingLoanDetails.interestTreatment === "retained" ? " + retained interest" : ""} (at completion)`}
               value={formatCurrency(results.bridgingLoanDetails.upfrontCost ?? results.bridgingLoanDetails.arrangementFee)}
             />
-            <SummaryRow
+            <ResultRow
               label="Exit fee (at exit)"
               value={formatCurrency(results.bridgingLoanDetails.exitFee)}
             />
-            <SummaryRow
+            <ResultRow
               label="Total bridging cost"
               value={formatCurrency(results.bridgingLoanDetails.totalCost)}
             />
             {results.bridgingLoanDetails.exitLiability !== undefined && (
-              <SummaryRow
+              <ResultRow
                 label={`Due at exit${results.bridgingLoanDetails.interestTreatment === "retained" ? "" : " (incl. rolled-up interest)"}`}
                 value={formatCurrency(results.bridgingLoanDetails.exitLiability)}
               />
             )}
-            <p
-              role="alert"
-              className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
-            >
+            <p role="alert" className="mt-3 text-[13px] font-medium text-warning">
               Bridge term ends month {results.bridgingLoanDetails.termEndsMonth ?? results.bridgingLoanDetails.termMonths}: refinance or sell.
             </p>
           </>
         ) : (
           <>
-            <SummaryRow
-              label={`Rate (${data.mortgageType})`}
-              value={formatPercent(data.interestRate)}
-            />
-            <SummaryRow
-              label="Monthly payment"
-              value={formatCurrency(results.monthlyMortgagePayment)}
-            />
-            <SummaryRow
-              label="Annual interest"
-              value={formatCurrency(results.annualMortgageCost)}
-            />
+            <ResultRow label={`Rate (${data.mortgageType})`} value={formatPercent(data.interestRate)} />
+            <ResultRow label="Monthly payment" value={formatCurrency(results.monthlyMortgagePayment)} />
+            <ResultRow label="Annual interest" value={formatCurrency(results.annualMortgageCost)} />
           </>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </SideSection>
   )
 }
 
-// ── C-right. Monthly cash flow bar chart ───────────────────────────────────
+// ── C-right. Monthly cash flow bars ────────────────────────────────────────
 
 export function MonthlyCashFlowCard({
   data,
@@ -589,64 +693,56 @@ export function MonthlyCashFlowCard({
     Math.round(results.monthlyRunningCosts) - agent,
   )
   const net = Math.round(results.monthlyCashFlow)
+  const income = Math.round(results.monthlyIncome)
 
-  const bars = [
-    { name: "Rent", value: Math.round(results.monthlyIncome), fill: "var(--chart-1)" },
-    { name: "Mortgage", value: Math.round(results.monthlyMortgagePayment), fill: "var(--chart-3)" },
-    { name: "Agent", value: agent, fill: "var(--chart-4)" },
-    { name: "Reserve", value: reserve, fill: "var(--chart-5)" },
-    { name: "Net", value: net, fill: "var(--chart-2)" },
-  ].filter((b) => b.name === "Net" || b.value > 0)
+  const rows = [
+    { name: "Rent", value: income, out: false },
+    { name: "Mortgage", value: Math.round(results.monthlyMortgagePayment), out: true },
+    {
+      name: `Management${data.managementFeePercent ? ` (${data.managementFeePercent}%)` : ""}`,
+      value: agent,
+      out: true,
+    },
+    { name: "Running costs", value: reserve, out: true },
+  ].filter((b) => !b.out || b.value > 0)
+
+  const width = (v: number) =>
+    `${Math.max(2, Math.min(100, income > 0 ? (v / income) * 100 : 0))}%`
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
-          Monthly Cash Flow
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="h-44">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={bars}>
-              <XAxis
-                dataKey="name"
-                tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+    <SideSection title="Monthly cash flow">
+      <div className="num mt-3 grid gap-3.5">
+        {rows.map((r, i) => (
+          <div key={r.name}>
+            <div className="mb-1.5 flex justify-between text-[13.5px]">
+              <span className="text-muted-foreground">{r.name}</span>
+              <b className="font-semibold text-foreground">{r.out ? money(-r.value) : formatCurrency(r.value)}</b>
+            </div>
+            <div className="h-2 overflow-hidden rounded-full bg-track">
+              <i
+                className={`mz-bar block h-full rounded-full ${r.out ? "bg-faint" : "bg-foreground"}`}
+                style={{ width: width(r.value), animationDelay: `${i * 0.1}s` }}
               />
-              <YAxis hide />
-              <Tooltip
-                contentStyle={CHART_TOOLTIP_STYLE}
-                formatter={(value: number) => [
-                  `£${value.toLocaleString()}`,
-                  undefined,
-                ]}
-                cursor={{ fill: "var(--muted)", opacity: 0.3 }}
-              />
-              <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                {bars.map((b) => (
-                  <Cell key={b.name} fill={b.fill} />
-                ))}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <div className="flex items-center justify-between border-t border-border/50 pt-3 text-sm">
-          <span className="text-muted-foreground">Net monthly</span>
-          <span
-            className={`text-base font-bold ${
-              net >= 0 ? "text-success" : "text-destructive"
+            </div>
+          </div>
+        ))}
+        <div className="flex items-baseline justify-between border-t border-foreground pt-3.5">
+          <span className="font-semibold text-foreground">Net monthly</span>
+          <b
+            className={`font-heading text-2xl font-extrabold tracking-[-0.02em] ${
+              net >= 0 ? "text-foreground" : "text-destructive"
             }`}
           >
             {net >= 0 ? "+" : ""}
-            {formatCurrency(net)}
-          </span>
+            {money(net)}
+          </b>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </SideSection>
   )
 }
 
-// ── C-right. "Analyse another property" CTA card ───────────────────────────
+// ── D. "Analyse another property" CTA band ─────────────────────────────────
 
 export function AnalyseAnotherCard({
   onNewAnalysis,
@@ -661,49 +757,49 @@ export function AnalyseAnotherCard({
     ? Math.max(0, credits.freeLimit - credits.freeUsed) + credits.creditBalance
     : null
 
+  const linkClass =
+    "inline-flex min-h-12 items-center text-[14.5px] font-semibold text-band-foreground underline underline-offset-[3px]"
+
   return (
-    <Card className="border-primary/20 bg-primary/5">
-      <CardContent className="flex flex-col gap-3 py-5">
-        <p className="text-sm font-semibold text-foreground">
-          Analyse another property
-        </p>
-        <p className="text-xs text-muted-foreground">
-          {credits?.isUnlimited ? (
-            <>
-              <Sparkles className="mr-1 inline size-3 text-primary" />
-              Pro — unlimited analyses
-            </>
-          ) : remaining !== null ? (
-            `${remaining} analys${remaining === 1 ? "is" : "es"} remaining on your plan`
-          ) : (
-            "Run your next deal through the analyser"
-          )}
-        </p>
-        <Button size="sm" className="w-full gap-1.5" onClick={onNewAnalysis}>
+    <Reveal
+      as="section"
+      aria-labelledby="another-h"
+      className="rounded-[20px] bg-band px-[clamp(22px,4.5vw,48px)] py-[60px] text-band-foreground print:hidden"
+    >
+      <h2
+        id="another-h"
+        className="max-w-[640px] font-heading text-[clamp(30px,4.4vw,44px)] font-extrabold leading-[1.05] tracking-[-0.03em]"
+      >
+        Analyse another property
+      </h2>
+      <p className="mb-[26px] mt-3.5 max-w-[520px] leading-relaxed text-band-muted">
+        {credits?.isUnlimited ? (
+          <>
+            <Sparkles className="mr-1.5 inline size-4" aria-hidden />
+            Pro: unlimited analyses.
+          </>
+        ) : remaining !== null ? (
+          `Paste a listing link or enter the details. ${remaining} analys${remaining === 1 ? "is" : "es"} remaining on your plan.`
+        ) : (
+          "Paste a listing link or enter the details to run your next deal."
+        )}
+      </p>
+      <div className="flex flex-wrap items-center gap-[18px]">
+        <Button size="lg" className="gap-2" onClick={onNewAnalysis}>
           New analysis
-          <ArrowRight className="size-3.5" />
+          <ArrowRight className="size-4" aria-hidden />
         </Button>
         {!credits?.isUnlimited &&
           (onUpgrade ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full border-primary/40 text-primary hover:bg-primary/10"
-              onClick={onUpgrade}
-            >
+            <button type="button" className={linkClass} onClick={onUpgrade}>
               Upgrade to Pro
-            </Button>
+            </button>
           ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="w-full border-primary/40 text-primary hover:bg-primary/10"
-              asChild
-            >
-              <Link href="/account#credits">Upgrade to Pro</Link>
-            </Button>
+            <Link href="/account#credits" className={linkClass}>
+              Upgrade to Pro
+            </Link>
           ))}
-      </CardContent>
-    </Card>
+      </div>
+    </Reveal>
   )
 }

@@ -61,7 +61,7 @@ export function UpgradeModal({
     return (
       <ModalShell onClose={onClose}>
         <Header
-          icon={<Lock className="size-5 text-amber-500" />}
+          icon={<Lock className="size-5 text-warning" />}
           title="Sign in to analyse deals"
         />
         <p className="text-sm text-muted-foreground">
@@ -119,7 +119,7 @@ export function UpgradeModal({
 
   return (
     <ModalShell onClose={onClose}>
-      <Header icon={<Lock className="size-5 text-amber-500" />} title={title} />
+      <Header icon={<Lock className="size-5 text-warning" />} title={title} />
       <p className="text-sm text-muted-foreground">{message}</p>
 
       <div className="mt-6 flex flex-col gap-3">
@@ -144,7 +144,7 @@ export function UpgradeModal({
         </div>
 
         {/* Pro card */}
-        <div className="rounded-lg border border-primary/50 bg-primary/5 p-4">
+        <div className="rounded-[20px] border border-foreground p-4">
           <div className="mb-2 flex items-center gap-2">
             <Sparkles className="size-3.5 text-primary" />
             <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
@@ -197,7 +197,7 @@ function ModalShell({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-md rounded-xl border border-border bg-background p-6 shadow-2xl"
+        className="relative w-full max-w-md rounded-[20px] border border-border bg-background p-6 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <button

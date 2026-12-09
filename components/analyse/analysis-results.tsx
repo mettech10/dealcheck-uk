@@ -42,9 +42,11 @@ import {
   KeyMetricsStrip,
   MonthlyCashFlowCard,
   MortgageSummaryCard,
+  ScoreSideCard,
   SdltBreakdownCard,
   type StripMetric,
 } from "./result-sections"
+import { DealJourneyBand } from "./deal-journey"
 import type { ScrapedListing } from "./property-listing-card"
 import { runRefurbAnalysis, type RefurbAnalysisResult } from "@/lib/refurbAnalysis"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
@@ -110,6 +112,8 @@ interface AnalysisResultsProps {
   onPdfEvidence?: (evidence: DealPdfEvidence) => void
   /** Saved-analysis id for the current run — used to attach Ltd Co compare. */
   savedAnalysisId?: string | null
+  /** PDF, save and share buttons, shown in the results header. */
+  headerActions?: React.ReactNode
 }
 
 // Series colours pull from the themed --chart-* tokens so they stay
@@ -615,7 +619,7 @@ function Article4Card({
             {result.areas.map((a) => (
               <div
                 key={a.id}
-                className="rounded-lg border bg-card p-3 text-xs"
+                className="border-b border-border py-3 text-xs last:border-b-0"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-semibold text-foreground">
@@ -720,22 +724,22 @@ function Article4Card({
           }
           const toneCls =
             route.tone === "warn"
-              ? "border-warning/30 bg-warning/5"
-              : "border-primary/30 bg-primary/5"
+              ? "border-warning"
+              : "border-foreground"
           return (
-            <div className={`rounded-lg border p-3 ${toneCls}`}>
+            <div className={`border-l-2 py-1 pl-3 ${toneCls}`}>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <p className="text-xs font-semibold text-foreground">
                   Development Planning Route
                 </p>
-                <span className="rounded-full border border-border/60 bg-card px-2 py-0.5 text-[10px] font-medium uppercase text-muted-foreground">
+                <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
                   {route.label}
                 </span>
               </div>
               <p className="text-foreground">{route.route}</p>
               <p className="mt-1 text-muted-foreground">{route.detail}</p>
               {status === "active" && (
-                <p className="mt-2 rounded border border-destructive/30 bg-destructive/10 p-2 text-[11px] text-destructive">
+                <p className="mt-2 text-[11px] font-medium text-destructive">
                   Article 4 is in force at this postcode — assume any permitted
                   development rights above are restricted or removed. Confirm
                   the exact direction with the LPA before relying on a Prior
@@ -815,11 +819,7 @@ function StrategySuitability({
           {entries.map(([key, val]) => (
             <div
               key={key}
-              className={`flex items-start gap-3 rounded-lg border p-3 ${
-                val.suitable
-                  ? "border-success/30 bg-success/5"
-                  : "border-border/50 bg-muted/20"
-              }`}
+              className="flex items-start gap-3 border-b border-border py-3 last:border-b-0"
             >
               <div className="mt-0.5">
                 {val.suitable ? (
@@ -1141,10 +1141,10 @@ function RefurbEstimatesCard({
             return (
               <div
                 key={key}
-                className={`flex flex-col gap-1 rounded-lg border p-3 transition-colors ${
+                className={`flex flex-col gap-1 rounded-[14px] border p-3.5 transition-colors ${
                   isSelected
-                    ? "border-primary bg-primary/5 ring-1 ring-primary/30"
-                    : "border-border/50 bg-muted/20"
+                    ? "border-foreground"
+                    : "border-border"
                 } ${!validSqft ? "opacity-60" : ""}`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -1156,7 +1156,7 @@ function RefurbEstimatesCard({
                 <p className="text-xs text-muted-foreground">{desc}</p>
                 <p className="text-xs text-muted-foreground">~£{rateSqft}/sqft base rate</p>
                 {isSelected && (
-                  <span className="mt-1 inline-flex w-fit items-center gap-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+                  <span className="mt-1 inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold text-primary-foreground">
                     Selected condition ✓
                   </span>
                 )}
@@ -1248,7 +1248,7 @@ function AIInsightsCard({
                   key={i}
                   className="flex items-start gap-3 text-sm text-muted-foreground"
                 >
-                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-medium text-primary">
+                  <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-quiet text-xs font-semibold text-foreground">
                     {i + 1}
                   </span>
                   {step.replace(/^\d+\.\s*/, "").trim()}
@@ -1267,9 +1267,9 @@ function RiskFlagsPanel({ flags }: { flags?: RiskFlag[] }) {
   if (!flags || flags.length === 0) return null
 
   const severityConfig = {
-    HIGH: { border: "border-destructive/40", bg: "bg-destructive/5", badge: "bg-destructive/20 text-destructive border-destructive/30", dot: "bg-destructive" },
-    MEDIUM: { border: "border-warning/40", bg: "bg-warning/5", badge: "bg-warning/20 text-warning border-warning/30", dot: "bg-warning" },
-    LOW: { border: "border-success/40", bg: "bg-success/5", badge: "bg-success/20 text-success border-success/30", dot: "bg-success" },
+    HIGH: { border: "border-destructive", bg: "bg-destructive/5", badge: "bg-destructive/20 text-destructive border-destructive/30", dot: "bg-destructive" },
+    MEDIUM: { border: "border-warning", bg: "bg-warning/5", badge: "bg-warning/20 text-warning border-warning/30", dot: "bg-warning" },
+    LOW: { border: "border-success", bg: "bg-success/5", badge: "bg-success/20 text-success border-success/30", dot: "bg-success" },
   }
 
   return (
@@ -1288,7 +1288,7 @@ function RiskFlagsPanel({ flags }: { flags?: RiskFlag[] }) {
             return (
               <div
                 key={flag.id}
-                className={`rounded-lg border p-4 ${cfg.border} ${cfg.bg}`}
+                className={`border-l-2 py-1 pl-4 ${cfg.border}`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-2">
@@ -1336,7 +1336,7 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
       <CardContent>
         <div className="mb-4 grid grid-cols-2 gap-4">
           {/* Yield comparison */}
-          <div className="rounded-lg border border-border/50 bg-card p-4">
+          <div className="min-w-0 border-t border-border pt-3">
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Gross Yield vs Regional Median</p>
             <div className="flex items-baseline gap-1">
               <span className={`text-xl font-bold ${yieldAbove ? "text-success" : "text-destructive"}`}>
@@ -1347,7 +1347,7 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{benchmark.yield_vs_median_label}</p>
-            <div className="mt-2 overflow-hidden rounded-full bg-muted/40 h-1.5">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track">
               <div
                 className={`h-1.5 rounded-full transition-all ${yieldAbove ? "bg-success" : "bg-destructive"}`}
                 style={{ width: `${Math.min(100, benchmark.yield_percentile)}%` }}
@@ -1357,7 +1357,7 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
           </div>
 
           {/* Cashflow comparison */}
-          <div className="rounded-lg border border-border/50 bg-card p-4">
+          <div className="min-w-0 border-t border-border pt-3">
             <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Cashflow vs Regional Average</p>
             <div className="flex items-baseline gap-1">
               <span className={`text-xl font-bold ${cashflowAbove ? "text-success" : "text-destructive"}`}>
@@ -1368,7 +1368,7 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground">{benchmark.cashflow_vs_avg_label}</p>
-            <div className="mt-2 overflow-hidden rounded-full bg-muted/40 h-1.5">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track">
               <div
                 className={`h-1.5 rounded-full transition-all ${cashflowAbove ? "bg-success" : "bg-destructive"}`}
                 style={{ width: `${Math.min(100, benchmark.cashflow_percentile)}%` }}
@@ -1379,7 +1379,7 @@ function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }
         </div>
 
         {benchmark.summary && (
-          <p className="rounded-md bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="text-xs leading-relaxed text-muted-foreground">
             {benchmark.summary}
           </p>
         )}
@@ -1551,32 +1551,32 @@ function SensitivityAnalysisPanel({
 
           <button
             onClick={runSensitivity}
-            className="flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
+            className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-cta px-[22px] text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover dark:rounded-lg dark:bg-primary dark:text-primary-foreground"
           >
             <SlidersHorizontal className="size-4" />
             Run Scenario
           </button>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
+            <div className="min-w-0 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">Monthly Cashflow</p>
               <p className={`mt-1 text-base font-bold ${cashflow >= 0 ? "text-success" : "text-destructive"}`}>
                 {cashflow >= 0 ? "+" : ""}£{Math.round(cashflow).toLocaleString()}
               </p>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
+            <div className="min-w-0 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">Gross Yield</p>
               <p className="mt-1 text-base font-bold text-foreground">{yield_.toFixed(2)}%</p>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
+            <div className="min-w-0 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">Cash-on-Cash</p>
               <p className="mt-1 text-base font-bold text-foreground">{coc.toFixed(2)}%</p>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
+            <div className="min-w-0 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">Total Capital</p>
               <p className="mt-1 text-base font-bold text-foreground">£{Math.round(totalCapital).toLocaleString()}</p>
             </div>
-            <div className="rounded-lg border border-border/50 bg-card p-3 text-center">
+            <div className="min-w-0 border-t border-border pt-3">
               <p className="text-xs text-muted-foreground">Verdict</p>
               <p className={`mt-1 text-base font-bold ${verdictColor}`}>{verdict}</p>
               <p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -1606,6 +1606,7 @@ export function AnalysisResults({
   onRefurbAnalysis,
   onPdfEvidence,
   savedAnalysisId,
+  headerActions,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
 
@@ -1784,7 +1785,7 @@ export function AnalysisResults({
        tree (cards, charts, AI sections, area analysis, comparables…)
        renders to PDF exactly as it appears on screen. Each card already
        has its own border + page-break-inside: avoid via the print rules. */
-    <div className="flex flex-col gap-6 print-results-root">
+    <div className="flex flex-col print-results-root">
 
       {/* ── Strategy Switch Toggle (Feature B) ──────────────────────── */}
       {/* Strategy pills — the single place to re-analyse the same property
@@ -1805,15 +1806,19 @@ export function AnalysisResults({
         score={dealScore}
         label={verdictLabel}
         listing={scrapedListing}
+        actions={headerActions}
       />
 
       {/* ── B. Key metrics strip — strategy-aware ───────────────────── */}
       <KeyMetricsStrip items={stripMetrics} />
 
+      {/* ── Deal journey band — phase by phase, from computed results ─ */}
+      <DealJourneyBand data={data} results={results} />
+
       {/* ── C. Two-column body — sidebar stacks below on mobile ─────── */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid grid-cols-1 items-start gap-12 pb-6 pt-16 min-[1021px]:grid-cols-[minmax(0,1fr)_340px] min-[1021px]:gap-14">
         {/* ── Left column — main content ─────────────────────────────── */}
-        <div className="flex min-w-0 flex-col gap-6">
+        <div className="mz-rmain flex min-w-0 flex-col gap-16">
 
       {/* ── Area context — location, valuation, HMO market ─────────── */}
       {/* ── Location & Council ──────────────────────────────────────── */}
@@ -2097,7 +2102,7 @@ export function AnalysisResults({
                       </div>
                     </div>
 
-                    <p className="rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       Rent-to-SA model — gross/net yield are not applicable (no purchase).
                       ROI on capital required:{" "}
                       <span className={`font-semibold ${results.cashOnCashReturn >= 0 ? "text-success" : "text-destructive"}`}>
@@ -2214,10 +2219,10 @@ export function AnalysisResults({
             )}
 
             {/* ── Total Capital Required ─────────────────────────────── */}
-            <div className="rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+            <div className="border-t border-foreground pt-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-foreground">Total Capital Required</span>
-                <span className="text-lg font-bold text-primary">{formatCurrency(results.totalCapitalRequired)}</span>
+                <span className="text-sm font-bold text-foreground">Total Capital Required</span>
+                <span className="font-heading text-xl font-extrabold text-foreground">{formatCurrency(results.totalCapitalRequired)}</span>
               </div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 Deposit + SDLT + legal + survey{data.refurbishmentBudget > 0 ? " + refurb" : ""}
@@ -2389,20 +2394,19 @@ export function AnalysisResults({
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-64">
+              <div className="grid items-center gap-6 sm:grid-cols-[220px_1fr]">
+              <div className="mx-auto h-56 w-56">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
                       data={costBreakdown}
                       cx="50%"
                       cy="50%"
-                      innerRadius={50}
-                      outerRadius={90}
+                      innerRadius={58}
+                      outerRadius={100}
                       paddingAngle={3}
                       dataKey="value"
-                      label={({ name, value }) =>
-                        `${name}: £${value.toLocaleString()}`
-                      }
+                      isAnimationActive={false}
                     >
                       {costBreakdown.map((_, index) => (
                         <Cell
@@ -2425,6 +2429,27 @@ export function AnalysisResults({
                     />
                   </PieChart>
                 </ResponsiveContainer>
+              </div>
+              <ul className="flex flex-col">
+                {costBreakdown.map((item, index) => (
+                  <li
+                    key={item.name}
+                    className="flex items-center justify-between gap-3 border-b border-border py-2.5 text-sm last:border-b-0"
+                  >
+                    <span className="flex min-w-0 items-center gap-2.5 text-muted-foreground">
+                      <span
+                        aria-hidden
+                        className="size-2.5 shrink-0 rounded-full"
+                        style={{ background: CHART_COLORS[index % CHART_COLORS.length] }}
+                      />
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="num font-semibold text-foreground">
+                      £{item.value.toLocaleString()}
+                    </span>
+                  </li>
+                ))}
+              </ul>
               </div>
             </CardContent>
           </Card>
@@ -2550,7 +2575,7 @@ export function AnalysisResults({
               </h3>
             </div>
             {benchmarkTag && (
-              <span className="rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 text-[11px] font-medium text-primary">
+              <span className="rounded-full bg-quiet px-2.5 py-0.5 text-[11px] font-semibold text-foreground">
                 {benchmarkTag}
               </span>
             )}
@@ -2626,7 +2651,10 @@ export function AnalysisResults({
         </div>
 
         {/* ── Right column — sidebar ─────────────────────────────────── */}
-        <div className="flex flex-col gap-6">
+        <div className="mz-rside flex min-w-0 flex-col gap-11">
+          {/* Score ring — the same score as the header */}
+          <ScoreSideCard result={scoreResult} />
+
           {/* Mortgage / bridging summary — hidden for cash purchases */}
           <MortgageSummaryCard data={data} results={results} />
 
@@ -2662,7 +2690,7 @@ export function AnalysisResults({
                 bedrooms={data.bedrooms}
               />
             ) : (
-              <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Add a postcode to load SA market data and nightly-rate comparables.
               </p>
             )
@@ -2680,16 +2708,14 @@ export function AnalysisResults({
               onEvidence={updatePdfEvidence}
             />
           )}
-          {/* Analyse-another CTA with plan/usage note */}
-          <AnalyseAnotherCard onNewAnalysis={onNewAnalysis} onUpgrade={onUpgrade} />
         </div>
       </div>
 
       {/* ── Tools CTA strip ─────────────────────────────────────────── */}
       {/* Cross-link to the standalone tools so users naturally flow
           from analysis → portfolio tracking and comparison.         */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border/40 bg-card/40 px-4 py-3 text-sm print:hidden">
-        <span className="text-muted-foreground">Next steps:</span>
+      <div className="mb-16 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-border pt-6 text-sm print:hidden">
+        <span className="eyebrow">Next steps</span>
         <div className="flex flex-wrap gap-2">
           <Link
             href={`/tools/portfolio?prefill=${encodeURIComponent(JSON.stringify({
@@ -2705,37 +2731,40 @@ export function AnalysisResults({
               monthly_expenses: Math.round(results.monthlyRunningCosts),
               strategy: (data.investmentType || "btl").toUpperCase(),
             }))}`}
-            className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-3 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
+            className="inline-flex min-h-10 items-center rounded-full bg-quiet px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-quiet-hover"
           >
-            Add to portfolio →
+            Add to portfolio
           </Link>
           <Link
             href="/tools/compare"
-            className="rounded-md border border-amber-500/30 bg-amber-500/5 px-3 py-1.5 text-xs font-medium text-amber-700 transition-colors hover:bg-amber-500/10 dark:text-amber-400"
+            className="inline-flex min-h-10 items-center rounded-full bg-quiet px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-quiet-hover"
           >
-            Compare with another deal →
+            Compare with another deal
           </Link>
           {isLicensingCheckerEnabled() && data.postcode && (
             <Link
               href={`/tools/licensing-checker`}
-              className="rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+              className="inline-flex min-h-10 items-center rounded-full bg-quiet px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-quiet-hover"
             >
-              Open licensing checker →
+              Open licensing checker
             </Link>
           )}
           <Link
             href={personalVsLtdHref(data, results, savedAnalysisId)}
-            className="rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10"
+            className="inline-flex min-h-10 items-center rounded-full bg-quiet px-4 text-[13.5px] font-semibold text-foreground transition-colors hover:bg-quiet-hover"
           >
-            Personal vs Ltd Co →
+            Personal vs Ltd Co
           </Link>
         </div>
       </div>
 
+      {/* ── D. Analyse-another CTA band with plan/usage note ────────── */}
+      <AnalyseAnotherCard onNewAnalysis={onNewAnalysis} onUpgrade={onUpgrade} />
+
       {/* Report-an-issue — opens Crisp pre-filled with the deal
           context so the user doesn't have to re-type which analysis
           they're asking about. */}
-      <div className="mt-6 flex justify-center">
+      <div className="mt-8 flex justify-center">
         <button
           type="button"
           onClick={() =>
@@ -2748,15 +2777,14 @@ export function AnalysisResults({
                 `Issue: [describe your issue]`,
             )
           }
-          className="inline-flex items-center gap-1.5 rounded-md border border-border/60 bg-transparent px-3.5 py-2 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-foreground"
+          className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-quiet hover:text-foreground"
         >
-          <span aria-hidden>🐛</span>
           Report an issue with this analysis
         </button>
       </div>
 
       {/* Disclaimer */}
-      <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground/70">
+      <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground">
         Metalyzi provides analytical information only, not regulated financial advice.
         Always seek independent professional advice before making investment decisions.{" "}
         <Link href="/disclaimer" className="underline hover:text-muted-foreground">

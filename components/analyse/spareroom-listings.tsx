@@ -96,7 +96,7 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
           <button
             type="button"
             onClick={() => setRetryNonce((n) => n + 1)}
-            className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+            className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
           >
             <RotateCcw className="size-3.5" />
             Try again
@@ -106,7 +106,7 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
               href={searchUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-lg border border-border/50 bg-muted/50 px-4 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
             >
               Search SpareRoom manually
               <ExternalLink className="size-3.5 text-muted-foreground" />
@@ -133,7 +133,7 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
       </div>
 
       {/* Listing cards */}
-      <div className="flex flex-col divide-y divide-border/50 rounded-xl border border-border/50 overflow-hidden">
+      <div className="flex flex-col divide-y divide-border border-y border-border">
         {listings.map((lst, i) => {
           const rent = getRent(lst)
           const url = lst.listingUrl || lst.listing_url || ""
@@ -142,10 +142,10 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
           return (
             <div
               key={i}
-              className="flex items-start gap-3 px-4 py-3 bg-card hover:bg-muted/30 transition-colors"
+              className="flex items-start gap-3 py-3 transition-colors hover:bg-surface-2"
             >
               {/* Photo */}
-              <div className="shrink-0 w-20 h-[60px] rounded-md overflow-hidden bg-muted/50 flex items-center justify-center">
+              <div className="flex h-[60px] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-quiet">
                 {img ? (
                   <img
                     src={img}
@@ -175,12 +175,12 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
                     </p>
                     <div className="flex flex-wrap gap-1 mt-1">
                       {lst.roomType && lst.roomType !== "Unknown" && (
-                        <span className="text-[10px] rounded bg-primary/10 text-primary px-1.5 py-0.5">
+                        <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-foreground">
                           {lst.roomType}
                         </span>
                       )}
                       {lst.billsIncluded === true && (
-                        <span className="text-[10px] rounded bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5">
+                        <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-success">
                           Bills incl.
                         </span>
                       )}

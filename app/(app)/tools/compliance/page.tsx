@@ -181,7 +181,7 @@ export default function ComplianceCockpitPage() {
             <Badge variant="outline">England</Badge>
             <Badge variant="secondary">1–20 units</Badge>
             {source === "stub" && (
-              <Badge variant="outline" className="border-amber-500/40 text-amber-700 dark:text-amber-400">
+              <Badge variant="outline" className="border-warning text-warning">
                 Local demo store
               </Badge>
             )}
@@ -227,7 +227,7 @@ export default function ComplianceCockpitPage() {
       )}
 
       {userId === LOCAL_DEMO_USER_ID && (
-        <p className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-xs text-muted-foreground">
+        <p className="border-l-2 border-foreground py-1 pl-3 text-xs text-muted-foreground">
           Local demo only (localhost <code>?demo=1</code>). Two sample properties
           are linked by <code>propertyId</code> so you can walk the file,
           calendar, and settings without signing in. This never runs on
@@ -236,8 +236,8 @@ export default function ComplianceCockpitPage() {
       )}
 
       {dashboard?.overCap && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4 text-sm">
-          <AlertTriangle className="mt-0.5 size-4 text-amber-500" />
+        <div className="flex items-start gap-3 border-l-2 border-warning py-1 pl-4 text-sm">
+          <AlertTriangle className="mt-0.5 size-4 text-warning" />
           <div>
             This MVP is designed for landlords with up to {dashboard.unitCap}{" "}
             units. You have {dashboard.summary.properties} linked properties —
@@ -358,7 +358,7 @@ function DashboardTab({
             href={`/tools/compliance/${row.property.propertyId}`}
             className="group rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Card className="h-full border-border/40 transition-colors group-hover:border-primary/40">
+            <Card className="h-full border-border/40 transition-colors group-hover:border-foreground">
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -418,9 +418,9 @@ function StatTile({
     tone === "green"
       ? "text-emerald-600 dark:text-emerald-400"
       : tone === "amber"
-        ? "text-amber-600 dark:text-amber-400"
+        ? "text-warning"
         : tone === "red"
-          ? "text-red-600 dark:text-red-400"
+          ? "text-destructive dark:text-red-400"
           : "text-foreground"
   return (
     <Card className="gap-1 p-4">
@@ -461,8 +461,8 @@ function CalendarTab({
             defaultMonth={selectedDay}
             modifiers={{ red: redDays, amber: amberDays, green: greenDays }}
             modifiersClassNames={{
-              red: "bg-red-500/20 text-red-700 dark:text-red-300",
-              amber: "bg-amber-500/20 text-amber-800 dark:text-amber-300",
+              red: "bg-red-500/20 text-red-700 dark:text-destructive",
+              amber: " text-warning",
               green: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300",
             }}
           />
@@ -539,7 +539,7 @@ function CalendarRow({ event }: { event: CalendarEvent }) {
     <li>
       <Link
         href={`/tools/compliance/${event.propertyId}`}
-        className="flex items-start gap-2 rounded-md border border-border/40 px-3 py-2 text-sm hover:border-primary/40"
+        className="flex items-start gap-2 rounded-md border border-border/40 px-3 py-2 text-sm hover:border-foreground"
       >
         <TrafficLightDot status={event.severity} className="mt-1" />
         <div className="min-w-0 flex-1">

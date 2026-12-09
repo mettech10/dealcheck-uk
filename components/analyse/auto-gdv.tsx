@@ -183,7 +183,7 @@ export function AutoGdvButton({
     : []
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+    <div className="flex flex-col gap-3 rounded-[20px] border border-border p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="size-4 text-primary" />
@@ -257,7 +257,7 @@ export function AutoGdvButton({
             ))}
           </div>
 
-          <div className="rounded-lg border border-border/60 bg-background/60 p-2">
+          <div className="border-b border-border py-2">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-muted-foreground">
@@ -321,7 +321,7 @@ export function AutoGdvButton({
           ) : null}
 
           {compsOpen && (
-            <div className="rounded-lg border border-border/60 bg-background/60 p-2">
+            <div className="border-b border-border py-2">
               <table className="w-full text-[11px]">
                 <thead>
                   <tr className="text-muted-foreground">

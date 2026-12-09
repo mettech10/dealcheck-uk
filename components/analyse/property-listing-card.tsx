@@ -38,7 +38,7 @@ function SourceLabel({ source }: { source?: string }) {
   if (!source) return null
   const label = source === "rightmove" ? "Rightmove" : source === "onthemarket" ? "OnTheMarket" : source === "zoopla" ? "Zoopla" : source
   return (
-    <span className="inline-flex items-center rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+    <span className="inline-flex items-center rounded-full bg-quiet px-2.5 py-0.5 text-xs font-semibold text-foreground">
       {label}
     </span>
   )
@@ -230,7 +230,7 @@ export function ListingModal({ listing, onClose }: { listing: ScrapedListing; on
 
           {/* Agent info */}
           {(listing.agentName || listing.agentPhone || listing.agentAddress) && (
-            <div className="rounded-lg border border-border/50 bg-muted/30 px-4 py-3 flex flex-col gap-1">
+            <div className="flex flex-col gap-1 border-t border-border pt-3">
               <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Agent</h4>
               {listing.agentName && <p className="text-sm font-medium text-foreground">{listing.agentName}</p>}
               {listing.agentPhone && <p className="text-sm text-muted-foreground">{listing.agentPhone}</p>}
@@ -270,7 +270,7 @@ export function PropertyListingCard({ listing }: PropertyListingCardProps) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="group flex w-full items-center gap-4 rounded-xl border border-border/50 bg-card p-3 text-left shadow-sm transition-all hover:border-primary/40 hover:shadow-md"
+        className="group flex w-full items-center gap-4 rounded-[20px] border border-border p-3 text-left transition-colors hover:border-foreground"
       >
         {/* Thumbnail */}
         <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-muted sm:size-20">

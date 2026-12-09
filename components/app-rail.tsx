@@ -20,7 +20,7 @@ function RailDot({ active }: { active: boolean }) {
       aria-hidden
       className={cn(
         "size-1.5 shrink-0 rounded-full bg-current",
-        active ? "opacity-100 shadow-[0_0_0_3px] shadow-primary/20" : "opacity-[0.55]",
+        active ? "opacity-100 dark:shadow-[0_0_0_3px] dark:shadow-primary/20" : "opacity-[0.55]",
       )}
     />
   )
@@ -44,11 +44,11 @@ function RailLink({
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "mb-0.5 flex items-center gap-2.5 rounded-[7px] border px-2.5 py-[9px] text-[13px] font-medium transition-colors",
+        "mb-0.5 flex min-h-10 items-center gap-2.5 rounded-full border px-3 py-2 text-[13.5px] font-medium transition-colors dark:rounded-[7px] dark:py-[9px] dark:text-[13px]",
         active
-          ? "border-primary/25 bg-primary/10 text-primary"
+          ? "border-transparent bg-primary font-semibold text-primary-foreground dark:border-primary/25 dark:bg-primary/10 dark:text-primary"
           : cn(
-              "border-transparent hover:bg-foreground/[0.04] hover:text-foreground",
+              "border-transparent hover:bg-quiet hover:text-foreground dark:hover:bg-foreground/[0.04]",
               muted ? "text-muted-foreground/80" : "text-muted-foreground",
             ),
       )}
@@ -68,10 +68,10 @@ function RailCredits() {
   return (
     <Link
       href="/account#credits"
-      className="mb-2 flex items-center justify-between rounded-[7px] border border-border bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground dark:border-[#1c222b] dark:bg-[#0e1218]"
+      className="mb-2 flex min-h-10 items-center justify-between rounded-full bg-quiet px-3.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-quiet-hover dark:rounded-[7px] dark:border dark:border-[#1c222b] dark:bg-[#0e1218]"
     >
       <span>Credits</span>
-      <strong className="font-semibold tabular-nums text-primary">{label}</strong>
+      <strong className="font-semibold tabular-nums text-foreground dark:text-primary">{label}</strong>
     </Link>
   )
 }
@@ -98,7 +98,7 @@ export function AppRail({
           className="flex min-w-0 flex-1 items-center gap-2.5"
         >
           <Image
-            src="/logo-navy.png"
+            src="/logo-mark-navy.png"
             alt="Metalyzi"
             width={28}
             height={28}
@@ -111,7 +111,7 @@ export function AppRail({
             height={28}
             className="hidden size-7 rounded-lg object-contain dark:block"
           />
-          <span className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+          <span className="truncate font-heading text-[17px] font-extrabold tracking-[-0.03em] text-foreground">
             Metalyzi
           </span>
         </Link>
@@ -128,14 +128,14 @@ export function AppRail({
       </div>
 
       <nav aria-label="Platform tools" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-        <div className="px-2.5 pb-1.5 pt-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground/80">
+        <div className="px-3 pb-1.5 pt-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint dark:font-mono dark:text-[11px] dark:font-medium dark:text-muted-foreground/80">
           Platform
         </div>
         {primary.map((item) => (
           <RailLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
         ))}
 
-        <div className="mt-3 px-2.5 pb-1.5 pt-2 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground/70">
+        <div className="mt-3 px-3 pb-1.5 pt-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint dark:font-mono dark:text-[11px] dark:font-medium dark:text-muted-foreground/70">
           More
         </div>
         {SECONDARY_NAV.map((item) => (

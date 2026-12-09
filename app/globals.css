@@ -3,58 +3,70 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Metalyzi — Light theme (default :root). The dark theme lives in .dark
-   below and is applied by next-themes (defaultTheme="dark") via a class on
-   <html>, so new users still land in dark mode. Switching to light simply
-   removes the .dark class and these :root values take over.
-   Status tokens (--success / --warning / --destructive) keep their semantic
-   meaning in both themes, just tuned for contrast on a light background. */
+/* Metalyzi light theme (default). Approved 9 Dec 2026: calm, exact, warm.
+   Space does the grouping: no cards, no shadows, no gradients. One left
+   edge. Text, the logo and dark bands are exactly #081430. Teal is only
+   for things you click (see --cta). The dark theme lives in .dark below
+   and is still reachable through the theme toggle. */
 :root {
-  --background: #f6f8fb;          /* bright cool white page background */
-  --foreground: #0f172a;
-  --card: #ffffff;               /* cards are pure white for contrast */
-  --card-foreground: #0f172a;
+  --background: #f4f4f2;          /* page */
+  --foreground: #081430;          /* ink / navy: all text, bands, logo */
+  --card: #f4f4f2;                /* cards sit flat on the page */
+  --card-foreground: #081430;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #0a1f4e;            /* deep navy — primary action colour */
+  --popover-foreground: #081430;
+  --primary: #081430;             /* navy: active states, bars, accents */
   --primary-foreground: #ffffff;
-  --secondary: #eff3f8;
-  --secondary-foreground: #0f172a;
-  --muted: #eff3f8;
-  --muted-foreground: #52627a;
-  --accent: #e5edf6;
-  --accent-foreground: #0f172a;
-  --destructive: #dc2626;
+  --secondary: #eaeae6;           /* quiet button */
+  --secondary-foreground: #081430;
+  --muted: #edede9;               /* tracks, empty bars */
+  --muted-foreground: #5f5f5b;    /* body copy, labels */
+  --accent: #eaeae6;
+  --accent-foreground: #081430;
+  --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #e0e7f0;             /* lighter hairline borders — crisper cards */
-  --input: #d6e0ea;
-  --ring: #0a1f4e;
-  --chart-1: oklch(0.6 0.13 190);
-  --chart-2: oklch(0.58 0.13 160);
-  --chart-3: oklch(0.62 0.12 85);
-  --chart-4: oklch(0.55 0.15 250);
-  --chart-5: oklch(0.55 0.13 310);
-  --radius: 0.625rem;
-  --sidebar: #ffffff;
-  --sidebar-foreground: #0f172a;
-  --sidebar-primary: #0d9488;
+  --border: #e2e1db;              /* hairline */
+  --input: #cfcfc8;               /* input underline */
+  --ring: #081430;
+  --chart-1: #081430;
+  --chart-2: #4a5878;
+  --chart-3: #9a9a95;
+  --chart-4: #c4c4bd;
+  --chart-5: #6e6e69;
+  --radius: 1.25rem;              /* 20px soft surfaces */
+  --sidebar: #f4f4f2;
+  --sidebar-foreground: #081430;
+  --sidebar-primary: #081430;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f1f5f9;
-  --sidebar-accent-foreground: #0f172a;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #0d9488;
+  --sidebar-accent: #eaeae6;
+  --sidebar-accent-foreground: #081430;
+  --sidebar-border: #e2e1db;
+  --sidebar-ring: #081430;
 
   /* Custom tokens */
-  --surface: #ffffff;
-  --surface-foreground: #0f172a;
-  --glow: rgba(13, 148, 136, 0.12);
-  --success: #059669;
-  --warning: #d97706;
-  /* Brand teal — data accents / highlights only (NOT primary buttons in
-     light mode, which are navy). Slightly deeper for contrast on light. */
-  --brand-teal: #0d9488;
-  /* Deep navy — primary action colour in light mode. */
-  --brand-navy: #0a1f4e;
+  --surface: #ffffff;             /* product mock, white wells */
+  --surface-2: #fafaf8;           /* side panel, input fill */
+  --surface-foreground: #081430;
+  --faint: #6e6e69;               /* quietest text, AA on the page */
+  --track: #e4e4de;
+  --quiet: #eaeae6;               /* quiet button */
+  --quiet-hover: #e1e1dc;
+  --cta: #2ee9d9;                 /* teal: only for things you click */
+  --cta-hover: #5ff0e2;
+  --cta-foreground: #04211f;
+  --band: #081430;                /* full-width dark bands */
+  --band-foreground: #ffffff;
+  --band-muted: #9ba7b4;          /* on-dark secondary text */
+  --band-line: rgba(255, 255, 255, 0.1);
+  --band-track: rgba(255, 255, 255, 0.12);
+  --glow: transparent;
+  /* Status colours are not in the design spec. They stay for meaning
+     (losses, warnings), deepened to pass AA on #F4F4F2. */
+  --success: #146c43;
+  --warning: #9a5b00;
+  --brand-teal: #2ee9d9;
+  --brand-navy: #081430;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
@@ -103,11 +115,26 @@
      (dark primary is teal), but keep the token defined for completeness. */
   --brand-teal: #2dd4bf;
   --brand-navy: #0a1f4e;
+  --surface-2: oklch(0.2 0.015 260);
+  --faint: oklch(0.6 0.01 260);
+  --track: oklch(0.25 0.02 260);
+  --quiet: oklch(0.22 0.02 260);
+  --quiet-hover: oklch(0.26 0.02 260);
+  --cta: #2ee9d9;
+  --cta-hover: #5ff0e2;
+  --cta-foreground: #04211f;
+  --band: oklch(0.16 0.015 260);
+  --band-foreground: oklch(0.95 0.005 260);
+  --band-muted: oklch(0.7 0.01 260);
+  --band-line: rgba(255, 255, 255, 0.1);
+  --band-track: rgba(255, 255, 255, 0.12);
 }
 
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
-  --font-mono: 'Geist Mono', 'Geist Mono Fallback';
+  --font-sans: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-heading: var(--font-jakarta), 'Plus Jakarta Sans', var(--font-inter), system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -148,6 +175,20 @@
   --color-surface-foreground: var(--surface-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-surface-2: var(--surface-2);
+  --color-faint: var(--faint);
+  --color-track: var(--track);
+  --color-quiet: var(--quiet);
+  --color-quiet-hover: var(--quiet-hover);
+  --color-cta: var(--cta);
+  --color-cta-hover: var(--cta-hover);
+  --color-cta-foreground: var(--cta-foreground);
+  --color-band: var(--band);
+  --color-band-foreground: var(--band-foreground);
+  --color-band-muted: var(--band-muted);
+  --color-band-line: var(--band-line);
+  --color-band-track: var(--band-track);
+  --color-navy: #081430;
 }
 
 @layer base {
@@ -156,7 +197,42 @@
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline-color: var(--ring);
+  }
+}
+
+@utility font-heading {
+  font-family: var(--font-heading);
+}
+@utility num {
+  font-variant-numeric: tabular-nums;
+}
+@utility wrap {
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+/* Small uppercase label: 11.5 to 12px, .06em, 600 */
+@utility eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 
 /* ── Print styles for BRRRR report ─────────────────────────────────────
@@ -483,31 +559,223 @@
   animation: account-pop-in 0.15s ease both;
 }
 
-/* ── Light-mode polish (Feature 1, Section 4) ────────────────────────── */
+/* ── Light theme: flat, open, hairlines only ─────────────────────────
+   Unlayered on purpose: these rules win over Tailwind utilities, so the
+   hundreds of existing <Card> uses become open sections without editing
+   each one. Dark mode keeps its boxed cards. */
 
-/* Light-mode atmosphere — soft navy→teal washes at the top of the page so
-   the bright background has depth instead of reading flat. background-image
-   only, so it coexists with the bg-background utility (background-color)
-   and never renders in dark mode. Pages whose wrappers paint a solid
-   bg-background add their own local gradient band (see .light-header-wash). */
-html:not(.dark) body {
-  background-image:
-    radial-gradient(1100px 420px at 12% -80px, rgba(10, 31, 78, 0.07), transparent 65%),
-    radial-gradient(900px 380px at 88% -60px, rgba(13, 148, 136, 0.06), transparent 60%);
-  background-repeat: no-repeat;
+/* No drop shadows anywhere in the light theme. Focus rings use
+   --tw-ring-shadow, which is left alone. */
+html:not(.dark) * {
+  --tw-shadow: 0 0 #0000;
+  --tw-inset-shadow: 0 0 #0000;
 }
 
-/* Reusable light-only header wash — a gradient band for pages that cover
-   the body with an opaque bg-background wrapper (analyse, login). The
-   wrapper must be position:relative; the band sits behind the content. */
-html:not(.dark) .light-header-wash::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 420px;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(10, 31, 78, 0.06) 0%, rgba(13, 148, 136, 0.03) 45%, transparent 100%);
+/* Cards: no box. A hairline on top and space do the grouping. */
+html:not(.dark) [data-slot="card"] {
+  background-color: transparent;
+  background-image: none;
+  border-radius: 0;
+  border-style: solid;
+  border-width: 1px 0 0 0;
+  border-color: var(--border);
+  padding-top: 22px;
+  padding-bottom: 4px;
+}
+/* Status cards keep their colour on the top rule so the meaning survives. */
+html:not(.dark) [data-slot="card"]:is([class*="amber-"], [class*="warning"]) {
+  border-top-color: #c98a1a;
+}
+html:not(.dark) [data-slot="card"]:is([class*="red-"], [class*="destructive"]) {
+  border-top-color: var(--destructive);
+}
+html:not(.dark) [data-slot="card"]:is([class*="emerald-"], [class*="green-"], [class*="success"]) {
+  border-top-color: var(--success);
+}
+html:not(.dark) [data-slot="card"] > :is([data-slot="card-header"], [data-slot="card-content"], [data-slot="card-footer"]) {
+  padding-left: 0;
+  padding-right: 0;
+}
+/* Card titles read as item titles: Jakarta, navy. */
+html:not(.dark) [data-slot="card-title"] {
+  font-family: var(--font-heading);
+  letter-spacing: -0.02em;
+}
+
+/* Kept as a no-op hook: pages still carry the class, the wash is gone. */
+/* Results page: top-level cards in the main column read as board
+   sections (no rule, 26px heading); in the sidebar they take the small
+   uppercase heading. Nested cards keep the hairline style above. */
+html:not(.dark) .mz-rmain [data-slot="card"]:not([data-slot="card"] *),
+html:not(.dark) .mz-rside [data-slot="card"]:not([data-slot="card"] *) {
+  border-top-width: 0;
+  padding-top: 0;
+}
+html:not(.dark)
+  .mz-rmain
+  [data-slot="card"]:not([data-slot="card"] *)
+  > [data-slot="card-header"]
+  [data-slot="card-title"] {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+html:not(.dark)
+  .mz-rside
+  [data-slot="card"]:not([data-slot="card"] *)
+  > [data-slot="card-header"]
+  [data-slot="card-title"] {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+.light-header-wash {
+  position: relative;
+}
+
+/* ── Motion (all of it honours prefers-reduced-motion) ─────────────────── */
+@keyframes mz-up {
+  from { opacity: 0; transform: translateY(14px); }
+}
+@keyframes mz-fade {
+  from { opacity: 0; }
+}
+@keyframes mz-sx {
+  from { transform: scaleX(0); }
+}
+@keyframes mz-marq {
+  to { transform: translateX(-50%); }
+}
+@keyframes mz-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.72); }
+}
+@keyframes mz-feed {
+  from { opacity: 0; transform: translateX(16px); }
+}
+@keyframes mz-draw {
+  from { stroke-dashoffset: 1; }
+}
+
+/* Sections fade up 16px when scrolled into view (see components/reveal.tsx). */
+[data-reveal] {
+  transition:
+    opacity 0.7s var(--ease-out-quint),
+    transform 0.7s var(--ease-out-quint);
+}
+[data-reveal="out"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+/* Bars grow from the left. */
+.mz-bar {
+  transform-origin: 0 50%;
+  animation: mz-sx 1.2s var(--ease-out-quint) both;
+}
+[data-reveal="out"] .mz-bar {
+  animation: none;
+  transform: scaleX(0);
+}
+
+/* Strategy marquee: slow loop, edges fade, pauses on hover. */
+.mz-marquee {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.mz-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: mz-marq 32s linear infinite;
+}
+.mz-marquee:hover .mz-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Teal pill arrow nudges on hover. */
+.mz-arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+:is(a, button):hover > .mz-arrow {
+  transform: translateX(3px);
+}
+
+/* Deal journey: a dot travels through four phases on a 6s loop. */
+@keyframes mz-journey {
+  0% { left: 0; opacity: 0; }
+  5% { opacity: 1; }
+  12% { left: 0; }
+  25% { left: calc(25% + 8px); }
+  37% { left: calc(25% + 8px); }
+  50% { left: calc(50% + 16px); }
+  62% { left: calc(50% + 16px); }
+  75% { left: calc(75% + 24px); }
+  92% { left: calc(75% + 24px); opacity: 1; }
+  100% { left: calc(75% + 24px); opacity: 0; }
+}
+@keyframes mz-lit {
+  0%, 8% { color: var(--band-muted); }
+  14%, 30% { color: var(--band-foreground); }
+  40%, 100% { color: var(--band-muted); }
+}
+.mz-journey-dot {
+  animation: mz-journey 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@media (min-width: 821px) {
+  .mz-phase-num {
+    animation: mz-lit 6s ease infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  [data-reveal="out"] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .mz-bar,
+  [data-reveal="out"] .mz-bar {
+    animation: none !important;
+    transform: none !important;
+  }
+  .mz-marquee-track {
+    animation: none !important;
+    flex-wrap: wrap;
+    width: auto;
+    row-gap: 4px;
+  }
+  .mz-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .mz-marquee [data-dup] {
+    display: none;
+  }
+  .mz-arrow,
+  :is(a, button):hover > .mz-arrow {
+    transform: none !important;
+    transition: none;
+  }
+  .mz-journey-dot {
+    display: none;
+  }
+  .mz-phase-num {
+    animation: none;
+    color: var(--band-foreground);
+  }
+  .mz-motion,
+  .mz-motion * {
+    animation: none !important;
+  }
 }
 
 /* Leaflet (Article 4 map) popups — OpenStreetMap tiles are already light,

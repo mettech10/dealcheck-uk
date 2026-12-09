@@ -60,7 +60,7 @@ export function DealScorePanel({ result, hideScore = false }: DealScorePanelProp
           {result.criticalFlags.map((flag) => (
             <div
               key={flag.type}
-              className="flex items-start gap-3 rounded-lg border border-red-500/40 bg-red-500/5 p-4"
+              className="flex items-start gap-3 border-l-2 border-destructive py-1 pl-4"
             >
               <AlertTriangle className="mt-0.5 size-5 shrink-0 text-red-600 dark:text-red-400" />
               <div className="flex flex-col gap-1">

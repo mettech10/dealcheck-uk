@@ -62,7 +62,7 @@ export default function Article4MapPage() {
           <Article4Map height={600} />
         </div>
 
-        <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 flex gap-3">
+        <div className="mt-6 border-l-2 border-warning py-1 pl-4 text-sm text-warning flex gap-3">
           <AlertTriangle className="h-5 w-5 flex-shrink-0 mt-0.5" />
           <div>
             <strong>Important:</strong> This map is a guide, not a

@@ -293,8 +293,8 @@ export class DiscoveryAgent extends BaseAgent {
       .map(
         (d) => `
         <tr>
-          <td style="padding:8px 0;color:#ffffff;font-size:14px;">${d.address}</td>
-          <td style="padding:8px 0;color:#2dd4bf;font-size:14px;text-align:right;">
+          <td style="padding:8px 0;color:#081430;font-size:14px;">${d.address}</td>
+          <td style="padding:8px 0;color:#081430;font-size:14px;font-weight:700;text-align:right;">
             ${d.strategy} · ${d.score}/100
           </td>
         </tr>`,
@@ -307,10 +307,10 @@ export class DiscoveryAgent extends BaseAgent {
         searchName ? ` — ${searchName}` : ""
       }`,
       baseTemplate(`
-        <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;text-align:center;">
+        <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;text-align:center;">
           Your discovery search found ${deals.length} strong deal${deals.length === 1 ? "" : "s"}
         </h1>
-        <p style="margin:0 0 24px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+        <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
           Scored ${deals.length === 1 ? "70+" : "70 or above"} by the Metalyzi deal engine.
           Open Discovery to review the full analysis.
         </p>
@@ -318,12 +318,12 @@ export class DiscoveryAgent extends BaseAgent {
         <table width="100%" cellpadding="0" cellspacing="0">
           <tr><td align="center">
             <a href="${siteUrl}/discovery"
-               style="display:inline-block;background:#ffffff;color:#0f0f0f;font-size:15px;font-weight:700;padding:14px 36px;border-radius:8px;text-decoration:none;">
+               style="display:inline-block;background:#081430;color:#ffffff;font-size:15px;font-weight:700;padding:14px 36px;border-radius:999px;text-decoration:none;">
               View Discovery Results
             </a>
           </td></tr>
         </table>
-        <p style="margin:24px 0 0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+        <p style="margin:24px 0 0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
           Scores are automated estimates from area data and platform defaults — always verify
           the numbers against your own assumptions before offering.
         </p>

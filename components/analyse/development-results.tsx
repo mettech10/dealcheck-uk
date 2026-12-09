@@ -183,7 +183,7 @@ export function DevelopmentResults({
   })
 
   return (
-    <div className="flex flex-col gap-6 print-development-root">
+    <div className="flex flex-col gap-16 print-development-root print:gap-6">
       {/* ── Download report button (hidden in print) ───────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
@@ -329,7 +329,7 @@ export function DevelopmentResults({
               {dev.flags.map((f, i) => (
                 <li
                   key={i}
-                  className="flex items-start gap-2 rounded-lg border border-border/60 bg-background/60 px-3 py-2 text-xs"
+                  className="flex items-start gap-2 border-b border-border py-2.5 text-xs"
                 >
                   <span className="mt-0.5">{severityIcon(f.severity)}</span>
                   <span className="text-foreground">{f.message}</span>
@@ -448,7 +448,7 @@ export function DevelopmentResults({
                     </td>
                   </tr>
                 ))}
-                <tr className="border-t-2 border-primary/30 bg-primary/5">
+                <tr className="border-t border-foreground font-bold">
                   <td className="py-2 text-sm font-semibold text-foreground">
                     Total
                   </td>
@@ -524,7 +524,7 @@ export function DevelopmentResults({
               return (
                 <div
                   key={i}
-                  className="flex items-center justify-between rounded-lg border border-border/50 bg-background/60 px-3 py-2 text-sm"
+                  className="flex items-center justify-between border-b border-border py-2.5 text-sm"
                 >
                   <div className="flex items-center gap-2">
                     <span className={`size-3 rounded-full ${color}`} />
@@ -664,7 +664,7 @@ export function DevelopmentResults({
           </div>
           {((dev.salesPeriodMonths ?? 0) > 0 ||
             (dev.absorptionRatePerMonth ?? 0) > 0) && (
-            <div className="mt-4 rounded-md border border-border/60 bg-background/60 p-3 text-xs">
+            <div className="mt-4 border-t border-border pt-3 text-xs">
               <div className="font-semibold text-foreground">Sales Programme</div>
               <div className="mt-1 grid grid-cols-1 gap-1 text-muted-foreground sm:grid-cols-3">
                 <span>
@@ -713,7 +713,7 @@ export function DevelopmentResults({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/60 px-3 py-2">
+            <div className="flex min-w-0 flex-col gap-1 border-t border-border pt-3">
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                 Your Price
               </span>
@@ -721,7 +721,7 @@ export function DevelopmentResults({
                 {formatCurrency(dev.acquisitionPrice)}
               </span>
             </div>
-            <div className="flex flex-col gap-1 rounded-lg border border-primary/40 bg-primary/5 px-3 py-2">
+            <div className="flex min-w-0 flex-col gap-1 border-t-2 border-foreground pt-3">
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
                 Residual Land Value
               </span>
@@ -730,10 +730,8 @@ export function DevelopmentResults({
               </span>
             </div>
             <div
-              className={`flex flex-col gap-1 rounded-lg border px-3 py-2 ${
-                dev.landPremiumOverAsk >= 0
-                  ? "border-emerald-500/40 bg-emerald-500/5"
-                  : "border-red-500/40 bg-red-500/5"
+              className={`flex min-w-0 flex-col gap-1 border-t-2 pt-3 ${
+                dev.landPremiumOverAsk >= 0 ? "border-success" : "border-destructive"
               }`}
             >
               <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -854,7 +852,7 @@ export function DevelopmentResults({
           />
 
           {sensitivityDev && (
-            <div className="grid grid-cols-1 gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 sm:grid-cols-4">
+            <div className="grid grid-cols-1 gap-4 border-y border-foreground py-4 sm:grid-cols-4">
               <DevMiniStat
                 label="Net Profit"
                 base={formatCurrency(dev.grossProfit)}
@@ -998,7 +996,7 @@ function DevMetric({
   positive,
 }: DevMetricProps) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border border-border/60 bg-background/60 p-4">
+    <div className="flex min-w-0 flex-col gap-1 border-t border-border pt-3">
       <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
         {Icon ? <Icon className="size-3.5" /> : null}
         {label}
@@ -1029,7 +1027,7 @@ function CostDetailRow({
   value: number
 }) {
   return (
-    <div className="flex items-center justify-between rounded-md border border-border/40 bg-background/40 px-3 py-2 text-sm">
+    <div className="flex items-center justify-between border-b border-border py-3 text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className={`font-semibold ${value > 0 ? "text-foreground" : "text-muted-foreground/50"}`}>
         {formatCurrency(value)}
@@ -1056,7 +1054,7 @@ function TimelineStep({
           className={`flex size-7 items-center justify-center rounded-full border text-xs font-semibold ${
             terminal
               ? "border-primary bg-primary text-primary-foreground"
-              : "border-primary/40 bg-primary/10 text-primary"
+              : "border-transparent bg-quiet text-foreground"
           }`}
         >
           {index}

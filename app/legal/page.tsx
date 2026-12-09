@@ -143,7 +143,7 @@ export default function LegalPage() {
           <Link
             key={doc.href}
             href={doc.href}
-            className="rounded-lg border border-border/50 p-6 transition-colors hover:border-primary/30"
+            className="rounded-[20px] border border-border p-6 transition-colors hover:border-foreground"
           >
             <h3 className="mb-2 text-base font-semibold text-foreground">
               {doc.title}

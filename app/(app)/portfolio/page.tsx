@@ -84,7 +84,7 @@ export default function PortfolioPage() {
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-xl">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
-            <Image src="/logo-navy.png" alt="Metalyzi" width={32} height={32} className="rounded-lg dark:hidden" />
+            <Image src="/logo-mark-navy.png" alt="Metalyzi" width={32} height={32} className="rounded-lg dark:hidden" />
             <Image src="/logo.png" alt="Metalyzi" width={32} height={32} className="rounded-lg hidden dark:block" />
             <span className="text-lg font-semibold">Metalyzi</span>
           </Link>
@@ -153,7 +153,7 @@ function StatCard({ title, value, icon: Icon, trend }: { title: string; value: s
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="flex items-center gap-2">
-        <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10">
+        <div className="flex size-10 items-center justify-center rounded-lg bg-quiet">
           <Icon className="size-5 text-primary" />
         </div>
         <div>

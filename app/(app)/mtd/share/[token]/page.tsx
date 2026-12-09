@@ -62,7 +62,7 @@ export default function MtdPublicSharePage() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold tracking-tight">Accountant view</h1>
-          <span className="inline-flex items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+          <span className="inline-flex items-center rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning">
             Read-only · not HMRC software
           </span>
         </div>

@@ -34,7 +34,7 @@ export function CreditsPill() {
     return (
       <Link
         href="/account#credits"
-        className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary transition-colors hover:bg-primary/25"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-foreground px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground transition-colors hover:bg-quiet dark:border-0 dark:bg-primary/15 dark:text-primary"
         title="Pro — unlimited analyses"
       >
         <Sparkles className="size-3" />
@@ -55,7 +55,7 @@ export function CreditsPill() {
   return (
     <Link
       href={state.authenticated ? "/account#credits" : "/pricing"}
-      className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/60"
+      className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-quiet px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-quiet-hover dark:border dark:border-border/60 dark:bg-card"
       title={`${totalCredits} analysis credit${totalCredits === 1 ? "" : "s"} remaining`}
     >
       <Zap className="size-3 text-primary" />

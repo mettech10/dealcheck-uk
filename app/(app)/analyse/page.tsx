@@ -1469,6 +1469,294 @@ function AnalysePage() {
   // and we don't tear down state when the overlay lifts.
   const showOverlay = loadingTracker.active && !loadingTracker.isFullyLoaded
 
+  // Results actions (PDF, save, share). Rendered in the results header
+  // when full results show; same buttons and handlers as before.
+  const resultsToolbar = (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Button variant="outline" size="lg" onClick={resetAll}>
+        <ArrowLeft className="size-3.5" />
+        New Analysis
+      </Button>
+
+      {/* Share — branded PNG card, no link to the full results */}
+      {results && formData && (
+        <Button
+          variant="outline"
+          size="lg"
+          onClick={() => setShowShareModal(true)}
+          className="gap-1.5"
+        >
+          <Share2 className="size-3.5" />
+          Share Deal
+        </Button>
+      )}
+
+      {/* Deal Package — the 8-page branded PDF report. Server
+          enforces the tier gate; 401/403 opens the upgrade modal. */}
+      {results && formData && (
+        <Button
+          size="lg"
+          disabled={pdfGenerating || pdfSharing}
+          onClick={async () => {
+            setPdfGenerating(true)
+            try {
+              const pdf = await generateDealPdfBlob()
+              if (!pdf) return
+              const url = URL.createObjectURL(pdf.blob)
+              const a = document.createElement("a")
+              a.href = url
+              a.download = pdf.filename
+              a.click()
+              URL.revokeObjectURL(url)
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "PDF generation failed — please try again.",
+              )
+            } finally {
+              setPdfGenerating(false)
+            }
+          }}
+          className="gap-1.5"
+        >
+          {pdfGenerating ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" />
+              Generating PDF…
+            </>
+          ) : (
+            <>
+              <FileDown className="size-3.5" />
+              Download Deal Package
+            </>
+          )}
+        </Button>
+      )}
+
+      {/* Share the Deal Package PDF through the system share sheet
+          (email, WhatsApp, AirDrop…). Falls back to a download when
+          the browser can't share files. */}
+      {results && formData && (
+        <Button
+          size="lg"
+          variant="outline"
+          disabled={pdfGenerating || pdfSharing}
+          onClick={async () => {
+            setPdfSharing(true)
+            try {
+              const pdf = await generateDealPdfBlob()
+              if (!pdf) return
+              const file = new File([pdf.blob], pdf.filename, {
+                type: "application/pdf",
+              })
+              if (
+                typeof navigator !== "undefined" &&
+                navigator.canShare?.({ files: [file] })
+              ) {
+                try {
+                  await navigator.share({
+                    files: [file],
+                    title: "Metalyzi Deal Package",
+                    text: `Deal analysis — ${formData.address || formData.postcode || "property"}`,
+                  })
+                  return
+                } catch (shareErr) {
+                  // User closed the share sheet — done, no fallback.
+                  if ((shareErr as DOMException)?.name === "AbortError") return
+                  // Any other share failure → download fallback below.
+                }
+              }
+              const url = URL.createObjectURL(pdf.blob)
+              const a = document.createElement("a")
+              a.href = url
+              a.download = pdf.filename
+              a.click()
+              URL.revokeObjectURL(url)
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "PDF share failed — please try again.",
+              )
+            } finally {
+              setPdfSharing(false)
+            }
+          }}
+          className="gap-1.5"
+        >
+          {pdfSharing ? (
+            <>
+              <Loader2 className="size-3.5 animate-spin" />
+              Preparing PDF…
+            </>
+          ) : (
+            <>
+              <Share2 className="size-3.5" />
+              Share PDF
+            </>
+          )}
+        </Button>
+      )}
+
+      {/* Save Deal — primary unlock signal is runAccessLevel
+          (the credit type spent at run time). If the user
+          paid for this analysis (Pro or credit), save is
+          free. Falls back to the older per-deal binding
+          paths only for the historical "floating credit
+          granted after analysis" case. Last resort: upgrade
+          modal. */}
+      {!aiLoading && (results || aiText) && (
+        runAccessLevel === "pro" || runAccessLevel === "credit" ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={savingNow || savedThisRun}
+            onClick={persistAnalysis}
+            className="gap-1.5"
+          >
+            <FileDown className="size-3.5" />
+            {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
+          </Button>
+        ) : userPermissions && userPermissions.canSaveDeals ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={savingNow || savedThisRun}
+            onClick={persistAnalysis}
+            className="gap-1.5"
+          >
+            <FileDown className="size-3.5" />
+            {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
+          </Button>
+        ) : access && access.floatingCredits > 0 ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={savingNow || savedThisRun}
+            onClick={saveAndConsumeCredit}
+            className="gap-1.5"
+          >
+            <FileDown className="size-3.5" />
+            {savedThisRun
+              ? "Saved ✓"
+              : savingNow
+                ? "Saving…"
+                : `Save Deal · use 1 credit (${access.floatingCredits} left)`}
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={() => {
+              setUpgradeReason("save_deal_locked")
+              setShowUpgrade(true)
+            }}
+            className="gap-1.5 border-border/40 text-muted-foreground"
+          >
+            <FileDown className="size-3.5" />
+            Save Deal
+          </Button>
+        )
+      )}
+
+      {/* Save as PDF — primary unlock signal is runAccessLevel
+          (same as Save Deal above). If the user paid for
+          this analysis (Pro or credit), PDF is free — no
+          modal, no extra click. Falls back to per-deal
+          binding paths for the legacy floating-credit case.
+          Server-side PDF gate (per-analysis access) still
+          exists but doesn't fire for the happy path now
+          that the analysis run already consumed the credit
+          to unlock everything. */}
+      {!aiLoading && (results || aiText) && (
+        runAccessLevel === "pro" || runAccessLevel === "credit" ? (
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handleSavePDF}
+            className="gap-1.5"
+          >
+            <FileDown className="size-3.5" />
+            Save as PDF
+          </Button>
+        ) : access?.canExportPDF ? (
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={handleSavePDF}
+            className="gap-1.5"
+          >
+            <FileDown className="size-3.5" />
+            Save as PDF
+          </Button>
+        ) : access && access.floatingCredits > 0 ? (
+          <Button
+            variant="outline"
+            size="lg"
+            onClick={consumeCreditAndExportPDF}
+            className="gap-1.5"
+            title={`Uses 1 of your ${access.floatingCredits} credit${access.floatingCredits === 1 ? "" : "s"}`}
+          >
+            <FileDown className="size-3.5" />
+            Use 1 credit · export PDF
+          </Button>
+        ) : (
+          // NOT disabled — a disabled <button> doesn't dispatch
+          // onClick, which previously made the locked PDF
+          // button look dead. We style it as locked-looking
+          // but keep it clickable so it opens the upgrade
+          // modal, mirroring the Save Deal locked path.
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  setUpgradeReason("pdf_locked")
+                  setShowUpgrade(true)
+                }}
+                className="gap-1.5 text-muted-foreground hover:text-foreground"
+              >
+                <FileDown className="size-3.5" />
+                Save as PDF
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              Upgrade to Pro or buy this analysis to export PDF
+            </TooltipContent>
+          </Tooltip>
+        )
+      )}
+
+      {formData?.address && !(results && formData) && (
+        <span className="text-sm text-muted-foreground">
+          Showing results for{" "}
+          <span className="font-medium text-foreground">
+            {formData.address}
+          </span>
+        </span>
+      )}
+
+      {/* Strategy badge — current strategy at a glance; click jumps
+          to the full strategy switcher (Feature B). */}
+      {formData?.investmentType && (results || aiText) && (
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .getElementById("strategy-switcher")
+              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+          }
+          className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
+          title="Switch strategy"
+        >
+          {STRATEGY_BADGE[formData.investmentType]?.label}
+        </button>
+      )}
+    </div>
+  )
+
   return (
     <>
       {showOverlay && <AnalysisLoadingOverlay />}
@@ -1482,7 +1770,7 @@ function AnalysePage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -1526,12 +1814,12 @@ function AnalysePage() {
             Dismissible via the close button; auto-cleared on next nav. */}
         {paymentBanner && (
           <div
-            className={`mb-6 flex items-start justify-between gap-3 rounded-xl border p-4 text-sm ${
+            className={`mb-6 flex items-start justify-between gap-3 border-l-2 py-1 pl-4 text-sm text-foreground ${
               paymentBanner.kind === "success"
-                ? "border-emerald-500/40 bg-emerald-500/5 text-emerald-200"
+                ? "border-success"
                 : paymentBanner.kind === "cancelled"
-                  ? "border-amber-500/40 bg-amber-500/5 text-amber-200"
-                  : "border-red-500/40 bg-red-500/5 text-red-200"
+                  ? "border-warning"
+                  : "border-destructive"
             }`}
             role="status"
           >
@@ -1541,7 +1829,7 @@ function AnalysePage() {
                   <strong className="font-semibold">✅ Payment confirmed.</strong>{" "}
                   PDF export and saved deal are now unlocked for this analysis.
                   {!paymentBanner.recorded && (
-                    <span className="ml-1 text-emerald-300/80">
+                    <span className="ml-1 text-muted-foreground">
                       Credit is processing — refresh in a moment if the lock
                       icons don&apos;t clear.
                     </span>
@@ -1582,16 +1870,18 @@ function AnalysePage() {
           </div>
         )}
 
-        {/* Page Header */}
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-            Property Deal Analyser
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Paste a listing URL for instant analysis, or enter property details
-            manually.
-          </p>
-        </div>
+        {/* Page Header — the results header takes over once results show */}
+        {!(results && formData) && (
+          <div className="mb-10">
+            <h1 className="font-heading text-[clamp(34px,5vw,52px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground">
+              Analyse a deal
+            </h1>
+            <p className="mt-3 max-w-[560px] text-[15.5px] leading-relaxed text-muted-foreground">
+              Paste a listing link for an instant analysis, or enter the
+              property details yourself.
+            </p>
+          </div>
+        )}
 
         {/* Recent Deals — shown only when not viewing a current analysis */}
         {!hasResults && !isProcessing && (
@@ -1610,13 +1900,14 @@ function AnalysePage() {
 
         {/* Input Mode Selector -- hidden once we have results */}
         {!hasResults && (
-          <div className="mb-8 flex max-w-lg rounded-lg border border-border/50 bg-card p-1">
+          <div className="mb-8 flex max-w-lg gap-0.5 rounded-full bg-quiet p-[3px]">
             <button
               type="button"
               onClick={() => setInputMode("url")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-all ${
+              aria-pressed={inputMode === "url"}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
                 inputMode === "url"
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -1626,9 +1917,10 @@ function AnalysePage() {
             <button
               type="button"
               onClick={() => setInputMode("manual")}
-              className={`flex flex-1 items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-all ${
+              aria-pressed={inputMode === "manual"}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
                 inputMode === "manual"
-                  ? "bg-primary text-primary-foreground shadow-sm"
+                  ? "bg-primary text-primary-foreground"
                   : "text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -1689,7 +1981,7 @@ function AnalysePage() {
               </div>
 
               {/* Supported sites hint */}
-              <div className="rounded-lg border border-border/30 bg-card/50 px-4 py-3">
+              <div className="border-t border-border pt-3">
                 <p className="text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">
                     Supported sites:
@@ -1712,7 +2004,7 @@ function AnalysePage() {
 
             {/* Compact PDF upload row */}
             {!pdfFile ? (
-              <div className="flex items-center gap-3 rounded-lg border border-border/30 bg-card/30 px-4 py-3">
+              <div className="flex items-center gap-3 border-y border-border py-3">
                 <FileUp className="size-4 shrink-0 text-muted-foreground/60" />
                 <span className="text-xs text-muted-foreground">Upload a deal PDF instead</span>
                 <input
@@ -1743,7 +2035,7 @@ function AnalysePage() {
                 </div>
               </div>
             ) : (
-              <div className="flex items-center gap-3 rounded-lg border border-border/30 bg-card/30 px-4 py-3">
+              <div className="flex items-center gap-3 border-y border-border py-3">
                 <FileUp className="size-4 shrink-0 text-primary" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium text-foreground">{pdfFile.name}</p>
@@ -1774,13 +2066,13 @@ function AnalysePage() {
           <div className="max-w-4xl">
             {/* Rental detection notice */}
             {rentalDetected && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg border border-amber-500/30 bg-amber-50 px-4 py-3 dark:bg-amber-950/20">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div className="mb-4 flex items-start gap-3 border-l-2 border-warning py-1 pl-4">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+                  <p className="text-sm font-semibold text-foreground">
                     Rental listing detected — switched to Serviced Accommodation
                   </p>
-                  <p className="mt-0.5 text-xs text-amber-700/80 dark:text-amber-400/70">
+                  <p className="mt-0.5 text-xs text-muted-foreground">
                     This looks like a rental listing
                     {rentalMonthlyRent
                       ? ` at £${rentalMonthlyRent.toLocaleString("en-GB")}/month`
@@ -1809,14 +2101,14 @@ function AnalysePage() {
                         }
                         setRentalDetected(false)
                       }}
-                      className="rounded-md border border-amber-500/30 bg-white px-3 py-1 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100 dark:bg-amber-950/30 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                      className="inline-flex min-h-10 items-center rounded-full bg-quiet px-4 text-xs font-semibold text-foreground transition-colors hover:bg-quiet-hover"
                     >
                       Switch to BTL
                     </button>
                     <button
                       type="button"
                       onClick={() => setRentalDetected(false)}
-                      className="rounded-md px-3 py-1 text-xs text-amber-700/70 transition-colors hover:text-amber-800 dark:text-amber-400/60 dark:hover:text-amber-300"
+                      className="inline-flex min-h-10 items-center rounded-full px-4 text-xs font-semibold text-muted-foreground transition-colors hover:bg-quiet hover:text-foreground"
                     >
                       Dismiss
                     </button>
@@ -1825,7 +2117,7 @@ function AnalysePage() {
                 <button
                   type="button"
                   onClick={() => setRentalDetected(false)}
-                  className="shrink-0 text-amber-600/50 hover:text-amber-800 dark:text-amber-400/40 dark:hover:text-amber-300"
+                  className="shrink-0 text-muted-foreground hover:text-foreground"
                 >
                   <X className="size-4" />
                 </button>
@@ -1833,7 +2125,7 @@ function AnalysePage() {
             )}
 
             {/* Form Panel */}
-            <div className="rounded-xl border border-border/50 bg-card p-6">
+            <div className="rounded-[20px] border border-border bg-surface p-[clamp(18px,3vw,32px)] dark:bg-card">
               <PropertyForm
                 key={scrapedFromUrl ? "prefilled" : "manual"}
                 onSubmit={handleManualSubmit}
@@ -1863,290 +2155,9 @@ function AnalysePage() {
         {/* Results view */}
         {hasResults && (
           <div className="flex flex-col gap-6">
-            {/* Results toolbar */}
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="outline" size="sm" onClick={resetAll}>
-                <ArrowLeft className="size-3.5" />
-                New Analysis
-              </Button>
-
-              {/* Share — branded PNG card, no link to the full results */}
-              {results && formData && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowShareModal(true)}
-                  className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                >
-                  <Share2 className="size-3.5" />
-                  Share Deal
-                </Button>
-              )}
-
-              {/* Deal Package — the 8-page branded PDF report. Server
-                  enforces the tier gate; 401/403 opens the upgrade modal. */}
-              {results && formData && (
-                <Button
-                  size="sm"
-                  disabled={pdfGenerating || pdfSharing}
-                  onClick={async () => {
-                    setPdfGenerating(true)
-                    try {
-                      const pdf = await generateDealPdfBlob()
-                      if (!pdf) return
-                      const url = URL.createObjectURL(pdf.blob)
-                      const a = document.createElement("a")
-                      a.href = url
-                      a.download = pdf.filename
-                      a.click()
-                      URL.revokeObjectURL(url)
-                    } catch (err) {
-                      setError(
-                        err instanceof Error
-                          ? err.message
-                          : "PDF generation failed — please try again.",
-                      )
-                    } finally {
-                      setPdfGenerating(false)
-                    }
-                  }}
-                  className="gap-1.5"
-                >
-                  {pdfGenerating ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Generating PDF…
-                    </>
-                  ) : (
-                    <>
-                      <FileDown className="size-3.5" />
-                      Download Deal Package
-                    </>
-                  )}
-                </Button>
-              )}
-
-              {/* Share the Deal Package PDF through the system share sheet
-                  (email, WhatsApp, AirDrop…). Falls back to a download when
-                  the browser can't share files. */}
-              {results && formData && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={pdfGenerating || pdfSharing}
-                  onClick={async () => {
-                    setPdfSharing(true)
-                    try {
-                      const pdf = await generateDealPdfBlob()
-                      if (!pdf) return
-                      const file = new File([pdf.blob], pdf.filename, {
-                        type: "application/pdf",
-                      })
-                      if (
-                        typeof navigator !== "undefined" &&
-                        navigator.canShare?.({ files: [file] })
-                      ) {
-                        try {
-                          await navigator.share({
-                            files: [file],
-                            title: "Metalyzi Deal Package",
-                            text: `Deal analysis — ${formData.address || formData.postcode || "property"}`,
-                          })
-                          return
-                        } catch (shareErr) {
-                          // User closed the share sheet — done, no fallback.
-                          if ((shareErr as DOMException)?.name === "AbortError") return
-                          // Any other share failure → download fallback below.
-                        }
-                      }
-                      const url = URL.createObjectURL(pdf.blob)
-                      const a = document.createElement("a")
-                      a.href = url
-                      a.download = pdf.filename
-                      a.click()
-                      URL.revokeObjectURL(url)
-                    } catch (err) {
-                      setError(
-                        err instanceof Error
-                          ? err.message
-                          : "PDF share failed — please try again.",
-                      )
-                    } finally {
-                      setPdfSharing(false)
-                    }
-                  }}
-                  className="gap-1.5"
-                >
-                  {pdfSharing ? (
-                    <>
-                      <Loader2 className="size-3.5 animate-spin" />
-                      Preparing PDF…
-                    </>
-                  ) : (
-                    <>
-                      <Share2 className="size-3.5" />
-                      Share PDF
-                    </>
-                  )}
-                </Button>
-              )}
-
-              {/* Save Deal — primary unlock signal is runAccessLevel
-                  (the credit type spent at run time). If the user
-                  paid for this analysis (Pro or credit), save is
-                  free. Falls back to the older per-deal binding
-                  paths only for the historical "floating credit
-                  granted after analysis" case. Last resort: upgrade
-                  modal. */}
-              {!aiLoading && (results || aiText) && (
-                runAccessLevel === "pro" || runAccessLevel === "credit" ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={savingNow || savedThisRun}
-                    onClick={persistAnalysis}
-                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <FileDown className="size-3.5" />
-                    {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
-                  </Button>
-                ) : userPermissions && userPermissions.canSaveDeals ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={savingNow || savedThisRun}
-                    onClick={persistAnalysis}
-                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <FileDown className="size-3.5" />
-                    {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
-                  </Button>
-                ) : access && access.floatingCredits > 0 ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={savingNow || savedThisRun}
-                    onClick={saveAndConsumeCredit}
-                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <FileDown className="size-3.5" />
-                    {savedThisRun
-                      ? "Saved ✓"
-                      : savingNow
-                        ? "Saving…"
-                        : `Save Deal · use 1 credit (${access.floatingCredits} left)`}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setUpgradeReason("save_deal_locked")
-                      setShowUpgrade(true)
-                    }}
-                    className="gap-1.5 border-border/40 text-muted-foreground"
-                  >
-                    <FileDown className="size-3.5" />
-                    Save Deal
-                  </Button>
-                )
-              )}
-
-              {/* Save as PDF — primary unlock signal is runAccessLevel
-                  (same as Save Deal above). If the user paid for
-                  this analysis (Pro or credit), PDF is free — no
-                  modal, no extra click. Falls back to per-deal
-                  binding paths for the legacy floating-credit case.
-                  Server-side PDF gate (per-analysis access) still
-                  exists but doesn't fire for the happy path now
-                  that the analysis run already consumed the credit
-                  to unlock everything. */}
-              {!aiLoading && (results || aiText) && (
-                runAccessLevel === "pro" || runAccessLevel === "credit" ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSavePDF}
-                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <FileDown className="size-3.5" />
-                    Save as PDF
-                  </Button>
-                ) : access?.canExportPDF ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleSavePDF}
-                    className="gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
-                  >
-                    <FileDown className="size-3.5" />
-                    Save as PDF
-                  </Button>
-                ) : access && access.floatingCredits > 0 ? (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={consumeCreditAndExportPDF}
-                    className="gap-1.5 border-primary/40 bg-primary/10 text-primary hover:bg-primary/15"
-                    title={`Uses 1 of your ${access.floatingCredits} credit${access.floatingCredits === 1 ? "" : "s"}`}
-                  >
-                    <FileDown className="size-3.5" />
-                    Use 1 credit · export PDF
-                  </Button>
-                ) : (
-                  // NOT disabled — a disabled <button> doesn't dispatch
-                  // onClick, which previously made the locked PDF
-                  // button look dead. We style it as locked-looking
-                  // but keep it clickable so it opens the upgrade
-                  // modal, mirroring the Save Deal locked path.
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setUpgradeReason("pdf_locked")
-                          setShowUpgrade(true)
-                        }}
-                        className="gap-1.5 border-border/40 text-muted-foreground hover:text-foreground"
-                      >
-                        <FileDown className="size-3.5" />
-                        Save as PDF
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      Upgrade to Pro or buy this analysis to export PDF
-                    </TooltipContent>
-                  </Tooltip>
-                )
-              )}
-
-              {formData?.address && (
-                <span className="text-sm text-muted-foreground">
-                  Showing results for{" "}
-                  <span className="font-medium text-foreground">
-                    {formData.address}
-                  </span>
-                </span>
-              )}
-
-              {/* Strategy badge — current strategy at a glance; click jumps
-                  to the full strategy switcher (Feature B). */}
-              {formData?.investmentType && (results || aiText) && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    document
-                      .getElementById("strategy-switcher")
-                      ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary transition-colors hover:bg-primary/15"
-                  title="Switch strategy"
-                >
-                  {STRATEGY_BADGE[formData.investmentType]?.label}
-                </button>
-              )}
-            </div>
+            {/* Results toolbar: inside the results header when the full
+                results render, standalone for the AI-text-only view. */}
+            {!(results && formData) && resultsToolbar}
 
             {/* Property listing card — standalone only in the AI-text-only
                 view; with full results it lives inside the deal-summary
@@ -2182,12 +2193,13 @@ function AnalysePage() {
                   setShowUpgrade(true)
                 }}
                 savedAnalysisId={savedAnalysisId}
+                headerActions={resultsToolbar}
               />
             ) : (
               /* URL mode -- AI text only (no structured data from backend) */
-              <div className="rounded-xl border border-primary/20 bg-card p-6">
+              <div className="border-t border-border pt-6">
                 <div className="mb-4 flex items-center gap-2">
-                  <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10">
+                  <div className="flex size-8 items-center justify-center rounded-full bg-quiet">
                     <BarChart3 className="size-4 text-primary" />
                   </div>
                   <h3 className="text-base font-semibold text-foreground">
@@ -2204,7 +2216,7 @@ function AnalysePage() {
             )}
 
             {error && (
-              <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+              <div className="border-l-2 border-destructive py-1 pl-4 text-sm text-destructive">
                 <div>{error}</div>
                 <button
                   type="button"

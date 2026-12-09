@@ -50,7 +50,7 @@ export function CreditsCard({
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-full bg-primary/15">
+            <div className="flex size-8 items-center justify-center rounded-full bg-quiet">
               <Zap className="size-4 text-primary" />
             </div>
             <div>
@@ -65,7 +65,7 @@ export function CreditsCard({
         {/* Big number / unlimited badge */}
         {isUnlimited ? (
           <div className="flex flex-col gap-1">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-sm font-semibold text-primary">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-quiet px-3 py-1 text-sm font-semibold text-primary">
               <Sparkles className="size-3.5" />
               PRO — Unlimited
             </div>
@@ -98,9 +98,9 @@ export function CreditsCard({
           </div>
         ) : (
           <div className="flex flex-col gap-2">
-            <span className="text-5xl font-bold text-amber-500">0</span>
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-2.5 text-sm text-amber-200">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <span className="text-5xl font-bold text-warning">0</span>
+            <div className="flex items-start gap-2 border-l-2 border-warning py-1 pl-4 text-sm text-foreground">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <span>
                 You&apos;ve used all your free analyses this month. Buy a
                 one-off analysis or go Pro for unlimited.

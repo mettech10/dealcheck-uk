@@ -1,99 +1,40 @@
-"use client"
-
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { ArrowRight, Sparkles } from "lucide-react"
-import { motion } from "framer-motion"
-import { ScrollReveal, PulseElement } from "@/components/animations"
+import { Reveal } from "@/components/mz/reveal"
+import { TIERS_BY_ID } from "@/lib/tiers"
 
+const perMonth = TIERS_BY_ID.free.freeAnalysesPerMonth ?? 3
+
+/** Closing call to action: a full-width dark band. */
 export function CTA() {
   return (
-    <section className="pt-12 pb-24 md:pt-16 md:pb-32">
-      <div className="mx-auto max-w-7xl px-6">
-        <ScrollReveal>
-          <motion.div 
-            className="relative overflow-hidden rounded-2xl border border-primary/20 bg-primary/5 px-8 py-16 text-center md:px-16 md:py-20"
-            whileHover={{ scale: 1.01 }}
-            transition={{ duration: 0.3 }}
+    <section className="mt-[88px] bg-band text-band-foreground" aria-labelledby="cta-h">
+      <Reveal className="wrap py-[52px] min-[641px]:py-16">
+        <h2 id="cta-h" className="max-w-[640px] text-[clamp(34px,5.4vw,54px)] font-extrabold leading-[1.02] tracking-[-0.03em]">
+          Start Analysing Deals Today
+        </h2>
+        <p className="mb-7 mt-4 max-w-[520px] leading-[1.65] text-band-muted">
+          Run {perMonth} deal analyses free every month, no card required. Upgrade when you need more:
+          unlimited analyses, PDF reports and saved deals.
+        </p>
+        <Link
+          href="/analyse"
+          className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-cta px-[26px] text-[15px] font-bold text-cta-foreground transition-[background-color,transform] duration-200 hover:bg-cta-hover focus-visible:outline-white active:scale-[0.98] motion-reduce:active:scale-100"
+        >
+          Get Started Free <span className="mz-arrow" aria-hidden>→</span>
+        </Link>
+        <div className="mt-5 text-[13.5px] text-band-muted">
+          <a
+            href="mailto:contact@metalyzi.co.uk"
+            className="font-semibold text-band-foreground underline underline-offset-[3px] focus-visible:outline-white"
           >
-            {/* Glow effect */}
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,oklch(0.75_0.15_190_/_0.08)_0%,transparent_70%)]" />
-            {/* Light-mode gradient — diagonal navy→teal tint so the panel
-                reads as a designed surface rather than flat grey. */}
-            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(10,31,78,0.08)_0%,rgba(13,148,136,0.05)_55%,rgba(13,148,136,0.09)_100%)] dark:hidden" />
-
-            <div className="relative">
-              <motion.div 
-                className="mb-4 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary"
-                initial={{ scale: 0.9, opacity: 0 }}
-                whileInView={{ scale: 1, opacity: 1 }}
-                transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                viewport={{ once: true }}
-              >
-                <motion.div
-                  animate={{ rotate: [0, 20, -20, 0], scale: [1, 1.2, 1] }}
-                  transition={{ duration: 2, repeat: Infinity }}
-                >
-                  <Sparkles className="size-4" />
-                </motion.div>
-                Live Now
-              </motion.div>
-
-              <motion.h2
-                className="text-balance text-3xl font-bold tracking-tight text-foreground md:text-4xl"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.2 }}
-                viewport={{ once: true }}
-              >
-                Start Analysing Deals Today
-              </motion.h2>
-
-              <motion.p
-                className="mx-auto mt-4 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.4 }}
-                viewport={{ once: true }}
-              >
-                Run 3 deal analyses free every month — no card required. Upgrade
-                when you need the full toolkit (all 6 strategies, AI insights,
-                PDF reports).
-              </motion.p>
-
-              <motion.div
-                className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 0.6 }}
-                viewport={{ once: true }}
-              >
-                <PulseElement>
-                  <Button asChild size="xl">
-                    <Link href="/analyse">
-                      Start for Free
-                      <motion.span
-                        animate={{ x: [0, 5, 0] }}
-                        transition={{ duration: 1.5, repeat: Infinity }}
-                      >
-                        <ArrowRight className="size-4 ml-2" />
-                      </motion.span>
-                    </Link>
-                  </Button>
-                </PulseElement>
-
-                <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-                  <Button asChild size="xl" variant="outline">
-                    <Link href="#pricing">
-                      See Pricing
-                    </Link>
-                  </Button>
-                </motion.div>
-              </motion.div>
-            </div>
-          </motion.div>
-        </ScrollReveal>
-      </div>
+            contact@metalyzi.co.uk
+          </a>
+          <span aria-hidden>{"  |  "}</span>
+          <a href="tel:+447949588127" className="text-band-foreground focus-visible:outline-white">
+            +44 7949 588127
+          </a>
+        </div>
+      </Reveal>
     </section>
   )
 }

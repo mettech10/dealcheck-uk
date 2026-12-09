@@ -10,7 +10,22 @@ import BetaBanner from '@/components/BetaBanner'
 import { ReferralCapture } from '@/components/referral-capture'
 import { AppShellProvider } from '@/components/app-shell-context'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
+
+// Two fonts: Plus Jakarta Sans for headings and numbers, Inter for body text.
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+})
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-inter',
+  display: 'swap',
+})
 
 /**
  * Canonical origin for metadata. MUST be the host that serves a direct 200 —
@@ -82,7 +97,7 @@ export default async function RootLayout({
   return (
     // suppressHydrationWarning: next-themes sets the theme class on <html>
     // before hydration, which would otherwise trip React's mismatch warning.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${inter.variable}`}>
       <head>
         {/* Website Analytics tracking beacon (Convex). Loaded async after the
             page is interactive — equivalent to the provider's async <head>
@@ -94,14 +109,15 @@ export default async function RootLayout({
         />
       </head>
       <body className="font-sans antialiased bg-background text-foreground flex min-h-screen flex-col">
-        {/* Dark remains the default for all users; the choice persists to
-            localStorage ("metalyzi-theme"). next-themes injects a blocking
+        {/* Light is the default (approved redesign, 9 Dec 2026). A saved
+            choice in localStorage ("metalyzi-theme") still wins, so anyone
+            who picked dark keeps it. next-themes injects a blocking
             pre-paint script, so there's never a flash of the wrong theme.
-            enableSystem is off — we honour the saved choice or default dark,
-            not the OS setting. */}
+            enableSystem is off: we honour the saved choice or default
+            light, not the OS setting. */}
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
+          defaultTheme="light"
           enableSystem={false}
           storageKey="metalyzi-theme"
           disableTransitionOnChange

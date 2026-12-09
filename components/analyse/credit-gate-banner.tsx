@@ -73,7 +73,7 @@ export function CreditGateBanner() {
 
   if (blocked) {
     return (
-      <div className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+      <div className="mb-6 flex flex-col gap-3 border-l-2 border-warning py-1 pl-4 text-sm text-foreground">
         <p className="font-medium">
           {state.tier === "free"
             ? `You've used your ${state.freeLimit} free analyses this month.`
@@ -89,14 +89,14 @@ export function CreditGateBanner() {
           <button
             type="button"
             onClick={() => openCheckout("pay_per_analysis")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-cta px-4 text-xs font-bold text-cta-foreground transition-colors hover:bg-cta-hover"
           >
             Buy 1 Analysis — £2.99
           </button>
           <button
             type="button"
             onClick={() => openCheckout("pro")}
-            className="inline-flex items-center gap-1.5 rounded-md border border-border/40 px-3 py-1.5 text-xs text-foreground transition-colors hover:bg-foreground/5"
+            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-quiet px-4 text-xs font-semibold text-foreground transition-colors hover:bg-quiet-hover"
           >
             Go Pro — £19.99/month
           </button>
@@ -107,7 +107,7 @@ export function CreditGateBanner() {
 
   // oneLeft path
   return (
-    <div className="mb-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-200">
+    <div className="mb-6 border-l-2 border-warning py-1 pl-4 text-sm text-foreground">
       You have <strong>1</strong> analysis credit remaining.
     </div>
   )

@@ -34,7 +34,7 @@ function RegionalBenchmarkCard({
       </CardHeader>
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-lg bg-muted/50 p-3">
+          <div className="min-w-0 border-t border-border pt-3">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Gross Yield</span>
               <span className={`text-xs font-medium ${yieldBetter ? 'text-success' : 'text-destructive'}`}>
@@ -47,7 +47,7 @@ function RegionalBenchmarkCard({
             </div>
           </div>
 
-          <div className="rounded-lg bg-muted/50 p-3">
+          <div className="min-w-0 border-t border-border pt-3">
             <div className="flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Monthly Cashflow</span>
               <span className={`text-xs font-medium ${cashflowBetter ? 'text-success' : 'text-destructive'}`}>
@@ -141,7 +141,7 @@ function SensitivityAnalysisPanel({ data, backendData }: { data: any, backendDat
       </CardHeader>
       <CardContent>
         <div className="grid gap-4 sm:grid-cols-3 mb-4">
-          <div className="rounded-lg bg-muted/30 p-3">
+          <div className="min-w-0 border-t border-border pt-3">
             <label className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Mortgage Rate</span>
               <span className="font-semibold">{scenario.mortgageRate.toFixed(1)}%</span>
@@ -157,7 +157,7 @@ function SensitivityAnalysisPanel({ data, backendData }: { data: any, backendDat
             />
           </div>
 
-          <div className="rounded-lg bg-muted/30 p-3">
+          <div className="min-w-0 border-t border-border pt-3">
             <label className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Monthly Rent</span>
               <span className="font-semibold">£{scenario.monthlyRent.toFixed(0)}</span>
@@ -173,7 +173,7 @@ function SensitivityAnalysisPanel({ data, backendData }: { data: any, backendDat
             />
           </div>
 
-          <div className="rounded-lg bg-muted/30 p-3">
+          <div className="min-w-0 border-t border-border pt-3">
             <label className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Vacancy Rate</span>
               <span className="font-semibold">{scenario.vacancyRate.toFixed(1)}%</span>

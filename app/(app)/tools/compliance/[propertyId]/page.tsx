@@ -195,7 +195,7 @@ export default function PropertyCompliancePage() {
           <ComplianceDisclaimerBanner compact />
 
           {loadError && (
-            <div className="flex items-start gap-3 rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm">
+            <div className="flex items-start gap-3 border-l-2 border-destructive py-1 pl-4 text-sm">
               <AlertTriangle className="mt-0.5 size-4 text-destructive" />
               <div className="flex flex-1 flex-col gap-2">
                 <p className="text-foreground">{loadError}</p>
@@ -396,7 +396,7 @@ function ObligationRow({
         </div>
 
         {row.evidence.length > 0 && (
-          <ul className="flex flex-col gap-1.5 rounded-md border border-border/40 bg-background/40 p-2">
+          <ul className="flex flex-col gap-1.5 border-t border-border pt-2">
             {row.evidence.map((ev) => (
               <li
                 key={ev.id}
