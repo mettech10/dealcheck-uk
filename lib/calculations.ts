@@ -5,6 +5,7 @@ import { calculateDevelopment } from "./developmentCalculations"
 import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
+import { seasonalRevenue } from "./saSeasonality"
 import { flipPersonalTax } from "./flipTax"
 
 export interface SdltOptions {
@@ -269,9 +270,14 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     // the headline metrics collapsing to 0% / "-103% CoC" when the legacy
     // saMonthlySARevenue field is unset but the SA inputs are present.
     const derivedRevenue = (data.saNightlyRate ?? 0) * ((data.saOccupancyRate ?? 0) / 100) * 30
-    const saRevenue = (data.saMonthlySARevenue && data.saMonthlySARevenue > 0)
-      ? data.saMonthlySARevenue
-      : derivedRevenue
+    // P3-05: a monthly occupancy/ADR curve, when present, replaces the flat model.
+    const saSeasonality = seasonalRevenue(data.saMonthlyCurve) ?? undefined
+    const saRevenueBasis = saSeasonality ? ("seasonal" as const) : ("flat" as const)
+    const saRevenue = saSeasonality
+      ? saSeasonality.monthlyAverage
+      : (data.saMonthlySARevenue && data.saMonthlySARevenue > 0)
+        ? data.saMonthlySARevenue
+        : derivedRevenue
 
     // ── SA Operating Costs (from detailed form fields) ──
     const platformFee     = saRevenue * ((data.saPlatformFeePercent ?? 15) / 100)
@@ -327,6 +333,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         cashOnCashReturn,
         annualRunningCosts: Math.round(monthlyExpenses * 12 * 100) / 100,
         monthlyRunningCosts: monthlyExpenses,
+        saRevenueBasis,
+        ...(saSeasonality ? { saSeasonality } : {}),
         fiveYearProjection: [],
       }
     }
@@ -410,6 +418,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       cashOnCashReturn,
       annualRunningCosts: Math.round(monthlyOpCosts * 12 * 100) / 100,
       monthlyRunningCosts: monthlyOpCosts,
+      saRevenueBasis,
+      ...(saSeasonality ? { saSeasonality } : {}),
       fiveYearProjection,
     }
   }
@@ -840,8 +850,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // field wasn't auto-filled, mirroring the standalone R2SA branch.
   const saDerivedRevenue =
     (data.saNightlyRate ?? 0) * ((data.saOccupancyRate ?? 0) / 100) * 30
-  const saRevenue =
-    data.saMonthlySARevenue && data.saMonthlySARevenue > 0
+  const brrSaSeasonality = isBrrSa ? (seasonalRevenue(data.saMonthlyCurve) ?? undefined) : undefined
+  const saRevenue = brrSaSeasonality
+    ? brrSaSeasonality.monthlyAverage
+    : data.saMonthlySARevenue && data.saMonthlySARevenue > 0
       ? data.saMonthlySARevenue
       : saDerivedRevenue
 
@@ -1192,6 +1204,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     cashOnCashReturn,
     annualRunningCosts,
     monthlyRunningCosts,
+    ...(isBrrSa
+      ? { saRevenueBasis: brrSaSeasonality ? ("seasonal" as const) : ("flat" as const), ...(brrSaSeasonality ? { saSeasonality: brrSaSeasonality } : {}) }
+      : {}),
     refinancedMortgageAmount,
     brrrrRefinanceLoanByLtv,
     brrrrRefinanceLoanByIcr,

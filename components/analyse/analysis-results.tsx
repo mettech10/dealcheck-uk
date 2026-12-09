@@ -32,6 +32,7 @@ import { StrategySwitcher } from "./strategy-switcher"
 import { EpcBadge } from "./epc-badge"
 import { PropertyComparables, type ComparablesLoadedData } from "./property-comparables"
 import { SAComparables } from "./sa-comparables"
+import { SaSeasonalityCard } from "./sa-seasonality-card"
 import { SAAreaIntelligence } from "./sa-area-intelligence"
 import { HmoComparables } from "./hmo-comparables"
 import { AiAreaAnalysisCard } from "./ai-area-analysis-card"
@@ -1608,6 +1609,7 @@ export function AnalysisResults({
   savedAnalysisId,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
+  const [saComps, setSaComps] = useState<Array<{ occupancyPct: number; adr: number }> | null>(null)
 
   // ── Deal Package PDF evidence — merged from independent sources ──────
   // Sold/rental comps (PropertyComparables), ARV comps (GdvComparables via
@@ -1900,6 +1902,9 @@ export function AnalysisResults({
         taxName={results.sdltTaxName}
         notes={results.sdltNotes}
       />
+
+      {/* ── SA revenue model (P3-05): seasonality, range, rules ──────── */}
+      <SaSeasonalityCard data={data} results={results} comps={saComps} />
 
       {/* ── Full Financial Breakdown — SA / R2SA ────────────────────── */}
       {data.investmentType === "r2sa" && (() => {
@@ -2660,6 +2665,7 @@ export function AnalysisResults({
               <SAComparables
                 postcode={data.postcode}
                 bedrooms={data.bedrooms}
+                onListingsLoaded={setSaComps}
               />
             ) : (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">

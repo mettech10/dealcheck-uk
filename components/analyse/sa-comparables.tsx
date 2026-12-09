@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useLoadingTracker } from "@/lib/useLoadingTracker"
 import {
   Card,
@@ -94,9 +94,14 @@ function extractNightlyRate(listing: AirroiListing): number {
 interface SAComparablesProps {
   postcode: string
   bedrooms: number
+  /** AirROI comparable listings (occupancy %, nightly rate) for the revenue range (P3-05). */
+  onListingsLoaded?: (comps: Array<{ occupancyPct: number; adr: number }>) => void
 }
 
-export function SAComparables({ postcode, bedrooms }: SAComparablesProps) {
+export function SAComparables({ postcode, bedrooms, onListingsLoaded }: SAComparablesProps) {
+  // Ref so a new callback identity never re-triggers the fetch.
+  const onListingsLoadedRef = useRef(onListingsLoaded)
+  onListingsLoadedRef.current = onListingsLoaded
   const [listings, setListings] = useState<SAListing[]>([])
   const [summary, setSummary] = useState<SASummary | null>(null)
   const [fallbackUrl, setFallbackUrl] = useState("")
@@ -132,6 +137,11 @@ export function SAComparables({ postcode, bedrooms }: SAComparablesProps) {
         // Airroi data (may be null if API unavailable)
         setAirroiMarket(data.airroiMarket || null)
         setAirroiListings(data.airroiListings || [])
+        onListingsLoadedRef.current?.(
+          ((data.airroiListings || []) as AirroiListing[])
+            .map((l) => ({ occupancyPct: l.occupancyRate, adr: extractNightlyRate(l) }))
+            .filter((c) => c.occupancyPct > 0 && c.adr > 0),
+        )
       })
       .catch(() => {
         setFallbackUrl(

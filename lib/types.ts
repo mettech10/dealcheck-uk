@@ -190,6 +190,8 @@ export interface PropertyFormData {
   saOwnershipType?: "own" | "rent-to-sa"
   saNightlyRate?: number      // average nightly rate £
   saOccupancyRate?: number    // expected occupancy % (0-100)
+  /** Monthly occupancy / ADR curve (P3-05, e.g. from AirROI). When present, SA revenue is seasonal. */
+  saMonthlyCurve?: import("./saSeasonality").SaMonth[]
   saPlatformFeePercent?: number // Airbnb/Booking commission %
   saCleaningCostPerStay?: number // cleaning cost per turnover £
   saAvgStayLengthNights?: number // average guest stay duration in nights
@@ -437,6 +439,9 @@ export interface CalculationResults {
   // lib/developmentCalculations.ts for the DevelopmentResult shape.
   development?: import("./developmentCalculations").DevelopmentResult
 
+  /** SA revenue basis (P3-05): "seasonal" from a monthly curve, else "flat". */
+  saRevenueBasis?: "seasonal" | "flat"
+  saSeasonality?: import("./saSeasonality").SaSeasonalRevenue
   // Projections
   fiveYearProjection: YearProjection[]
 }

@@ -90,6 +90,10 @@ export const propertyFormSchema = z.object({
   saOwnershipType: z.enum(["own", "rent-to-sa"]).optional(),
   saNightlyRate: z.coerce.number().min(0).optional(),
   saOccupancyRate: z.coerce.number().min(0).max(100).optional(),
+  saMonthlyCurve: z
+    .array(z.object({ month: z.number().int().min(1).max(12), occupancyPct: z.number().min(0).max(100), adr: z.number().min(0) }))
+    .max(12)
+    .optional(),
   saPlatformFeePercent: z.coerce.number().min(0).max(100).optional(),
   saCleaningCostPerStay: z.coerce.number().min(0).optional(),
   saAvgStaysPerMonth: z.coerce.number().min(0).max(60).optional(),
