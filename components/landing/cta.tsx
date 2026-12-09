@@ -8,7 +8,7 @@ import { ScrollReveal, PulseElement } from "@/components/animations"
 
 export function CTA() {
   return (
-    <section className="py-24 md:py-32">
+    <section className="pt-12 pb-24 md:pt-16 md:pb-32">
       <div className="mx-auto max-w-7xl px-6">
         <ScrollReveal>
           <motion.div 

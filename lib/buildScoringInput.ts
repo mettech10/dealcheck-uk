@@ -11,6 +11,7 @@
  */
 
 import { effectiveArvBasis } from "./arvBasis"
+import { lenderCheckFor } from "./lending/lenderCheck"
 import type {
   PropertyFormData,
   CalculationResults,
@@ -283,6 +284,7 @@ export function buildScoringInput(
     profitMarginPct,
     rule70Passes: results.flipPassesStrict70 ?? results.flipPassesSimple70,
     arvAssumed: effectiveArvBasis(data) === "assumed",
+    icrFails: lenderCheckFor(data, results)?.passes === false,
     arvCompsCount:
       data.arvBasis === "comparables"
         ? backend?.sold_comparables?.length

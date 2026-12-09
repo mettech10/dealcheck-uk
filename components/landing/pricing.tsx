@@ -26,7 +26,7 @@ const COLLAPSED_FEATURES = 5
  */
 export function Pricing() {
   return (
-    <section id="pricing" className="py-24 md:py-32">
+    <section id="pricing" className="pt-24 pb-12 md:pt-32 md:pb-16">
       <div className="mx-auto max-w-7xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <h2 className="text-balance text-3xl font-bold tracking-tight text-foreground md:text-4xl">

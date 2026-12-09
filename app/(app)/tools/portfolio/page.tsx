@@ -43,6 +43,7 @@ import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCurrency, calculateMortgagePayment } from "@/lib/calculations"
+import { formatPct, parsePortfolioPrefill, portfolioMetrics, type PortfolioMetrics } from "@/lib/portfolio-metrics"
 
 type Property = {
   id: string
@@ -70,6 +71,8 @@ type Property = {
   equity_gain_percent: number
   status: string
   notes: string | null
+  /** Recomputed by the API from the inputs (lib/portfolio-metrics.ts). */
+  metrics?: PortfolioMetrics
 }
 
 type Stats = {
@@ -79,6 +82,8 @@ type Stats = {
   total_monthly_gross_income: number
   total_monthly_cashflow: number
   portfolio_gross_yield: number
+  portfolio_gross_yield_on_cost?: number | null
+  portfolio_gross_yield_on_value?: number | null
   avg_ltv: number
 }
 
@@ -93,6 +98,7 @@ export default function PortfolioPage() {
   const [stats, setStats] = useState<Stats | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [editing, setEditing] = useState<Property | null>(null)
+  const [prefill, setPrefill] = useState<Partial<Property> | null>(null)
   const [upgradePrompt, setUpgradePrompt] = useState<string | null>(null)
 
   // ── Auth probe via API (server-side cookie auth) ────────────
@@ -120,6 +126,17 @@ export default function PortfolioPage() {
       }
     })()
   }, [])
+
+  // "Add to portfolio" from an analysis links here with ?prefill={...}.
+  useEffect(() => {
+    if (!isLoggedIn || typeof window === "undefined") return
+    const raw = new URLSearchParams(window.location.search).get("prefill")
+    const parsed = parsePortfolioPrefill(raw)
+    if (!parsed) return
+    setEditing(null)
+    setPrefill(parsed)
+    setShowModal(true)
+  }, [isLoggedIn])
 
   const reload = async () => {
     setLoading(true)
@@ -228,8 +245,13 @@ export default function PortfolioPage() {
         <StatTile label="Monthly Income" value={formatCurrency(stats?.total_monthly_gross_income || 0)} icon={PoundSterling} sub="gross" />
         <StatTile label="Total Equity" value={formatCurrency(stats?.total_equity || 0)} icon={Wallet} />
         <StatTile label="Monthly Cashflow" value={formatCurrency(stats?.total_monthly_cashflow || 0)} icon={TrendingUp} sub="net all properties" colour={(stats?.total_monthly_cashflow || 0) >= 0 ? "emerald" : "red"} />
-        <StatTile label="Portfolio Yield" value={`${(stats?.portfolio_gross_yield || 0).toFixed(2)}%`} icon={TrendingUp} sub="gross" />
-        <StatTile label="Avg LTV" value={`${(stats?.avg_ltv || 0).toFixed(1)}%`} icon={Home} />
+        <StatTile
+          label="Gross Yield (on cost)"
+          value={formatPct(stats?.portfolio_gross_yield_on_cost ?? null)}
+          icon={TrendingUp}
+          sub={`${formatPct(stats?.portfolio_gross_yield_on_value ?? null)} on current value`}
+        />
+        <StatTile label="LTV (on value)" value={stats && stats.total_value > 0 ? formatPct(stats.avg_ltv, 1) : "—"} icon={Home} />
       </div>
 
       {/* ── Property cards ─────────────────────────────────── */}
@@ -265,7 +287,11 @@ export default function PortfolioPage() {
       {showModal && (
         <PropertyModal
           existing={editing}
-          onClose={() => setShowModal(false)}
+          initial={editing ? null : prefill}
+          onClose={() => {
+            setShowModal(false)
+            setPrefill(null)
+          }}
           onSaved={async (capError) => {
             if (capError) setUpgradePrompt(capError)
             setShowModal(false)
@@ -312,6 +338,7 @@ function PropertyCard({
   onEdit: () => void
   onRemove: () => void
 }) {
+  const m = p.metrics ?? portfolioMetrics(p)
   return (
     <Card className="border-border/40">
       <CardHeader className="pb-2">
@@ -334,8 +361,8 @@ function PropertyCard({
       <CardContent className="flex flex-col gap-3 text-sm">
         <div className="grid grid-cols-2 gap-2 rounded-md bg-background/40 p-2 text-xs">
           <KV k="Value" v={formatCurrency(p.current_value)} />
-          <KV k="Equity" v={formatCurrency(p.equity)} />
-          <KV k="LTV" v={`${p.ltv.toFixed(1)}%`} />
+          <KV k="Equity" v={formatCurrency(m.equity)} tone={m.equity < 0 ? "bad" : undefined} />
+          <KV k="LTV (on value)" v={formatPct(m.ltv, 1)} />
           <KV k="Mortgage" v={formatCurrency(p.outstanding_mortgage)} />
         </div>
         <div className="flex flex-col gap-1">
@@ -348,15 +375,17 @@ function PropertyCard({
           />
         </div>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>Gross Yield: <strong className="text-foreground">{p.gross_yield.toFixed(2)}%</strong></span>
-          <span>Yield After Finance: <strong className="text-foreground">{p.net_yield.toFixed(2)}%</strong></span>
+          <span>Gross yield on cost: <strong className="text-foreground">{formatPct(m.grossYieldOnCost)}</strong></span>
+          <span>Gross yield on value: <strong className="text-foreground">{formatPct(m.grossYieldOnValue)}</strong></span>
+          <span>Net yield on cost (before finance): <strong className="text-foreground">{formatPct(m.netYieldOnCost)}</strong></span>
+          <span>Yield after finance on value: <strong className="text-foreground">{formatPct(m.yieldAfterFinanceOnValue)}</strong></span>
         </div>
         {p.purchase_date && (
           <div className="text-xs text-muted-foreground">
             Purchased {new Date(p.purchase_date).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} · {formatCurrency(p.purchase_price)}
-            {p.equity_gain !== 0 && (
-              <span className={p.equity_gain > 0 ? " text-emerald-600 dark:text-emerald-400" : " text-red-600 dark:text-red-400"}>
-                {" "}· {p.equity_gain > 0 ? "+" : ""}{formatCurrency(p.equity_gain)} ({p.equity_gain_percent.toFixed(1)}%)
+            {m.equityGain !== 0 && (
+              <span className={m.equityGain > 0 ? " text-emerald-600 dark:text-emerald-400" : " text-red-600 dark:text-red-400"}>
+                {" "}· {m.equityGain > 0 ? "+" : ""}{formatCurrency(m.equityGain)} ({formatPct(m.equityGainPct, 1)})
               </span>
             )}
           </div>
@@ -401,37 +430,42 @@ function KV({ k, v, tone }: { k: string; v: string; tone?: "good" | "bad" }) {
   )
 }
 
+const NEW_PROPERTY_DEFAULTS: Partial<Property> = {
+    nickname: "",
+    address: "",
+    postcode: "",
+    property_type: "Terraced",
+    bedrooms: 3,
+    strategy: "BTL",
+    purchase_price: 0,
+    purchase_date: "",
+    current_value: 0,
+    outstanding_mortgage: 0,
+    mortgage_rate: 5.5,
+    mortgage_type: "interest_only",
+    monthly_rent: 0,
+    monthly_mortgage: 0,
+    monthly_expenses: 0,
+    status: "owned",
+    notes: "",
+  }
+
 // ── PropertyModal ────────────────────────────────────────────────────
 
 function PropertyModal({
   existing,
+  initial,
   onClose,
   onSaved,
 }: {
   existing: Property | null
+  /** Values to start a new property from (e.g. "Add to portfolio" on an analysis). */
+  initial?: Partial<Property> | null
   onClose: () => void
   onSaved: (capError: string | null) => void
 }) {
   const [form, setForm] = useState<Partial<Property>>(
-    existing ?? {
-      nickname: "",
-      address: "",
-      postcode: "",
-      property_type: "Terraced",
-      bedrooms: 3,
-      strategy: "BTL",
-      purchase_price: 0,
-      purchase_date: "",
-      current_value: 0,
-      outstanding_mortgage: 0,
-      mortgage_rate: 5.5,
-      mortgage_type: "interest_only",
-      monthly_rent: 0,
-      monthly_mortgage: 0,
-      monthly_expenses: 0,
-      status: "owned",
-      notes: "",
-    },
+    existing ?? { ...NEW_PROPERTY_DEFAULTS, ...(initial ?? {}) },
   )
   const [saving, setSaving] = useState(false)
 
@@ -453,21 +487,18 @@ function PropertyModal({
   }, [form.outstanding_mortgage, form.mortgage_rate, form.mortgage_type])
 
   // Live derived preview
-  const preview = useMemo(() => {
-    const cv = Number(form.current_value) || 0
-    const rent = Number(form.monthly_rent) || 0
-    const mort = Number(form.monthly_mortgage) || 0
-    const exp = Number(form.monthly_expenses) || 0
-    const outMort = Number(form.outstanding_mortgage) || 0
-    const cf = rent - mort - exp
-    return {
-      cashflow: cf,
-      grossYield: cv > 0 ? (rent * 12 / cv) * 100 : 0,
-      netYield: cv > 0 ? (cf * 12 / cv) * 100 : 0,
-      ltv: cv > 0 ? (outMort / cv) * 100 : 0,
-      equity: cv - outMort,
-    }
-  }, [form])
+  const preview = useMemo(
+    () =>
+      portfolioMetrics({
+        purchase_price: Number(form.purchase_price) || 0,
+        current_value: Number(form.current_value) || 0,
+        outstanding_mortgage: Number(form.outstanding_mortgage) || 0,
+        monthly_rent: Number(form.monthly_rent) || 0,
+        monthly_mortgage: Number(form.monthly_mortgage) || 0,
+        monthly_expenses: Number(form.monthly_expenses) || 0,
+      }),
+    [form],
+  )
 
   const save = async () => {
     setSaving(true)
@@ -594,10 +625,11 @@ function PropertyModal({
 
           {/* Live preview */}
           <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs sm:grid-cols-4">
-            <Preview label="Cashflow" value={`${preview.cashflow >= 0 ? "+" : ""}${formatCurrency(preview.cashflow)}/mo`} />
-            <Preview label="Gross Yield" value={`${preview.grossYield.toFixed(2)}%`} />
-            <Preview label="Yield After Finance" value={`${preview.netYield.toFixed(2)}%`} />
-            <Preview label="LTV" value={`${preview.ltv.toFixed(1)}%`} />
+            <Preview label="Cashflow" value={`${preview.monthlyCashflow >= 0 ? "+" : ""}${formatCurrency(preview.monthlyCashflow)}/mo`} />
+            <Preview label="Gross yield on cost" value={formatPct(preview.grossYieldOnCost)} />
+            <Preview label="Gross yield on value" value={formatPct(preview.grossYieldOnValue)} />
+            <Preview label="Yield after finance on value" value={formatPct(preview.yieldAfterFinanceOnValue)} />
+            <Preview label="LTV (on value)" value={formatPct(preview.ltv, 1)} />
           </div>
         </CardContent>
         <div className="flex justify-end gap-2 border-t border-border/40 p-4">

@@ -48,6 +48,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { getScoreColor } from "./deal-score"
+import { scoreBadgeClass } from "@/lib/score-bands"
 import { ListingModal, type ScrapedListing } from "./property-listing-card"
 import type {
   CalculationResults,
@@ -104,12 +105,7 @@ export function DealSummaryHeader({
     year: "numeric",
   })
   const scoreColor = getScoreColor(score)
-  const badgeClass =
-    score >= 75
-      ? "bg-success/10 text-success border-success/30"
-      : score >= 50
-      ? "bg-warning/10 text-warning border-warning/30"
-      : "bg-destructive/10 text-destructive border-destructive/30"
+  const badgeClass = scoreBadgeClass(score)
 
   const address = data.address || listing?.address || ""
   const price = data.purchasePrice || listing?.price || 0
@@ -251,10 +247,13 @@ export function FiveYearProjectionCard({
   projection,
   capitalGrowthRate,
   annualRentIncrease,
+  assumesNoRefinance,
 }: {
   projection: YearProjection[]
   capitalGrowthRate?: number
   annualRentIncrease?: number
+  /** Bridged purchase with no refinance modelled (results.projectionAssumesNoRefinance). */
+  assumesNoRefinance?: boolean
 }) {
   const [view, setView] = useState<"cashflow" | "equity">("cashflow")
   if (!projection || projection.length === 0) return null
@@ -277,6 +276,14 @@ export function FiveYearProjectionCard({
               {annualRentIncrease !== undefined &&
                 ` and ${annualRentIncrease}% rent increase`}
             </CardDescription>
+            {assumesNoRefinance && (
+              <p
+                role="note"
+                className="mt-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-700 dark:text-amber-300"
+              >
+                Projection assumes no refinance: the bridge balance due at exit is carried as the loan.
+              </p>
+            )}
           </div>
           {/* Cash Flow ⇄ Equity toggle */}
           <div className="flex rounded-lg border border-border/50 bg-muted/30 p-0.5">
@@ -502,9 +509,29 @@ export function MortgageSummaryCard({
               value={formatCurrency(results.bridgingLoanDetails.totalInterest)}
             />
             <SummaryRow
+              label={`Arrangement fee${results.bridgingLoanDetails.interestTreatment === "retained" ? " + retained interest" : ""} (at completion)`}
+              value={formatCurrency(results.bridgingLoanDetails.upfrontCost ?? results.bridgingLoanDetails.arrangementFee)}
+            />
+            <SummaryRow
+              label="Exit fee (at exit)"
+              value={formatCurrency(results.bridgingLoanDetails.exitFee)}
+            />
+            <SummaryRow
               label="Total bridging cost"
               value={formatCurrency(results.bridgingLoanDetails.totalCost)}
             />
+            {results.bridgingLoanDetails.exitLiability !== undefined && (
+              <SummaryRow
+                label={`Due at exit${results.bridgingLoanDetails.interestTreatment === "retained" ? "" : " (incl. rolled-up interest)"}`}
+                value={formatCurrency(results.bridgingLoanDetails.exitLiability)}
+              />
+            )}
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300"
+            >
+              Bridge term ends month {results.bridgingLoanDetails.termEndsMonth ?? results.bridgingLoanDetails.termMonths}: refinance or sell.
+            </p>
           </>
         ) : (
           <>
