@@ -1188,9 +1188,11 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     bedrooms={bedroomsValue}
                     sqft={sqftValue}
                     currentArv={arvValue}
-                    onSelectArv={(val) =>
+                    onSelectArv={(val) => {
                       setValue("arv", val, { shouldDirty: true, shouldValidate: true })
-                    }
+                      // Picked from the Land Registry comps estimator.
+                      setValue("arvBasis", "comparables", { shouldDirty: true })
+                    }}
                     onEstimate={(e: ArvEstimate | null) => {
                       // Stash the auto-estimate on a hidden-form field so
                       // downstream sensitivity sliders (Section 5) can
@@ -1222,6 +1224,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                         <SelectItem value="surveyor">RICS surveyor</SelectItem>
                         <SelectItem value="agent">Estate agent estimate</SelectItem>
                         <SelectItem value="manual">Manual / other</SelectItem>
+                        <SelectItem value="assumed">Assumption / rough estimate</SelectItem>
                       </SelectContent>
                     </Select>
                   )}

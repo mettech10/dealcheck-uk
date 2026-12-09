@@ -22,6 +22,7 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { ArvAssumedBadge } from "@/components/analyse/arv-assumed-badge"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
@@ -514,6 +515,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <ArvAssumedBadge data={data} className="mb-3" />
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
             <HeadlineTile
               label="Purchase Price"

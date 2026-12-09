@@ -112,7 +112,8 @@ export interface PropertyFormData {
 
   // BRR / Flip
   arv?: number // After Repair Value
-  arvBasis?: "comparables" | "surveyor" | "agent" | "manual"
+  /** "assumed" = no evidence: the user accepted a rule-of-thumb estimate (P1-11). */
+  arvBasis?: "comparables" | "surveyor" | "agent" | "manual" | "assumed"
 
   // BRRRR exit strategy — how the property is rented AFTER refinancing.
   // Purchase / refurb / refinance phases are identical across exits; only
@@ -393,6 +394,8 @@ export interface CalculationResults {
   flipSimpleMAO?: number             // ARV × 0.70 - (refurb + contingency)
   flipStrictMAO?: number             // ARV × 0.70 - all non-purchase costs
   flipPassesSimple70?: boolean       // purchase ≤ simple MAO
+  /** BRRRR/Flip only: where the ARV came from. "assumed" ⇒ amber badge + score flag. */
+  arvBasis?: "user" | "comparables" | "assumed"
   flipPassesStrict70?: boolean       // purchase ≤ strict MAO
   flipPercentOfARV?: number          // purchase / ARV (%) — compare to 70
 

@@ -505,7 +505,8 @@
     "annualCosts": 4786,
     "equityNet": 111840
    }
-  ]
+  ],
+  "arvBasis": "user"
  },
  "flipCash": {
   "sdltAmount": 11500,
@@ -567,6 +568,7 @@
   "flipDealScore": 28,
   "flipDealScoreLabel": "Poor",
   "fiveYearProjection": [],
-  "flipTaxTreatment": "investment"
+  "flipTaxTreatment": "investment",
+  "arvBasis": "user"
  }
 }

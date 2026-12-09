@@ -24,6 +24,8 @@ import { bandFromTotal, type ScoreColour } from "./score-bands"
 
 // ── Public types ─────────────────────────────────────────────────────
 
+import { ARV_ASSUMED_FLAG } from "./arvBasis"
+
 export type StrategyKey = "btl" | "hmo" | "brr" | "flip" | "r2sa" | "development"
 
 export type HmoDemandLevel = "high" | "moderate" | "low" | "unknown"
@@ -94,6 +96,8 @@ export interface ScoringInput {
   profitMarginPct?: number        // % of ARV
   rule70Passes?: boolean
   arvCompsCount?: number
+  /** BRRRR/Flip: ARV is an assumption, not user/comparables evidence (P1-11). */
+  arvAssumed?: boolean
   /** BTL/HMO/BRRRR: the assumed loan fails the lender ICR stress test (P2-04). */
   icrFails?: boolean
   contingencyPct?: number         // %
@@ -1483,6 +1487,20 @@ export function scoreDevelopment(input: ScoringInput): ScoreResult {
 // ── Public entry point ───────────────────────────────────────────────
 
 export function scoreDeal(input: ScoringInput): ScoreResult {
+  const result = scoreByStrategy(input)
+  // P1-11: an assumed ARV is flagged, not capped — the score is unchanged.
+  if ((input.strategy === "brr" || input.strategy === "flip") && input.arvAssumed) {
+    result.criticalFlags.push({
+      type: "arv_assumed",
+      message: ARV_ASSUMED_FLAG,
+      impact:
+        "No ARV from comparables or your own figure was given, so the value after works is an assumption. Profit, refinance and this score depend on it — add sold comparables or a valuation.",
+    })
+  }
+  return result
+}
+
+function scoreByStrategy(input: ScoringInput): ScoreResult {
   switch (input.strategy) {
     case "btl":
       return scoreBtl(input)

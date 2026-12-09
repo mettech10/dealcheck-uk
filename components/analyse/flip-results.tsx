@@ -29,6 +29,7 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { ArvAssumedBadge } from "@/components/analyse/arv-assumed-badge"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
@@ -275,6 +276,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <ArvAssumedBadge data={data} className="mb-3" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <HeadlineTile
               label="Pre-Tax Profit"
