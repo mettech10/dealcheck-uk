@@ -11,8 +11,8 @@
     "tax": 5250
    }
   ],
-  "totalPurchaseCost": 213500,
-  "totalCapitalRequired": 63500,
+  "totalPurchaseCost": 214499,
+  "totalCapitalRequired": 64499,
   "depositAmount": 50000,
   "mortgageAmount": 150000,
   "monthlyMortgagePayment": 625,
@@ -24,7 +24,7 @@
   "monthlyExpenses": 990,
   "monthlyCashFlow": -76.5,
   "annualCashFlow": -918,
-  "cashOnCashReturn": -1.45,
+  "cashOnCashReturn": -1.42,
   "annualRunningCosts": 4380,
   "monthlyRunningCosts": 365,
   "fiveYearProjection": [
@@ -35,7 +35,7 @@
     "annualRent": 10962,
     "annualCashFlow": -918,
     "cumulativeCashFlow": -918,
-    "totalReturn": -6418,
+    "totalReturn": -7417,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 4380,
@@ -48,7 +48,7 @@
     "annualRent": 11181,
     "annualCashFlow": -797,
     "cumulativeCashFlow": -1715,
-    "totalReturn": 1105,
+    "totalReturn": 106,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 4478,
@@ -61,7 +61,7 @@
     "annualRent": 11405,
     "annualCashFlow": -674,
     "cumulativeCashFlow": -2389,
-    "totalReturn": 9084,
+    "totalReturn": 8085,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 4578,
@@ -74,7 +74,7 @@
     "annualRent": 11633,
     "annualCashFlow": -548,
     "cumulativeCashFlow": -2937,
-    "totalReturn": 17535,
+    "totalReturn": 16536,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 4681,
@@ -87,7 +87,7 @@
     "annualRent": 11866,
     "annualCashFlow": -420,
     "cumulativeCashFlow": -3357,
-    "totalReturn": 26474,
+    "totalReturn": 25475,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 4786,
@@ -95,7 +95,17 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "mortgageCosts": {
+   "productFee": 999,
+   "productFeeAddedToLoan": false,
+   "brokerFee": 0,
+   "valuationFee": 0,
+   "lenderLegalFees": 0,
+   "upfront": 999,
+   "addedToLoan": 0,
+   "total": 999
+  }
  },
  "btlRepayment": {
   "sdltAmount": 11500,
@@ -109,8 +119,8 @@
     "tax": 5250
    }
   ],
-  "totalPurchaseCost": 213500,
-  "totalCapitalRequired": 63500,
+  "totalPurchaseCost": 214499,
+  "totalCapitalRequired": 64499,
   "depositAmount": 50000,
   "mortgageAmount": 150000,
   "monthlyMortgagePayment": 876.89,
@@ -122,7 +132,7 @@
   "monthlyExpenses": 1241.89,
   "monthlyCashFlow": -328.39,
   "annualCashFlow": -3940.68,
-  "cashOnCashReturn": -6.21,
+  "cashOnCashReturn": -6.11,
   "annualRunningCosts": 4380,
   "monthlyRunningCosts": 365,
   "fiveYearProjection": [
@@ -133,7 +143,7 @@
     "annualRent": 10962,
     "annualCashFlow": -3941,
     "cumulativeCashFlow": -3941,
-    "totalReturn": -6348,
+    "totalReturn": -7347,
     "loanBalance": 146907,
     "annualMortgage": 10523,
     "annualCosts": 4380,
@@ -146,7 +156,7 @@
     "annualRent": 11181,
     "annualCashFlow": -3820,
     "cumulativeCashFlow": -7761,
-    "totalReturn": 1403,
+    "totalReturn": 404,
     "loanBalance": 143656,
     "annualMortgage": 10523,
     "annualCosts": 4478,
@@ -159,7 +169,7 @@
     "annualRent": 11405,
     "annualCashFlow": -3696,
     "cumulativeCashFlow": -11457,
-    "totalReturn": 9778,
+    "totalReturn": 8779,
     "loanBalance": 140238,
     "annualMortgage": 10523,
     "annualCosts": 4578,
@@ -172,7 +182,7 @@
     "annualRent": 11633,
     "annualCashFlow": -3571,
     "cumulativeCashFlow": -15028,
-    "totalReturn": 18798,
+    "totalReturn": 17799,
     "loanBalance": 136646,
     "annualMortgage": 10523,
     "annualCosts": 4681,
@@ -185,7 +195,7 @@
     "annualRent": 11866,
     "annualCashFlow": -3443,
     "cumulativeCashFlow": -18471,
-    "totalReturn": 28490,
+    "totalReturn": 27491,
     "loanBalance": 132870,
     "annualMortgage": 10523,
     "annualCosts": 4786,
@@ -193,7 +203,17 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "mortgageCosts": {
+   "productFee": 999,
+   "productFeeAddedToLoan": false,
+   "brokerFee": 0,
+   "valuationFee": 0,
+   "lenderLegalFees": 0,
+   "upfront": 999,
+   "addedToLoan": 0,
+   "total": 999
+  }
  },
  "btlCash": {
   "sdltAmount": 11500,
@@ -305,8 +325,8 @@
     "tax": 5250
    }
   ],
-  "totalPurchaseCost": 213500,
-  "totalCapitalRequired": 63500,
+  "totalPurchaseCost": 214499,
+  "totalCapitalRequired": 64499,
   "depositAmount": 50000,
   "mortgageAmount": 150000,
   "monthlyMortgagePayment": 625,
@@ -318,7 +338,7 @@
   "monthlyExpenses": 1366.67,
   "monthlyCashFlow": 1277.58,
   "annualCashFlow": 15330.96,
-  "cashOnCashReturn": 24.14,
+  "cashOnCashReturn": 23.77,
   "annualRunningCosts": 8900.04,
   "monthlyRunningCosts": 741.67,
   "hmoTotalRooms": 5,
@@ -338,7 +358,7 @@
     "annualRent": 31731,
     "annualCashFlow": 15331,
     "cumulativeCashFlow": 15331,
-    "totalReturn": 9831,
+    "totalReturn": 8832,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 8900,
@@ -351,7 +371,7 @@
     "annualRent": 32366,
     "annualCashFlow": 15776,
     "cumulativeCashFlow": 31107,
-    "totalReturn": 33927,
+    "totalReturn": 32928,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 9090,
@@ -364,7 +384,7 @@
     "annualRent": 33013,
     "annualCashFlow": 16230,
     "cumulativeCashFlow": 47337,
-    "totalReturn": 58810,
+    "totalReturn": 57811,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 9283,
@@ -377,7 +397,7 @@
     "annualRent": 33673,
     "annualCashFlow": 16692,
     "cumulativeCashFlow": 64029,
-    "totalReturn": 84501,
+    "totalReturn": 83502,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 9481,
@@ -390,7 +410,7 @@
     "annualRent": 34347,
     "annualCashFlow": 17164,
     "cumulativeCashFlow": 81193,
-    "totalReturn": 111024,
+    "totalReturn": 110025,
     "loanBalance": 150000,
     "annualMortgage": 7500,
     "annualCosts": 9683,
@@ -398,7 +418,17 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "mortgageCosts": {
+   "productFee": 999,
+   "productFeeAddedToLoan": false,
+   "brokerFee": 0,
+   "valuationFee": 0,
+   "lenderLegalFees": 0,
+   "upfront": 999,
+   "addedToLoan": 0,
+   "total": 999
+  }
  },
  "brrMortgage": {
   "arvBasis": "user",

@@ -49,6 +49,12 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     interestRate: 5.5,
     mortgageTerm: 25,
     mortgageType: "interest-only",
+    productFee: 999,
+    productFeeType: "flat",
+    feeAddedToLoan: false,
+    brokerFee: 0,
+    valuationFee: 0,
+    lenderLegalFees: 0,
     bridgingLTV: 70,
     bridgingMonthlyRate: 0.75,
     bridgingTermMonths: 12,
@@ -1787,6 +1793,50 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     </SelectContent>
                   </Select>
                 </FormField>
+                {!isBRR && (
+                  <>
+                    <FormField label="Product fee" hint="Lender arrangement fee — commonly £999–£2,000 or 1–3% of the loan">
+                      <div className="flex gap-2">
+                        <Input type="number" step="1" min="0" className="flex-1" {...register("productFee")} />
+                        <Select
+                          value={watch("productFeeType") ?? "flat"}
+                          onValueChange={(v) => setValue("productFeeType", v as "flat" | "percent", { shouldDirty: true })}
+                        >
+                          <SelectTrigger className="w-24" aria-label="Product fee unit">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="flat">£</SelectItem>
+                            <SelectItem value="percent">% of loan</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </FormField>
+                    <FormField label="Pay product fee" hint="Adding it to the loan saves day-one cash but you pay interest on it">
+                      <Select
+                        value={watch("feeAddedToLoan") ? "loan" : "upfront"}
+                        onValueChange={(v) => setValue("feeAddedToLoan", v === "loan", { shouldDirty: true })}
+                      >
+                        <SelectTrigger className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="upfront">Upfront (cash)</SelectItem>
+                          <SelectItem value="loan">Add to the loan</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                    <FormField label="Broker fee" hint="£, paid upfront">
+                      <Input type="number" step="1" min="0" {...register("brokerFee")} />
+                    </FormField>
+                    <FormField label="Valuation fee" hint="£, paid upfront">
+                      <Input type="number" step="1" min="0" {...register("valuationFee")} />
+                    </FormField>
+                    <FormField label="Lender legal fees" hint="£, paid upfront — separate from your own conveyancing">
+                      <Input type="number" step="1" min="0" {...register("lenderLegalFees")} />
+                    </FormField>
+                  </>
+                )}
               </>
             )}
             {/* Capital Growth — visible for all non-R2SA types */}

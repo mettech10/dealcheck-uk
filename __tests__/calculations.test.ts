@@ -842,3 +842,55 @@ describe("Bridging — costs carried through (P1-04)", () => {
     }
   })
 })
+
+describe("P2-07 mortgage costs (brief golden)", () => {
+  // makeBTL: £200k, 25% deposit → £150k interest-only loan at 5%.
+  const zeroFees = { productFee: 0, brokerFee: 0, valuationFee: 0, lenderLegalFees: 0 }
+  const base = calculateAll(makeBTL(zeroFees))
+
+  test("£150k loan, £999 fee paid upfront → capital required +£999", () => {
+    const r = calculateAll(makeBTL({ ...zeroFees, productFee: 999 }))
+    expect(r.mortgageAmount).toBe(150000)
+    expect(r.totalCapitalRequired - base.totalCapitalRequired).toBe(999)
+    expect(r.monthlyMortgagePayment).toBe(base.monthlyMortgagePayment)
+    expect(r.mortgageCosts).toMatchObject({ productFee: 999, upfront: 999, addedToLoan: 0, total: 999 })
+  })
+
+  test("default product fee is £999 flat when not given", () => {
+    const r = calculateAll(makeBTL())
+    expect(r.mortgageCosts!.productFee).toBe(999)
+    expect(r.totalCapitalRequired - base.totalCapitalRequired).toBe(999)
+  })
+
+  test("fee added to loan → loan £150,999, interest scales, no extra day-one cash", () => {
+    const r = calculateAll(makeBTL({ ...zeroFees, productFee: 999, feeAddedToLoan: true }))
+    expect(r.mortgageAmount).toBe(150999)
+    expect(r.totalCapitalRequired).toBe(base.totalCapitalRequired)
+    // Interest-only at 5%: £150,999 × 5% / 12
+    expect(r.monthlyMortgagePayment).toBeCloseTo((150999 * 0.05) / 12, 0)
+    expect(r.mortgageCosts).toMatchObject({ productFeeAddedToLoan: true, upfront: 0, addedToLoan: 999 })
+  })
+
+  test("zero-fee regression: all new fields 0 → identical to before P2-07", () => {
+    expect(base.mortgageAmount).toBe(150000)
+    expect(base.totalCapitalRequired).toBe(base.depositAmount + base.sdltAmount + 1500 + 500)
+    expect(base.mortgageCosts).toMatchObject({ upfront: 0, addedToLoan: 0, total: 0 })
+  })
+
+  test("percentage product fee is a share of the loan", () => {
+    const r = calculateAll(makeBTL({ ...zeroFees, productFee: 2, productFeeType: "percent" }))
+    expect(r.mortgageCosts!.productFee).toBe(3000)
+    expect(r.totalCapitalRequired - base.totalCapitalRequired).toBe(3000)
+  })
+
+  test("broker, valuation and lender legal fees are paid upfront", () => {
+    const r = calculateAll(makeBTL({ ...zeroFees, brokerFee: 500, valuationFee: 350, lenderLegalFees: 250, feeAddedToLoan: true }))
+    expect(r.mortgageAmount).toBe(150000)
+    expect(r.totalCapitalRequired - base.totalCapitalRequired).toBe(1100)
+  })
+
+  test("cash and bridging purchases carry no mortgage costs", () => {
+    expect(calculateAll(makeBTL({ purchaseType: "cash" })).mortgageCosts).toBeUndefined()
+    expect(calculateAll(makeBTL({ purchaseType: "bridging-loan", bridgingMonthlyRate: 0.85, bridgingTermMonths: 12 })).mortgageCosts).toBeUndefined()
+  })
+})
