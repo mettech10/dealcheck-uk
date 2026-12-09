@@ -84,6 +84,17 @@ export const propertyFormSchema = z.object({
   hmoLicenceCost: z.coerce.number().min(0).optional(),
   hmoLicenceTermYears: z.coerce.number().min(1).max(10).optional(),
   hmoRoomVoidWeeks: z.coerce.number().min(0).max(52).optional(),
+  hmoRooms: z
+    .array(
+      z.object({
+        label: z.string().max(40).optional(),
+        rentPcm: z.coerce.number().min(0),
+        ensuite: z.boolean().optional(),
+        size: z.enum(["double", "single"]).optional(),
+      }),
+    )
+    .max(30)
+    .optional(),
   // SA / R2SA
   saMonthlySARevenue: z.coerce.number().min(0).optional(),
   saSetupCosts: z.coerce.number().min(0).optional(),

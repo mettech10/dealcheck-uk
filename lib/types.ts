@@ -183,6 +183,8 @@ export interface PropertyFormData {
   hmoLicenceCost?: number     // one-off council HMO licence fee £ (typically £500-£1,500)
   hmoLicenceTermYears?: number // licence duration in years (default 5) — used for amortisation
   hmoRoomVoidWeeks?: number   // average void weeks PER ROOM/year (overrides voidWeeks for HMO)
+  /** Room-by-room rents (P3-06). When given, rent = Σ rooms and roomCount / avgRoomRate follow. */
+  hmoRooms?: import("./hmoRooms").HmoRoom[]
 
   // Serviced Accommodation (SA / R2SA)
   saMonthlySARevenue?: number // legacy field (kept for compat)
@@ -430,6 +432,10 @@ export interface CalculationResults {
   hmoLicenceCost?: number             // echo of input
   hmoLicenceTermYears?: number        // echo of input (default 5)
   hmoLicenceAnnualAmortisation?: number // licenceCost / termYears
+  /** Licence cost per month (amortisation ÷ 12), shown explicitly (P3-06). */
+  hmoLicenceMonthly?: number
+  /** Per-room rent, void-adjusted rent and bills share (P3-06). */
+  hmoRoomBreakdown?: import("./hmoRooms").HmoRoomRow[]
   hmoYieldPerRoom?: number            // (avgRoomRate × 12) / (price / roomCount) × 100
 
   // Development-specific — full appraisal (cost stack + finance + profit + RLV)

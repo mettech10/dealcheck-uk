@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import {
   ExternalLink,
   Loader2,
@@ -53,6 +53,8 @@ interface ManualSearchInfo {
 
 interface HmoComparablesProps {
   postcode: string
+  /** Local room-rent averages by room type, for the room-by-room comparison (P3-06). */
+  onRoomSummaries?: (summaries: Array<{ roomType: string; avgMonthly: number; count?: number }>) => void
 }
 
 const DEMAND_CONFIG = {
@@ -89,7 +91,10 @@ function wkToMo(weekly: number): number {
   return Math.round((weekly * 52) / 12)
 }
 
-export function HmoComparables({ postcode }: HmoComparablesProps) {
+export function HmoComparables({ postcode, onRoomSummaries }: HmoComparablesProps) {
+  // Ref so a new callback identity never re-triggers the fetch.
+  const onRoomSummariesRef = useRef(onRoomSummaries)
+  onRoomSummariesRef.current = onRoomSummaries
   const [listings, setListings] = useState<RoomListing[]>([])
   const [roomSummaries, setRoomSummaries] = useState<RoomSummary[]>([])
   const [analysis, setAnalysis] = useState<HmoAnalysis | null>(null)
@@ -142,6 +147,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
         // PropertyData returns roomSummaries (structured averages by room type)
         if (data.roomSummaries && data.roomSummaries.length > 0) {
           setRoomSummaries(data.roomSummaries)
+          onRoomSummariesRef.current?.(data.roomSummaries)
           console.log("[HMO] PropertyData room summaries:", data.roomSummaries.length, "types")
 
           // Also set listings for backwards compat

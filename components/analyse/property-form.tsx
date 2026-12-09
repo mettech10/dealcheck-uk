@@ -297,6 +297,10 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
   // ── Development: dynamic unit-mix field array + live totals ─────
   const { fields: unitMixFields, append: appendUnit, remove: removeUnit } =
     useFieldArray({ control, name: "devUnitMix" })
+  // ── HMO: optional room-by-room list (P3-06) ─────────────────────
+  const { fields: hmoRoomFields, append: appendRoom, remove: removeRoom } =
+    useFieldArray({ control, name: "hmoRooms" })
+  const hmoRoomsWatch = watch("hmoRooms") || []
   const devUnitMixWatch = watch("devUnitMix") || []
   const devBuildCostWatch = watch("devBuildCostPerM2") || 0
   const devConstructionTypeWatch = watch("devConstructionType")
@@ -337,6 +341,15 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
   // Affordable-housing warning threshold: ≥10 units triggers statutory
   // policy consideration under the NPPF + most Local Plans.
   const devTriggersAffordable = devTotalUnits >= 10
+
+  // HMO: itemised rooms (P3-06) drive room count and average rate.
+  const hmoRoomsTotal = hmoRoomsWatch.reduce((sum, r) => sum + (Number(r?.rentPcm) || 0), 0)
+  const hmoRoomsValid = hmoRoomsWatch.filter((r) => (Number(r?.rentPcm) || 0) > 0).length
+  useEffect(() => {
+    if (!(isHMO || isBrrHmo) || hmoRoomsValid === 0) return
+    setValue("roomCount", hmoRoomsValid)
+    setValue("avgRoomRate", Math.round((hmoRoomsTotal / hmoRoomsValid) * 100) / 100)
+  }, [isHMO, isBrrHmo, hmoRoomsValid, hmoRoomsTotal, setValue])
 
   // HMO: auto-derive monthlyRent from roomCount × avgRoomRate
   const hmoTotalRent = (roomCountValue || 0) * (avgRoomRateValue || 0)
@@ -1911,6 +1924,58 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
               </span>
             </div>
           )}
+          {/* Room-by-room rents (P3-06) */}
+          <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-muted/20 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm font-medium text-foreground">Rooms (optional)</span>
+              <button
+                type="button"
+                onClick={() => appendRoom({ label: "", rentPcm: Number(avgRoomRateValue) || 0, ensuite: false, size: "double" })}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-primary hover:bg-primary/10"
+              >
+                <Plus className="size-3.5" /> Add room
+              </button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              List each room to use its own rent. The total and the average room rate then follow the rooms.
+            </p>
+            {hmoRoomFields.map((row, idx) => (
+              <div key={row.id} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_7rem_7rem_auto_auto]">
+                <Input placeholder={`Room ${idx + 1}`} aria-label={`Room ${idx + 1} name`} {...register(`hmoRooms.${idx}.label` as const)} />
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
+                  <Input type="number" className="pl-7" aria-label={`Room ${idx + 1} rent per month`} {...register(`hmoRooms.${idx}.rentPcm` as const)} />
+                </div>
+                <Controller
+                  control={control}
+                  name={`hmoRooms.${idx}.size` as const}
+                  render={({ field }) => (
+                    <Select value={field.value ?? "double"} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full" aria-label={`Room ${idx + 1} size`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="double">Double</SelectItem>
+                        <SelectItem value="single">Single</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <label className="flex items-center gap-1.5 text-xs text-foreground">
+                  <input type="checkbox" {...register(`hmoRooms.${idx}.ensuite` as const)} />
+                  Ensuite
+                </label>
+                <button
+                  type="button"
+                  onClick={() => removeRoom(idx)}
+                  className="inline-flex items-center justify-center rounded-md p-1.5 text-destructive hover:bg-destructive/10"
+                  aria-label={`Remove room ${idx + 1}`}
+                >
+                  <Trash2 className="size-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
           {/* HMO void and management fields */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <FormField label="Void Period" hint={`Per-room void weeks/year (e.g. 1 room vacant for ${watch("voidWeeks") || 4} weeks)`}>
