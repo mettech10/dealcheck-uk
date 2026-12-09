@@ -466,6 +466,7 @@
   "flipTotalProjectMonths": 6,
   "flipDealScore": 28,
   "flipDealScoreLabel": "Poor",
-  "fiveYearProjection": []
+  "fiveYearProjection": [],
+  "flipTaxTreatment": "investment"
  }
 }

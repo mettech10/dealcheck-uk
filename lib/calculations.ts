@@ -1,5 +1,6 @@
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
+import { flipPersonalTax } from "./flipTax"
 
 /**
  * Non-residential / mixed-use SDLT bands (England/NI).
@@ -580,7 +581,10 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // ── Phase 7 — Tax (CGT for individual, CT for Ltd) ───────────
     const ownership = data.flipOwnershipStructure ?? "individual"
-    let flipTaxType: "cgt" | "ct" = "cgt"
+    let flipTaxType: "cgt" | "ct" | "income" = "cgt"
+    let flipTaxTreatment: "trading" | "investment" | undefined
+    let flipIncomeTax: number | undefined
+    let flipClass4Nic: number | undefined
     let flipTaxableGain = 0
     let flipTaxLiability = 0
     let flipTaxRateUsed = 0
@@ -597,11 +601,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipTaxableGain = Math.max(0, flipPreTaxProfit)
       flipTaxLiability = Math.round(flipTaxableGain * (ctRate / 100))
     } else {
-      flipTaxType = "cgt"
       // CGT basis: gain = ARV - allowable cost base. Holding (council tax,
       // utilities, insurance) and finance interest are NOT allowable for
-      // CGT (those are revenue-style costs, only relevant if HMRC treats
-      // activity as trading income). So we exclude them from cost base.
+      // CGT. On a trading basis every cost is deductible (pre-tax profit).
       const costBase =
         data.purchasePrice +
         sdltAmount +
@@ -610,17 +612,29 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         flipRefurbTotal +
         flipExitCostsTotal
       const rawGain = Math.max(0, arv - costBase)
-      const allowance = Math.min(
-        Math.max(data.flipCGTAllowanceRemaining ?? 3000, 0),
-        3000,
-      )
       const otherGains = Math.max(data.flipOtherGainsThisYear ?? 0, 0)
       // Other gains eat into the allowance first.
-      const effectiveAllowance = Math.max(0, allowance - otherGains)
-      flipTaxableGain = Math.round(Math.max(0, rawGain - effectiveAllowance))
-      // 2024/25 residential CGT: basic 18%, higher/additional 24%.
-      flipTaxRateUsed = data.flipTaxBand === "basic" ? 18 : 24
-      flipTaxLiability = Math.round(flipTaxableGain * (flipTaxRateUsed / 100))
+      const allowanceRemaining = Math.max(
+        0,
+        Math.min(Math.max(data.flipCGTAllowanceRemaining ?? 3000, 0), 3000) - otherGains,
+      )
+      // Saved deals from before the trading option keep CGT.
+      flipTaxTreatment = data.flipTaxTreatment ?? "investment"
+      const personal = flipPersonalTax({
+        treatment: flipTaxTreatment,
+        band: data.flipTaxBand ?? "higher",
+        profit: flipPreTaxProfit,
+        gain: rawGain,
+        allowanceRemaining,
+      })
+      flipTaxType = flipTaxTreatment === "trading" ? "income" : "cgt"
+      flipTaxableGain = personal.taxableAmount
+      flipTaxRateUsed = personal.rate
+      flipTaxLiability = personal.total
+      if (flipTaxTreatment === "trading") {
+        flipIncomeTax = personal.incomeTax
+        flipClass4Nic = personal.class4Nic
+      }
     }
 
     const flipPostTaxProfit = flipPreTaxProfit - flipTaxLiability
@@ -724,6 +738,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       flipFinanceTotal,
       flipPreTaxProfit,
       flipTaxType,
+      flipTaxTreatment,
+      flipIncomeTax,
+      flipClass4Nic,
       flipTaxableGain,
       flipTaxLiability,
       flipTaxRateUsed,
