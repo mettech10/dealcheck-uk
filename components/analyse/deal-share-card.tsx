@@ -17,6 +17,7 @@
  */
 
 import React from "react"
+import { scoreColourHex } from "@/lib/score-bands"
 
 export const CARD_WIDTH = 1080
 export const CARD_HEIGHT = 1080 // square — works on all platforms
@@ -66,8 +67,7 @@ export function DealShareCard({
   showWatermark = true,
   referralCode,
 }: DealShareCardProps) {
-  const scoreColor =
-    dealScore >= 75 ? "#10b981" : dealScore >= 55 ? "#f59e0b" : "#ef4444"
+  const scoreColor = scoreColourHex(dealScore)
   const strategyColor = STRATEGY_COLORS[strategy] ?? "#2dd4bf"
 
   return (

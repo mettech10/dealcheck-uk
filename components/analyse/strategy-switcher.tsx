@@ -103,6 +103,7 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
         arvBasis: d.arvBasis ?? "manual",
         flipOwnershipStructure: d.flipOwnershipStructure ?? "individual",
         flipTaxBand: d.flipTaxBand ?? "higher",
+        flipTaxTreatment: d.flipTaxTreatment ?? "trading",
         flipSaleMonths: d.flipSaleMonths ?? 3,
         flipHoldingMonths: d.flipHoldingMonths ?? 6,
       }

@@ -94,6 +94,10 @@ export interface PropertyFormData {
   interestRate: number
   mortgageTerm: number
   mortgageType: "repayment" | "interest-only"
+  /** Lender ICR test (P2-04): fix length — 5-year+ fixes are stressed at the pay rate. Default 2. */
+  mortgageFixYears?: 2 | 5 | "variable"
+  /** Lender ICR test (P2-04): 125% basic-rate/Ltd, 145% higher/additional. Default basic_rate. */
+  lenderBorrowerType?: "basic_rate" | "higher_additional" | "limited_company"
   
   // Bridging Loan (if applicable)
   bridgingLTV?: number // loan-to-value % (typical 65-75%)
@@ -101,6 +105,10 @@ export interface PropertyFormData {
   bridgingTermMonths?: number // typically 3-18 months
   bridgingArrangementFee?: number // % of loan
   bridgingExitFee?: number // % of loan
+  /** How bridge interest is paid. "rolled-up" (default): added to the balance
+   *  repaid at exit. "retained": deducted from the advance at completion, so
+   *  the buyer funds it on day one. */
+  bridgingInterestTreatment?: "rolled-up" | "retained"
 
   // BRR / Flip
   arv?: number // After Repair Value
@@ -153,7 +161,10 @@ export interface PropertyFormData {
 
   // Flip tax — CGT (individual) or Corporation Tax (Ltd).
   flipOwnershipStructure?: "individual" | "limited-company"
-  flipTaxBand?: "basic" | "higher"  // individuals — determines 18% / 24% CGT
+  flipTaxBand?: "basic" | "higher" | "additional"  // individuals — marginal band (default higher)
+  /** Individuals: "trading" (Income Tax + Class 4 NIC) or "investment" (CGT).
+   *  New analyses default to "trading"; saved deals without it are "investment". */
+  flipTaxTreatment?: "trading" | "investment"
   flipCGTAllowanceRemaining?: number // £ of annual CGT allowance unused (cap £3,000 24/25)
   flipCorporationTaxRate?: number   // Ltd co — 19 (small), 25 (main), or marginal
   flipOtherGainsThisYear?: number   // individuals — other taxable gains in same year
@@ -284,7 +295,19 @@ export interface CalculationResults {
     totalCost: number
     totalRepayment: number
     apr: number
+    /** "rolled-up" | "retained" — see PropertyFormData.bridgingInterestTreatment. */
+    interestTreatment?: "rolled-up" | "retained"
+    /** Paid at completion and included in totalCapitalRequired:
+     *  arrangement fee + interest if retained. */
+    upfrontCost?: number
+    /** Balance due when the bridge ends: loan + rolled-up interest + exit fee. */
+    exitLiability?: number
+    /** Month the bridge must be repaid (refinance or sale). */
+    termEndsMonth?: number
   }
+  /** True when a bridged purchase has no refinance modelled: the projection
+   *  carries the bridge exit liability as the loan balance. */
+  projectionAssumesNoRefinance?: boolean
 
   // Yields
   grossYield: number
@@ -353,7 +376,10 @@ export interface CalculationResults {
 
   // Profit + tax
   flipPreTaxProfit?: number          // ARV - all costs (acq + refurb + holding + finance + exit)
-  flipTaxType?: "cgt" | "ct"         // which tax regime applies
+  flipTaxType?: "cgt" | "ct" | "income" // which tax regime applies ("income" = trading)
+  flipTaxTreatment?: "trading" | "investment" // individuals only
+  flipIncomeTax?: number             // trading: Income Tax part of flipTaxLiability
+  flipClass4Nic?: number             // trading: Class 4 NIC part of flipTaxLiability
   flipTaxableGain?: number           // gain after cost base + allowance
   flipTaxLiability?: number          // CGT or CT payable
   flipTaxRateUsed?: number           // 18 / 24 / 19 / 25 etc

@@ -121,6 +121,8 @@ export interface RuleOutcome {
 
 export interface ScreenMetrics {
   grossYield: number | null
+  /** Est. net yield (quick screen) — see QUICK_SCREEN_COST_ALLOWANCE. Client-side only; not on the /v1/deals wire. */
+  netYieldQuick: number | null
   simpleCashflow: number | null
 }
 

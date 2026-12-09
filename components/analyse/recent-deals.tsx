@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
+import { scoreColourClass } from "@/lib/score-bands"
 
 // CalculationResults may be null for older saved analyses that pre-date the results column
 type MaybeResults = CalculationResults | null
@@ -49,12 +50,11 @@ const strategyColor: Record<string, string> = {
   development: "bg-yellow-100 text-yellow-700",
 }
 
+// Colour is always re-derived from the stored number via the one score
+// scale — never from a label string saved with the deal.
 function scoreColor(score: number | null) {
   if (score === null) return "text-muted-foreground"
-  if (score >= 75) return "text-green-600"
-  if (score >= 50) return "text-blue-600"
-  if (score >= 25) return "text-amber-600"
-  return "text-red-600"
+  return scoreColourClass(score)
 }
 
 function formatCurrency(n: number | null) {

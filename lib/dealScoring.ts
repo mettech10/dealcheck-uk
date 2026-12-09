@@ -20,6 +20,7 @@
  * See plan-sections 3–8 for the per-strategy rubrics; section 9 for
  * the input contract; section 10 for the UI integration.
  */
+import { bandFromTotal, type ScoreColour } from "./score-bands"
 
 // ── Public types ─────────────────────────────────────────────────────
 
@@ -93,6 +94,8 @@ export interface ScoringInput {
   profitMarginPct?: number        // % of ARV
   rule70Passes?: boolean
   arvCompsCount?: number
+  /** BTL/HMO/BRRRR: the assumed loan fails the lender ICR stress test (P2-04). */
+  icrFails?: boolean
   contingencyPct?: number         // %
   totalCostVsArvPct?: number      // % (totalCost / ARV × 100)
   flipMonths?: number
@@ -167,7 +170,7 @@ export interface CriticalFlag {
   impact: string
 }
 
-export type ScoreColour = "teal" | "green" | "amber" | "orange" | "red"
+export type { ScoreColour } from "./score-bands"
 
 export interface ScoreResult {
   total: number
@@ -205,16 +208,10 @@ function tierScore(
   return 0
 }
 
-/** Exported so post-scoring modifiers (e.g. the comps adjustment) re-band a
- *  changed total through exactly this logic rather than a copy that can drift. */
-export function bandFromTotal(total: number): { label: string; colour: ScoreColour } {
-  if (total >= 85) return { label: "Exceptional", colour: "teal" }
-  if (total >= 70) return { label: "Good Deal", colour: "green" }
-  if (total >= 55) return { label: "Fair Deal", colour: "amber" }
-  if (total >= 40) return { label: "Marginal", colour: "orange" }
-  if (total >= 25) return { label: "Weak Deal", colour: "red" }
-  return { label: "Poor Deal", colour: "red" }
-}
+/** Re-banding lives in lib/score-bands.ts (the one score scale). Re-exported
+ *  so post-scoring modifiers (e.g. the comps adjustment) and existing imports
+ *  keep working. */
+export { bandFromTotal } from "./score-bands"
 
 function sumCategories(categories: ScoreCategory[]): number {
   return categories.reduce((s, c) => s + c.score, 0)
@@ -356,6 +353,20 @@ function applyHardCaps(
 }
 
 // ── BTL scorer ───────────────────────────────────────────────────────
+
+// ── Lender ICR flag (P2-04) — a flag, never a score cap ─────────────
+
+export const ICR_FAIL_FLAG = "Loan exceeds ICR-based maximum"
+
+function pushIcrFlag(input: ScoringInput, criticalFlags: CriticalFlag[]): void {
+  if (!input.icrFails) return
+  criticalFlags.push({
+    type: "icr_fail",
+    message: ICR_FAIL_FLAG,
+    impact:
+      "At the lender's stressed rate the rent does not cover the interest by the required ratio, so a lender is unlikely to lend this amount. Increase the deposit, find more rent, or check a 5-year fix.",
+  })
+}
 
 export function scoreBtl(input: ScoringInput): ScoreResult {
   const warnings: string[] = []
@@ -527,6 +538,7 @@ export function scoreBtl(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
+  pushIcrFlag(input, criticalFlags)
   const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
   const { label, colour } = bandFromTotal(total)
 
@@ -697,6 +709,7 @@ export function scoreHmo(input: ScoringInput): ScoreResult {
 
   const categories = [cat1, cat2, cat3, cat4]
   const rawTotal = sumCategories(categories)
+  pushIcrFlag(input, criticalFlags)
   const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
   const { label, colour } = bandFromTotal(total)
 
@@ -911,6 +924,7 @@ export function scoreBrrrr(input: ScoringInput): ScoreResult {
     })
   }
 
+  pushIcrFlag(input, criticalFlags)
   const total = applyHardCaps(rawTotal, input, warnings, criticalFlags)
   const { label: baseLabel, colour } = bandFromTotal(total)
 
