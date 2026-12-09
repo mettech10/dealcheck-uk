@@ -3,11 +3,15 @@ import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { TIERS_BY_ID, type TierId } from "@/lib/tiers"
+import { checkoutPlan, parseInterval } from "@/lib/pricing"
 
 /**
  * POST /api/payments/checkout
  *
- * Body: { tier: "pay_per_analysis" | "pro" }
+ * Body: { tier: "pay_per_analysis" | "pro", interval?: "month" | "year" }
+ *
+ * `interval: "year"` (Pro only) is refused unless NEXT_PUBLIC_PRICING_ANNUAL
+ * is "on" or "ab" — see lib/pricing.ts.
  *
  * Creates a Stripe checkout session and returns { url } for the client to
  * redirect to. Authenticates via Supabase cookies — anonymous callers
@@ -24,6 +28,7 @@ import { TIERS_BY_ID, type TierId } from "@/lib/tiers"
  *   NEXT_PUBLIC_SITE_URL                  (default: https://metalyzi.co.uk)
  *   NEXT_PUBLIC_STRIPE_PRICE_PAY_PER_DEAL (recommended)
  *   NEXT_PUBLIC_STRIPE_PRICE_PRO          (recommended)
+ *   NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL   (recommended when annual is on)
  */
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
@@ -56,7 +61,7 @@ export async function POST(req: Request) {
   const userEmail = user.email ?? undefined
 
   // ── Validate tier ───────────────────────────────────────────────────
-  let body: { tier?: string; returnTo?: string; analysisId?: string } = {}
+  let body: { tier?: string; returnTo?: string; analysisId?: string; interval?: string } = {}
   try {
     body = await req.json()
   } catch {
@@ -70,6 +75,10 @@ export async function POST(req: Request) {
     )
   }
   const tier = TIERS_BY_ID[tierId]
+  const plan = checkoutPlan(tierId, parseInterval(body.interval), process.env)
+  if ("error" in plan) {
+    return NextResponse.json({ error: plan.error }, { status: 400 })
+  }
 
   // Whitelisted return path — only relative paths (open-redirect guard).
   // Echoed into success_url so the post-payment page knows where to
@@ -123,25 +132,14 @@ export async function POST(req: Request) {
   // canonical Product). Fall back to inline price_data with the
   // canonical amount from lib/tiers.ts so dev/preview environments work
   // without env config.
-  const priceFromEnv =
-    tierId === "pay_per_analysis"
-      ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PAY_PER_DEAL ?? process.env.STRIPE_PRICE_ID_PAY_PER_DEAL
-      : process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO ?? process.env.STRIPE_PRICE_ID_PRO
-
-  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = priceFromEnv
-    ? { price: priceFromEnv, quantity: 1 }
+  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = plan.priceId
+    ? { price: plan.priceId, quantity: 1 }
     : {
         price_data: {
           currency: "gbp",
-          product_data: {
-            name: tierId === "pro" ? "Metalyzi Pro" : "Metalyzi Pay Per Analysis",
-            description:
-              tierId === "pro"
-                ? "Unlimited deal analyses · all strategies · cancel anytime"
-                : "One full property deal analysis · all strategies · AI insights · PDF export",
-          },
-          unit_amount: tierId === "pro" ? 1999 : 299,
-          ...(tierId === "pro" ? { recurring: { interval: "month" as const } } : {}),
+          product_data: { name: plan.inline!.name, description: plan.inline!.description },
+          unit_amount: plan.inline!.unitAmount,
+          ...(plan.inline!.recurring ? { recurring: plan.inline!.recurring } : {}),
         },
         quantity: 1,
       }
@@ -149,7 +147,7 @@ export async function POST(req: Request) {
   // ── Create checkout session ─────────────────────────────────────────
   try {
     const session = await stripe.checkout.sessions.create({
-      mode: tierId === "pro" ? "subscription" : "payment",
+      mode: plan.mode,
       payment_method_types: ["card"],
       line_items: [lineItem],
       ...(customerId
@@ -166,11 +164,12 @@ export async function POST(req: Request) {
         // Empty string when not bind-at-checkout — webhook treats
         // both "" and missing as "floating credit".
         analysis_id: safeAnalysisId,
+        billing_interval: plan.interval,
       },
       ...(tierId === "pro"
         ? {
             subscription_data: {
-              metadata: { user_id: userId, tier: tier.id },
+              metadata: { user_id: userId, tier: tier.id, billing_interval: plan.interval },
             },
           }
         : {}),

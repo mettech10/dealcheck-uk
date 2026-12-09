@@ -11,6 +11,7 @@ import {
 } from "@/lib/paymentEmails"
 import { logAdminActivity } from "@/lib/admin-logs"
 import { markLeadConvertedToPaid } from "@/lib/masterclass-conversion"
+import { parseInterval } from "@/lib/pricing"
 
 /**
  * POST /api/payments/webhook
@@ -274,7 +275,10 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
 
     if (email) {
       try {
-        await sendSubscriptionWelcomeEmail({ userEmail: email })
+        await sendSubscriptionWelcomeEmail({
+          userEmail: email,
+          interval: parseInterval(session.metadata?.billing_interval),
+        })
       } catch (e) {
         console.warn("[webhook] Pro welcome email failed:", e)
       }

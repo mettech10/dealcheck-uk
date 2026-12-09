@@ -1,12 +1,18 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Check, ChevronDown, ChevronUp, Lock } from "lucide-react"
-import { openStripeCheckout } from "@/lib/stripe"
+import { openCheckout } from "@/lib/stripe"
 import { TIERS } from "@/lib/tiers"
+import {
+  annualOfferVisible,
+  parseAnnualFlag,
+  priceFor,
+  type BillingInterval,
+} from "@/lib/pricing"
 
 /** Number of feature rows shown before the "Show more" toggle kicks in.
  *  Picked to fit comfortably on one screen at typical laptop sizes
@@ -23,8 +29,41 @@ const COLLAPSED_FEATURES = 5
  * Stripe price IDs come from env (NEXT_PUBLIC_STRIPE_PRICE_PAY_PER_DEAL,
  * NEXT_PUBLIC_STRIPE_PRICE_PRO). Enterprise has no Stripe price — it's a
  * mailto: contact CTA.
+ *
+ * Annual Pro (12 months for the price of 10) appears only when
+ * NEXT_PUBLIC_PRICING_ANNUAL is "on", or for half of visitors when "ab".
  */
+const BUCKET_KEY = "metalyzi_pricing_bucket"
+
+/** Stable per-browser id for the A/B bucket. Storage can be blocked; then we show control. */
+function pricingBucket(): string | null {
+  try {
+    let id = window.localStorage.getItem(BUCKET_KEY)
+    if (!id) {
+      id = Math.random().toString(36).slice(2) + Date.now().toString(36)
+      window.localStorage.setItem(BUCKET_KEY, id)
+    }
+    return id
+  } catch {
+    return null
+  }
+}
+
+function useAnnualOffer(): boolean {
+  const flag = parseAnnualFlag(process.env.NEXT_PUBLIC_PRICING_ANNUAL)
+  // "on"/"off" are known at render; "ab" resolves after mount (needs storage).
+  const [visible, setVisible] = useState(flag === "on")
+  useEffect(() => {
+    if (flag === "ab") setVisible(annualOfferVisible(flag, pricingBucket()))
+  }, [flag])
+  return visible
+}
+
 export function Pricing() {
+  const annualOffer = useAnnualOffer()
+  const [interval, setBillingInterval] = useState<BillingInterval>("month")
+  const effective: BillingInterval = annualOffer ? interval : "month"
+
   return (
     <section id="pricing" className="pt-24 pb-12 md:pt-32 md:pb-16">
       <div className="mx-auto max-w-7xl px-6">
@@ -37,9 +76,30 @@ export function Pricing() {
           </p>
         </div>
 
+        {annualOffer && (
+          <div className="mt-10 flex justify-center" data-pricing-variant="annual">
+            <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-full border border-border/60 bg-card p-1 text-sm">
+              {(["month", "year"] as const).map((iv) => (
+                <button
+                  key={iv}
+                  type="button"
+                  role="radio"
+                  aria-checked={effective === iv}
+                  onClick={() => setBillingInterval(iv)}
+                  className={`rounded-full px-4 py-1.5 font-medium transition-colors ${
+                    effective === iv ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {iv === "month" ? "Monthly" : "Annual · 2 months free"}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
           {TIERS.map((tier) => (
-            <PricingCard key={tier.id} tier={tier} />
+            <PricingCard key={tier.id} tier={tier} interval={effective} />
           ))}
         </div>
 
@@ -52,7 +112,8 @@ export function Pricing() {
   )
 }
 
-function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
+function PricingCard({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
+  const annual = tier.id === "pro" && interval === "year" ? priceFor("pro", "year") : null
   return (
     <div
       className={`relative flex flex-col rounded-xl border p-6 ${
@@ -80,6 +141,14 @@ function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
       <div className="mb-6 min-h-[58px]">
         {tier.priceLabel ? (
           <span className="text-3xl font-bold text-foreground">{tier.priceLabel}</span>
+        ) : annual ? (
+          <>
+            <span className="text-3xl font-bold text-foreground">{annual.display}</span>
+            <span className="text-sm text-muted-foreground">/{annual.period}</span>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {annual.monthlyEquivalent}/month billed yearly · save {annual.saving}
+            </p>
+          </>
         ) : (
           <>
             <span className="text-3xl font-bold text-foreground">£{tier.price}</span>
@@ -90,11 +159,11 @@ function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
 
       <FeatureList features={tier.features} />
 
-      <PricingCta tier={tier} />
+      <PricingCta tier={tier} interval={interval} />
 
       {tier.footnote && (
         <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
-          {tier.footnote}
+          {annual ? "Billed yearly · cancel anytime, access until the year ends" : tier.footnote}
         </p>
       )}
     </div>
@@ -165,7 +234,7 @@ function FeatureList({
   )
 }
 
-function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
+function PricingCta({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
   // Free tier — direct nav to analyse
   if (tier.id === "free") {
     return (
@@ -197,13 +266,17 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
   }
 
   // Stripe-backed tiers
+  const annual = tier.id === "pro" && interval === "year"
+  const envName =
+    tier.id === "pay_per_analysis" ? "PAY_PER_DEAL" : annual ? "PRO_ANNUAL" : "PRO"
   const priceId =
     tier.id === "pay_per_analysis"
       ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PAY_PER_DEAL
-      : tier.id === "pro"
-        ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO
-        : ""
-  const mode = tier.id === "pro" ? "subscription" : "payment"
+      : annual
+        ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL
+        : tier.id === "pro"
+          ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO
+          : ""
 
   return (
     <Button
@@ -213,15 +286,15 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
         if (!priceId) {
           console.warn(
             `[Stripe] Price ID not configured for "${tier.id}". ` +
-              `Set NEXT_PUBLIC_STRIPE_PRICE_${tier.id === "pro" ? "PRO" : "PAY_PER_DEAL"} in env.`
+              `Set NEXT_PUBLIC_STRIPE_PRICE_${envName} in env.`
           )
           alert(`Payment for "${tier.name}" is not yet activated.`)
           return
         }
-        openStripeCheckout(priceId, mode)
+        openCheckout(tier.id === "pro" ? "pro" : "pay_per_analysis", annual ? "year" : "month")
       }}
     >
-      {tier.cta}
+      {annual ? "Go Pro Annual" : tier.cta}
     </Button>
   )
 }
