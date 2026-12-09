@@ -257,6 +257,8 @@ export interface PropertyFormData {
   // Rental Income
   monthlyRent: number
   annualRentIncrease: number
+  /** Running-cost inflation for the projection, % a year (default 2.5). */
+  annualCostGrowth?: number
   voidWeeks: number
 
   // Running Costs
@@ -428,7 +430,14 @@ export interface YearProjection {
   annualRent: number
   annualCashFlow: number
   cumulativeCashFlow: number
+  /** Equity − capital invested + cumulative cash flow. */
   totalReturn: number
+  /** Loan outstanding at the end of the year (amortised for repayment). */
+  loanBalance?: number
+  annualMortgage?: number
+  annualCosts?: number
+  /** Equity after assumed selling costs (3%). */
+  equityNet?: number
 }
 
 export interface AIAnalysis {

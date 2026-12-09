@@ -161,6 +161,7 @@ export const propertyFormSchema = z.object({
   mortgageType: z.enum(["repayment", "interest-only"]),
   monthlyRent: z.coerce.number().min(0),
   annualRentIncrease: z.coerce.number().min(0).max(20),
+  annualCostGrowth: z.coerce.number().min(0).max(20).optional(),
   voidWeeks: z.coerce.number().min(0).max(52),
   managementFeePercent: z.coerce.number().min(0).max(100),
   insurance: z.coerce.number().min(0),

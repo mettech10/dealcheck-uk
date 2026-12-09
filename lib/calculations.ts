@@ -1,5 +1,6 @@
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
+import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
 
@@ -254,44 +255,6 @@ export function yieldAfterFinanceOf(results: Pick<CalculationResults, "netYield"
 }
 
 /**
- * Calculate 5-year projection
- */
-function calculateProjection(
-  purchasePrice: number,
-  annualRent: number,
-  annualCashFlow: number,
-  mortgageAmount: number,
-  capitalGrowthRate: number = 3,
-  rentGrowthRate: number = 2
-): YearProjection[] {
-  const projections: YearProjection[] = []
-  let cumulativeCashFlow = 0
-
-  for (let year = 1; year <= 5; year++) {
-    const growthMultiplier = Math.pow(1 + capitalGrowthRate / 100, year)
-    const rentMultiplier = Math.pow(1 + rentGrowthRate / 100, year)
-
-    const propertyValue = Math.round(purchasePrice * growthMultiplier)
-    const equity = propertyValue - mortgageAmount
-    const projectedRent = Math.round(annualRent * rentMultiplier)
-    const projectedCashFlow = Math.round(annualCashFlow * rentMultiplier)
-    cumulativeCashFlow += projectedCashFlow
-
-    projections.push({
-      year,
-      propertyValue,
-      equity,
-      annualRent: projectedRent,
-      annualCashFlow: projectedCashFlow,
-      cumulativeCashFlow,
-      totalReturn: equity - (purchasePrice - mortgageAmount) + cumulativeCashFlow,
-    })
-  }
-
-  return projections
-}
-
-/**
  * Run full analysis calculations
  */
 export function calculateInvestmentSDLT(price: number, buyerType: BuyerType, rateType: PropertyFormData["sdltRateType"] = "residential") {
@@ -448,10 +411,22 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       : 0
 
     const capitalGrowthRate = Math.min(Math.max(data.capitalGrowthRate ?? 4, 0), 30)
-    const fiveYearProjection = calculateProjection(
-      data.purchasePrice, annualSARevenue, annualCashFlow,
-      mortgageAmount, capitalGrowthRate, 2
-    )
+    const saRentLinkedMonthly = platformFee + saManagement + saMaintenance
+    const fiveYearProjection = projectYears({
+      value0: data.purchasePrice,
+      annualIncome: annualSARevenue,
+      rentLinkedCosts: saRentLinkedMonthly * 12,
+      otherCosts: (monthlyOpCosts - saRentLinkedMonthly) * 12,
+      loan: data.purchaseType === "cash" ? 0 : mortgageAmount,
+      annualRate: data.interestRate,
+      termYears: data.mortgageTerm,
+      mortgageType: data.mortgageType,
+      monthlyPayment: monthlyMortgage,
+      rentGrowthPct: data.annualRentIncrease ?? 2,
+      costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
+      capitalGrowthPct: capitalGrowthRate,
+      capitalInvested: totalCapitalRequired,
+    })
 
     return {
       sdltAmount,
@@ -1139,17 +1114,35 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     data.purchaseType === "bridging-loan" &&
     data.investmentType !== "brr" &&
     bridgingLoanDetails?.exitLiability !== undefined
-  const projectionLoanBalance = projectionAssumesNoRefinance
-    ? bridgingLoanDetails!.exitLiability!
-    : finalMortgageAmount
-  const fiveYearProjection = calculateProjection(
-    data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
-    annualRent,
-    finalAnnualCashFlow,
-    projectionLoanBalance,
-    capitalGrowthRate,
-    data.annualRentIncrease
-  )
+  // Costs that are a % of rent grow with rent; the rest with cost inflation.
+  const rentLinkedAnnual = isBrrSa
+    ? saRevenue *
+      (((data.saPlatformFeePercent ?? 15) + (data.saManagementFeePercent ?? 20) + (data.saMaintenancePercent ?? 5)) / 100) *
+      12
+    : monthlyManagement * 12 + (data.maintenancePercent > 0 ? maintenanceAnnual : 0)
+  const refinanced = isBrr && refinancedMortgageAmount !== undefined
+  const fiveYearProjection = projectYears({
+    value0: data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
+    annualIncome: annualRent,
+    rentLinkedCosts: rentLinkedAnnual,
+    otherCosts: annualRunningCosts - rentLinkedAnnual,
+    loan: finalMortgageAmount,
+    annualRate: refinanced ? (brrrrPostRefinanceRate ?? data.interestRate) : data.interestRate,
+    termYears: refinanced ? Math.max(data.refinanceTermYears ?? 25, 1) : data.mortgageTerm,
+    mortgageType: data.mortgageType,
+    monthlyPayment: finalMonthlyMortgage,
+    // A bridge does not amortise. With no refinance modelled (P1-04) carry
+    // what is owed at exit: loan + rolled-up interest + exit fee.
+    fixedBalance: projectionAssumesNoRefinance
+      ? bridgingLoanDetails!.exitLiability!
+      : data.purchaseType === "bridging-loan" && !refinanced
+        ? finalMortgageAmount
+        : undefined,
+    rentGrowthPct: data.annualRentIncrease,
+    costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
+    capitalGrowthPct: capitalGrowthRate,
+    capitalInvested: finalTotalCapital,
+  })
 
   // HMO-specific result fields (only populated when investmentType === "hmo")
   const hmoResults = isHMO

@@ -391,6 +391,105 @@ describe("Net yield excludes finance; yield after finance kept separately", () =
 })
 
 // ─────────────────────────────────────────────────────────────────────────
+// P1-07 — 5-year projection: amortised balance, costs grow separately
+// ─────────────────────────────────────────────────────────────────────────
+describe("5-year projection (P1-07)", async () => {
+  const { projectYears, monthlyMortgagePayment } = await import("@/lib/projection")
+  const golden = (await import("./fixtures/projection_golden.json")).default
+  const { PROJECTION_CASES } = await import("./fixtures/projectionCases")
+
+  // Closed-form amortisation, written out independently of lib/projection.ts.
+  const balanceAfter = (loan: number, ratePct: number, payment: number, months: number) => {
+    const i = ratePct / 100 / 12
+    const g = (1 + i) ** months
+    return loan * g - (payment * (g - 1)) / i
+  }
+
+  test("£200k, 75% LTV, 5% repayment over 25 years: every year's balance matches the formula to £1", () => {
+    const input = PROJECTION_CASES.repayment_ltv75
+    const p = (150000 * (0.05 / 12) * (1 + 0.05 / 12) ** 300) / ((1 + 0.05 / 12) ** 300 - 1)
+    expect(monthlyMortgagePayment(150000, 5, 25, "repayment")).toBeCloseTo(p, 2)
+    const years = projectYears(input)
+    years.forEach((y, k) => {
+      expect(Math.abs(y.loanBalance - balanceAfter(150000, 5, Math.round(p * 100) / 100, 12 * (k + 1)))).toBeLessThanOrEqual(1)
+    })
+  })
+
+  test("interest-only balance is constant", () => {
+    const years = projectYears(PROJECTION_CASES.interest_only_ltv75)
+    expect(new Set(years.map((y) => y.loanBalance))).toEqual(new Set([150000]))
+  })
+
+  test("with all growth at 0, cash flow is the same every year", () => {
+    const years = projectYears(PROJECTION_CASES.zero_growth_repayment)
+    expect(new Set(years.map((y) => y.annualCashFlow)).size).toBe(1)
+    expect(new Set(years.map((y) => y.propertyValue))).toEqual(new Set([200000]))
+  })
+
+  test("mortgage payments do not grow with rent; costs grow at the cost rate", () => {
+    const years = projectYears(PROJECTION_CASES.interest_only_ltv75)
+    expect(new Set(years.map((y) => y.annualMortgage)).size).toBe(1)
+    const y1 = years[0], y5 = years[4]
+    const income = PROJECTION_CASES.interest_only_ltv75.annualIncome
+    expect(y5.annualRent).toBe(Math.round(income * 1.03 ** 4))
+    expect(y5.annualCosts).toBe(Math.round(1200 * 1.03 ** 4 + 1500 * 1.025 ** 4))
+    expect(y1.annualCashFlow).toBe(Math.round(income - 2700 - 7500))
+  })
+
+  test("totalReturn = equity − capital invested + cumulative cash flow; equityNet after 3% sale costs", () => {
+    const input = PROJECTION_CASES.repayment_ltv75
+    for (const y of projectYears(input)) {
+      expect(y.totalReturn).toBe(y.equity - input.capitalInvested + y.cumulativeCashFlow)
+      expect(y.equityNet).toBe(Math.round(y.propertyValue * 0.97 - y.loanBalance))
+    }
+  })
+
+  test("golden vectors (shared with Flask) are reproduced exactly", () => {
+    for (const c of golden.cases) {
+      expect(projectYears(c.input as never), c.name).toEqual(c.expected)
+    }
+  })
+
+  test("calculateAll: year-1 cash flow equals the headline annual cash flow (to £1)", () => {
+    for (const d of [
+      makeBTL(),
+      makeBTL({ mortgageType: "repayment" }),
+      makeBTL({ purchaseType: "cash" }),
+    ]) {
+      const r = calculateAll(d)
+      expect(Math.abs(r.fiveYearProjection[0].annualCashFlow - r.annualCashFlow)).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test("calculateAll: repayment balance amortises; interest-only does not", () => {
+    const rep = calculateAll(makeBTL({ mortgageType: "repayment" }))
+    const io = calculateAll(makeBTL({ mortgageType: "interest-only" }))
+    expect(rep.fiveYearProjection[4].loanBalance!).toBeLessThan(rep.mortgageAmount)
+    expect(io.fiveYearProjection.every((y) => y.loanBalance === io.mortgageAmount)).toBe(true)
+  })
+
+  test("BRRRR projects from the refinanced loan and ARV", () => {
+    const d = makeBTL({
+      investmentType: "brr", arv: 260000, refurbishmentBudget: 30000,
+      refinanceLTV: 75, refinanceRate: 5.5, mortgageType: "interest-only",
+    } as Partial<PropertyFormData>)
+    const r = calculateAll(d)
+    expect(r.refinancedMortgageAmount).toBe(195000)
+    expect(r.fiveYearProjection[0].loanBalance).toBe(195000)
+    expect(r.fiveYearProjection[0].propertyValue).toBe(Math.round(260000 * 1.04))
+  })
+
+  test("a bridge without refinance keeps its balance (no payments, no amortisation)", () => {
+    // Changed when merged with P1-04: the carried balance is what is owed at
+    // exit (loan + rolled-up interest + exit fee), not just the loan.
+    const r = calculateAll(makeBTL({ purchaseType: "bridging-loan", mortgageType: "repayment", depositPercentage: 30 }))
+    const owed = r.bridgingLoanDetails!.exitLiability!
+    expect(owed).toBeGreaterThan(r.mortgageAmount)
+    expect(r.fiveYearProjection.every((y) => y.loanBalance === owed)).toBe(true)
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────
 // P1-06 — SA stays per month derived from occupancy ÷ stay length
 // ─────────────────────────────────────────────────────────────────────────
 describe("SA stays and cleaning (P1-06)", async () => {
