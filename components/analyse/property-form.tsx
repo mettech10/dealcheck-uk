@@ -18,6 +18,7 @@ import type { PropertyFormData, PropertyTypeDetail, TenureType } from "@/lib/typ
 import { estimateRefurbCost } from "@/lib/calculations"
 import { AutoArvButton, type ArvEstimate } from "./auto-arv"
 import { AutoGdvButton } from "./auto-gdv"
+import { saStaysPerMonth } from "@/lib/saStays"
 
 
 interface PropertyFormProps {
@@ -250,9 +251,10 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
 
   // Auto-calculate saAvgStaysPerMonth from occupancy rate ÷ avg stay length
   useEffect(() => {
-    if ((investmentType === "r2sa" || isBrrSa) && saAvgStayLengthNights > 0 && saOccupancyRate > 0) {
-      const nightsBooked = (saOccupancyRate / 100) * 30
-      const stays = Math.round((nightsBooked / saAvgStayLengthNights) * 10) / 10
+    // Same rule as the engine (lib/saStays.ts), so form and API agree.
+    // Zero occupancy means zero stays, not the previous value.
+    if ((investmentType === "r2sa" || isBrrSa) && saAvgStayLengthNights > 0) {
+      const stays = saStaysPerMonth({ saOccupancyRate, saAvgStayLengthNights })
       setValue("saAvgStaysPerMonth", stays, { shouldDirty: false })
     }
   }, [investmentType, isBrrSa, saOccupancyRate, saAvgStayLengthNights, setValue])

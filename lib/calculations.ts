@@ -1,5 +1,6 @@
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
+import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
 
 /**
@@ -352,7 +353,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // ── SA Operating Costs (from detailed form fields) ──
     const platformFee     = saRevenue * ((data.saPlatformFeePercent ?? 15) / 100)
-    const cleaningCosts   = (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8)
+    const cleaningCosts   = saMonthlyCleaning(data)
     const utilities       = data.saUtilitiesMonthly ?? 200
     const saInsurance     = (data.saInsuranceAnnual ?? 800) / 12
     const saManagement    = saRevenue * ((data.saManagementFeePercent ?? 20) / 100)
@@ -952,7 +953,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   // SA management + SA maintenance (mirrors the standalone R2SA branch).
   const saMonthlyOpCosts = Math.round(
     (saRevenue * ((data.saPlatformFeePercent ?? 15) / 100) +          // platform commission
-      (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8) + // cleaning per turnover
+      saMonthlyCleaning(data) +                                       // cleaning per turnover
       (data.saUtilitiesMonthly ?? 200) +                              // utilities
       (data.saInsuranceAnnual ?? 800) / 12 +                          // SA insurance
       saRevenue * ((data.saManagementFeePercent ?? 20) / 100) +       // SA management

@@ -47,6 +47,7 @@ import {
   Download,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
 
 interface BRRRRResultsProps {
   data: PropertyFormData
@@ -126,7 +127,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
     exit === "sa"
       ? [
           { label: `Platform fee (${data.saPlatformFeePercent ?? 15}%)`, value: saRev * ((data.saPlatformFeePercent ?? 15) / 100) },
-          { label: `Cleaning (${data.saAvgStaysPerMonth ?? 8} stays)`, value: (data.saCleaningCostPerStay ?? 80) * (data.saAvgStaysPerMonth ?? 8) },
+          { label: `Cleaning (${saStaysPerMonth(data)} stays)`, value: saMonthlyCleaning(data) },
           { label: "Utilities", value: data.saUtilitiesMonthly ?? 200 },
           { label: "Insurance (SA)", value: (data.saInsuranceAnnual ?? 800) / 12 },
           { label: `SA management (${data.saManagementFeePercent ?? 20}%)`, value: saRev * ((data.saManagementFeePercent ?? 20) / 100) },

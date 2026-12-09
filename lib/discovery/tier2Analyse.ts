@@ -179,7 +179,7 @@ function buildFormData(
     saOccupancyRate: 65,
     saPlatformFeePercent: 15,
     saCleaningCostPerStay: 80,
-    saAvgStaysPerMonth: 8,
+    saAvgStayLengthNights: 3, // stays derived from occupancy (lib/saStays.ts)
     saUtilitiesMonthly: 200,
     saInsuranceAnnual: 800,
     saManagementFeePercent: 20,

@@ -62,6 +62,7 @@ import { formatCurrency, formatPercent, calculateAll, estimateRefurbCost, yieldA
 import { bandFromTotal, scoreColourClass, verdictFromScore } from "@/lib/score-bands"
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
+import { DEFAULT_SA_CLEANING_PER_STAY, saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
 import {
   Home,
   AlertTriangle,
@@ -1906,9 +1907,9 @@ export function AnalysisResults({
         const occupancy = data.saOccupancyRate ?? 0
         const platformPct = data.saPlatformFeePercent ?? 15
         const platformCost = monthlyRevenue * (platformPct / 100)
-        const cleaningPerStay = data.saCleaningCostPerStay ?? 0
-        const stays = data.saAvgStaysPerMonth ?? 0
-        const cleaningCost = cleaningPerStay * stays
+        const cleaningPerStay = data.saCleaningCostPerStay ?? DEFAULT_SA_CLEANING_PER_STAY
+        const stays = saStaysPerMonth(data)
+        const cleaningCost = saMonthlyCleaning(data)
         const utilities = data.saUtilitiesMonthly ?? 0
         const insuranceMonthly = (data.saInsuranceAnnual ?? 0) / 12
         const mgmtPct = data.saManagementFeePercent ?? 0

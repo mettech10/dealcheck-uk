@@ -391,6 +391,57 @@ describe("Net yield excludes finance; yield after finance kept separately", () =
 })
 
 // ─────────────────────────────────────────────────────────────────────────
+// P1-06 — SA stays per month derived from occupancy ÷ stay length
+// ─────────────────────────────────────────────────────────────────────────
+describe("SA stays and cleaning (P1-06)", async () => {
+  const { saStaysPerMonth, saMonthlyCleaning } = await import("@/lib/saStays")
+
+  test.each([
+    // occupancy %, stay nights, stays, cleaning at £80
+    [80, 2, 12, 960],
+    [50, 5, 3, 240],
+    [0, 3, 0, 0],
+    [65, undefined, 6.5, 520], // stay length defaults to 3
+  ])("occupancy %i%%, %s-night stays → %d stays, £%d cleaning", (occ, nights, stays, cleaning) => {
+    const d = { saOccupancyRate: occ, saAvgStayLengthNights: nights, saCleaningCostPerStay: 80 }
+    expect(saStaysPerMonth(d)).toBe(stays)
+    expect(saMonthlyCleaning(d)).toBe(cleaning)
+  })
+
+  test("an explicit stays value is kept", () => {
+    const d = { saOccupancyRate: 80, saAvgStayLengthNights: 2, saAvgStaysPerMonth: 7, saCleaningCostPerStay: 50 }
+    expect(saStaysPerMonth(d)).toBe(7)
+    expect(saMonthlyCleaning(d)).toBe(350)
+  })
+
+  const sa = (overrides: Partial<PropertyFormData> = {}) =>
+    makeBTL({
+      investmentType: "r2sa", saOwnershipType: "own", saNightlyRate: 120, saOccupancyRate: 80,
+      saAvgStayLengthNights: 2, saCleaningCostPerStay: 80, saPlatformFeePercent: 15,
+      saUtilitiesMonthly: 200, saInsuranceAnnual: 800, saManagementFeePercent: 20, saMaintenancePercent: 5,
+      ...overrides,
+    } as Partial<PropertyFormData>)
+
+  test("engine gives the same result with or without the form's derived stays", () => {
+    const viaApi = calculateAll(sa())
+    const viaForm = calculateAll(sa({ saAvgStaysPerMonth: 12 }))
+    expect(viaApi).toEqual(viaForm)
+  })
+
+  test("zero occupancy → £0 cleaning in the engine", () => {
+    const withCleaning = calculateAll(sa({ saOccupancyRate: 0, saCleaningCostPerStay: 80 }))
+    const noCleaning = calculateAll(sa({ saOccupancyRate: 0, saCleaningCostPerStay: 0 }))
+    expect(withCleaning.monthlyRunningCosts).toBe(noCleaning.monthlyRunningCosts)
+  })
+
+  test("BRRRR → SA exit uses the same rule", () => {
+    const brr = (o: Partial<PropertyFormData>) =>
+      calculateAll(sa({ investmentType: "brr", brrrExitStrategy: "sa", arv: 260000, refurbishmentBudget: 20000, ...o } as Partial<PropertyFormData>))
+    expect(brr({})).toEqual(brr({ saAvgStaysPerMonth: 12 }))
+  })
+})
+
+// ─────────────────────────────────────────────────────────────────────────
 // P1-05 — flip tax: trading (Income Tax + Class 4 NIC) vs investment (CGT)
 // Rates: lib/params/uk-personal-tax.ts (2026-27, checked on gov.uk).
 // ─────────────────────────────────────────────────────────────────────────
