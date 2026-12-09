@@ -29,6 +29,7 @@ import { BRRRRResults } from "./brrrr-results"
 import { FlipResults } from "./flip-results"
 import { DevelopmentResults } from "./development-results"
 import { StrategySwitcher } from "./strategy-switcher"
+import { buildStripMetrics } from "@/lib/stripMetrics"
 import { EpcBadge } from "./epc-badge"
 import { PropertyComparables, type ComparablesLoadedData } from "./property-comparables"
 import { SAComparables } from "./sa-comparables"
@@ -43,7 +44,6 @@ import {
   MonthlyCashFlowCard,
   MortgageSummaryCard,
   SdltBreakdownCard,
-  type StripMetric,
 } from "./result-sections"
 import type { ScrapedListing } from "./property-listing-card"
 import { runRefurbAnalysis, type RefurbAnalysisResult } from "@/lib/refurbAnalysis"
@@ -58,7 +58,10 @@ import {
   Cell,
 } from "recharts"
 import type { PropertyFormData, CalculationResults, BackendResults, RiskFlag, RegionalBenchmark, InvestmentType } from "@/lib/types"
-import { formatCurrency, formatPercent, calculateAll, estimateRefurbCost, yieldAfterFinanceOf } from "@/lib/calculations"
+import { formatCurrency, formatPercent, calculateAll, estimateRefurbCost, yieldAfterFinanceOf, yieldOnTotalCostOf } from "@/lib/calculations"
+import { MetricLabel } from "./metric-info"
+import { MetricsGlossary } from "./metrics-glossary"
+import { complianceApplies, complianceTotal } from "@/lib/compliance"
 import { bandFromTotal, scoreColourClass, verdictFromScore } from "@/lib/score-bands"
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
@@ -159,159 +162,6 @@ function personalVsLtdHref(
   )
   params.set("purchasePrice", String(Math.round(data.purchasePrice ?? 0)))
   return `/tools/personal-vs-ltd?${params.toString()}`
-}
-
-// Strategy-aware metric list for the horizontal key-metrics strip. Only
-// metrics that make sense for the active strategy are emitted; anything
-// dropped is reported in `omissions` so the layout logger can surface it.
-function buildStripMetrics(
-  data: PropertyFormData,
-  results: CalculationResults,
-): { items: StripMetric[]; omissions: string[] } {
-  const omissions: string[] = []
-  const strategy = data.investmentType
-
-  if (strategy === "development") {
-    omissions.push(
-      "key-metrics-strip: development metrics covered by the feasibility panel",
-    )
-    return { items: [], omissions }
-  }
-
-  if (strategy === "flip") {
-    omissions.push("monthly-rent/yield strip metrics: not applicable to flip")
-    return {
-      items: [
-        { label: "Purchase Price", value: formatCurrency(data.purchasePrice) },
-        { label: "SDLT", value: formatCurrency(results.sdltAmount) },
-        { label: "Total Capital", value: formatCurrency(results.totalCapitalRequired) },
-        {
-          label: "Gross Profit",
-          value: formatCurrency(results.flipGrossProfit ?? 0),
-          positive: (results.flipGrossProfit ?? 0) >= 0,
-        },
-        {
-          label: "Net Profit",
-          value: formatCurrency(results.flipNetProfit ?? 0),
-          positive: (results.flipNetProfit ?? 0) >= 0,
-        },
-        {
-          label: "Flip ROI",
-          value: formatPercent(results.flipROI ?? 0),
-          positive: (results.flipROI ?? 0) >= 20,
-        },
-        { label: "Finance Costs", value: formatCurrency(results.flipFinanceCosts ?? 0) },
-        { label: "Selling Costs", value: formatCurrency(results.flipSellingCosts ?? 0) },
-      ],
-      omissions,
-    }
-  }
-
-  if (strategy === "r2sa") {
-    const isOwned = data.saOwnershipType === "own"
-    const monthlyRevenue = results.monthlyIncome
-    const occ = data.saOccupancyRate ?? 0
-    const items: StripMetric[] = [
-      {
-        label: "Monthly Revenue",
-        value: formatCurrency(monthlyRevenue),
-        sub: occ > 0 ? `At ${occ}% occupancy` : undefined,
-        positive: monthlyRevenue > 0,
-      },
-      {
-        label: "Monthly Net Profit",
-        value: formatCurrency(results.monthlyCashFlow),
-        positive: results.monthlyCashFlow >= 0,
-      },
-      { label: "Annual Revenue", value: formatCurrency(Math.round(monthlyRevenue * 12)) },
-      { label: "Total Capital", value: formatCurrency(results.totalCapitalRequired) },
-    ]
-    if (isOwned) {
-      items.push(
-        { label: "Purchase Price", value: formatCurrency(data.purchasePrice) },
-        { label: "SDLT", value: formatCurrency(results.sdltAmount) },
-        {
-          label: "Gross Yield",
-          value: formatPercent(results.grossYield),
-          positive: results.grossYield >= 8,
-        },
-        {
-          label: "Yield After Finance",
-          value: formatPercent(yieldAfterFinanceOf(results)),
-          positive: yieldAfterFinanceOf(results) >= 4,
-        },
-      )
-    } else {
-      const nightly = data.saNightlyRate ?? 0
-      const breakevenOcc =
-        nightly > 0 ? ((results.monthlyExpenses ?? 0) / (nightly * 30)) * 100 : 0
-      const leaseRent = data.saMonthlyLease || data.monthlyRent || 0
-      const revToRent = leaseRent > 0 ? monthlyRevenue / leaseRent : 0
-      items.push(
-        {
-          label: "Break-even Occ.",
-          value:
-            breakevenOcc > 0 && breakevenOcc < 200
-              ? `${breakevenOcc.toFixed(1)}%`
-              : "—",
-          sub: "Min to cover all costs",
-          positive: breakevenOcc > 0 && breakevenOcc < occ,
-        },
-        {
-          label: "Revenue : Rent",
-          value: revToRent > 0 ? `${revToRent.toFixed(2)}×` : "—",
-          sub: "Target 2.0× or better",
-          positive: revToRent >= 2,
-        },
-      )
-      omissions.push(
-        "purchase-price/SDLT/yield strip metrics: rent-to-SA has no purchase",
-      )
-    }
-    return { items, omissions }
-  }
-
-  // Standard rental strategies — BTL, BRRRR, HMO
-  const y5 = results.fiveYearProjection[results.fiveYearProjection.length - 1]
-  const fiveYrRoi =
-    y5 && results.totalCapitalRequired > 0
-      ? (y5.totalReturn / results.totalCapitalRequired) * 100
-      : undefined
-  return {
-    items: [
-      { label: "Purchase Price", value: formatCurrency(data.purchasePrice) },
-      { label: "SDLT", value: formatCurrency(results.sdltAmount) },
-      { label: "Total Acquisition", value: formatCurrency(results.totalPurchaseCost) },
-      { label: "Monthly Rent", value: formatCurrency(data.monthlyRent) },
-      {
-        label: "Gross Yield",
-        value: formatPercent(results.grossYield),
-        positive: results.grossYield >= 6,
-      },
-      {
-        label: "Yield After Finance",
-        value: formatPercent(yieldAfterFinanceOf(results)),
-        positive: yieldAfterFinanceOf(results) >= 4,
-      },
-      {
-        label: "Monthly Cash Flow",
-        value: formatCurrency(results.monthlyCashFlow),
-        positive: results.monthlyCashFlow >= 0,
-      },
-      fiveYrRoi !== undefined
-        ? {
-            label: "5-Yr ROI",
-            value: formatPercent(fiveYrRoi),
-            positive: fiveYrRoi >= 0,
-          }
-        : {
-            label: "Cash-on-Cash",
-            value: formatPercent(results.cashOnCashReturn),
-            positive: results.cashOnCashReturn >= 5,
-          },
-    ],
-    omissions,
-  }
 }
 
 function parseAIAnalysis(text: string) {
@@ -1693,6 +1543,9 @@ export function AnalysisResults({
     ...(data.refurbishmentBudget > 0
       ? [{ name: "Refurb", value: data.refurbishmentBudget }]
       : []),
+    ...(complianceApplies(data) && complianceTotal(data) > 0
+      ? [{ name: "Compliance", value: complianceTotal(data) }]
+      : []),
   ].filter((item) => item.value > 0)
 
   const hasStrategies =
@@ -2032,21 +1885,25 @@ export function AnalysisResults({
                     <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Returns</p>
                     <div className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Gross Yield</span>
+                        <MetricLabel id="grossYield">Gross Yield</MetricLabel>
                         <span className={`font-semibold ${results.grossYield >= 8 ? "text-success" : "text-foreground"}`}>{formatPercent(results.grossYield)}</span>
                       </div>
                       {results.yieldAfterFinance !== undefined && (
                         <div className="flex items-center justify-between text-sm">
-                          <span className="text-muted-foreground">Net Yield (before finance)</span>
+                          <MetricLabel id="netYield">Net Yield (before finance)</MetricLabel>
                           <span className="font-semibold text-foreground">{formatPercent(results.netYield)}</span>
                         </div>
                       )}
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">Yield After Finance</span>
+                        <MetricLabel id="yieldAfterFinance">Yield After Finance</MetricLabel>
                         <span className={`font-semibold ${yieldAfterFinanceOf(results) >= 4 ? "text-success" : "text-foreground"}`}>{formatPercent(yieldAfterFinanceOf(results))}</span>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-muted-foreground">ROI (Cash-on-Cash)</span>
+                        <MetricLabel id="yieldOnTotalCost">Yield on Total Cost</MetricLabel>
+                        <span className="font-semibold text-foreground">{formatPercent(yieldOnTotalCostOf(results))}</span>
+                      </div>
+                      <div className="flex items-center justify-between text-sm">
+                        <MetricLabel id="cashOnCash">ROI (Cash-on-Cash)</MetricLabel>
                         <span className={`font-semibold ${results.cashOnCashReturn >= 8 ? "text-success" : "text-foreground"}`}>{formatPercent(results.cashOnCashReturn)}</span>
                       </div>
                     </div>
@@ -2356,21 +2213,25 @@ export function AnalysisResults({
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Returns</p>
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Gross Yield</span>
+                  <MetricLabel id="grossYield">Gross Yield</MetricLabel>
                   <span className={`font-semibold ${results.grossYield >= 6 ? "text-success" : "text-foreground"}`}>{formatPercent(results.grossYield)}</span>
                 </div>
                 {results.yieldAfterFinance !== undefined && (
                   <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Net Yield (before finance)</span>
+                    <MetricLabel id="netYield">Net Yield (before finance)</MetricLabel>
                     <span className="font-semibold text-foreground">{formatPercent(results.netYield)}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Yield After Finance</span>
+                  <MetricLabel id="yieldAfterFinance">Yield After Finance</MetricLabel>
                   <span className={`font-semibold ${yieldAfterFinanceOf(results) >= 4 ? "text-success" : "text-foreground"}`}>{formatPercent(yieldAfterFinanceOf(results))}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Cash-on-Cash ROI</span>
+                  <MetricLabel id="yieldOnTotalCost">Yield on Total Cost</MetricLabel>
+                  <span className="font-semibold text-foreground">{formatPercent(yieldOnTotalCostOf(results))}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <MetricLabel id="cashOnCash">Cash-on-Cash ROI</MetricLabel>
                   <span className={`font-semibold ${results.cashOnCashReturn >= 5 ? "text-success" : "text-foreground"}`}>{formatPercent(results.cashOnCashReturn)}</span>
                 </div>
               </div>
@@ -2754,6 +2615,9 @@ export function AnalysisResults({
           Report an issue with this analysis
         </button>
       </div>
+
+      {/* ── Metrics glossary (P3-15) ─────────────────────────────────── */}
+      <MetricsGlossary strategy={data.investmentType} />
 
       {/* Disclaimer */}
       <p className="mt-6 text-center text-xs leading-relaxed text-muted-foreground/70">

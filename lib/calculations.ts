@@ -6,6 +6,7 @@ import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
+import { complianceApplies, complianceTotal } from "./compliance"
 
 export interface SdltOptions {
   /** England & NI (SDLT), Scotland (LBTT + ADS) or Wales (LTT). Default England. */
@@ -206,6 +207,24 @@ export function yieldAfterFinanceOf(results: Pick<CalculationResults, "netYield"
 }
 
 /**
+ * Yield on total cost (P3-15): net operating income over the full
+ * acquisition cost (price + SDLT + fees + refurb + compliance [+ SA setup]).
+ * Income uses the void-adjusted monthly income × 12; running costs exclude
+ * finance. 0 where there is no purchase (rent-to-SA, flip, development).
+ */
+export function yieldOnTotalCostOf(
+  results: Pick<CalculationResults, "monthlyIncome" | "annualRunningCosts" | "totalPurchaseCost">,
+): number {
+  if (!(results.totalPurchaseCost > 0) || !(results.monthlyIncome > 0)) return 0
+  return Math.round(((results.monthlyIncome * 12 - results.annualRunningCosts) / results.totalPurchaseCost) * 10000) / 100
+}
+
+/** Pre-let compliance cost counted for this deal (0 when not ticked or not applicable). */
+function complianceCostFor(data: PropertyFormData): number {
+  return complianceApplies(data) ? complianceTotal(data) : 0
+}
+
+/**
  * Run full analysis calculations
  */
 export function calculateInvestmentSDLT(
@@ -348,8 +367,9 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       ? 0
       : calculateMortgagePayment(mortgageAmount, data.interestRate, data.mortgageTerm, data.mortgageType)
 
-    const totalCapitalRequired = depositAmount + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts
-    const totalPurchaseCost = data.purchasePrice + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts
+    const compliance = complianceCostFor(data)
+    const totalCapitalRequired = depositAmount + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts + compliance
+    const totalPurchaseCost = data.purchasePrice + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts + compliance
 
     const monthlyExpenses = Math.round((monthlyMortgage + monthlyOpCosts) * 100) / 100
     const monthlyCashFlow = Math.round((saRevenue - monthlyExpenses) * 100) / 100
@@ -719,12 +739,14 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     data.purchaseType === "cash" ? 0 : data.purchasePrice - depositAmount
 
   // Total purchase cost
+  const complianceCost = complianceCostFor(data)
   const totalPurchaseCost =
     data.purchasePrice +
     sdltAmount +
     data.legalFees +
     data.surveyCosts +
-    data.refurbishmentBudget
+    data.refurbishmentBudget +
+    complianceCost
 
   // Total capital required (deposit + all costs except the mortgage portion).
   // A bridged purchase adds the bridge's day-one costs below.
@@ -733,7 +755,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     sdltAmount +
     data.legalFees +
     data.surveyCosts +
-    data.refurbishmentBudget
+    data.refurbishmentBudget +
+    complianceCost
 
   // Mortgage or Bridging Loan calculations
   let monthlyMortgagePayment = 0
@@ -1052,7 +1075,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       brrrrAcquisitionCost +
       brrrrRefurbTotal +
       brrrrBridgingTotal +
-      brrrrRefinanceFees
+      brrrrRefinanceFees +
+      complianceCost
     )
     // Capital returned at refinance = new loan − the loan it pays off
     // (bridging loan, purchase mortgage, or 0 for cash — see Phase 1).

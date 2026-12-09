@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { useForm, Controller, useFieldArray } from "react-hook-form"
+import { ComplianceCostsField } from "./compliance-costs-field"
+import { complianceApplies } from "@/lib/compliance"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { propertyFormSchema as schema } from "@/lib/property-form-schema"
 import { Button } from "@/components/ui/button"
@@ -1237,6 +1239,12 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <Input type="number" className="pl-7" {...register("surveyCosts")} />
               </div>
             </FormField>
+            {complianceApplies({ investmentType, saOwnershipType: watch("saOwnershipType"), nation: watch("nation") }) && (
+              <ComplianceCostsField
+                value={watch("complianceItems")}
+                onChange={(next) => setValue("complianceItems", next, { shouldDirty: true })}
+              />
+            )}
             {/* ARV — shown for BRR and Flip */}
             {(isBRR || isFLIP) && (
               <>

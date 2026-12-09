@@ -24,6 +24,9 @@ export const propertyFormSchema = z.object({
   refurbishmentBudget: z.coerce.number().min(0),
   legalFees: z.coerce.number().min(0),
   surveyCosts: z.coerce.number().min(0),
+  complianceItems: z
+    .array(z.object({ id: z.string(), cost: z.coerce.number().min(0) }))
+    .optional(),
   purchaseType: z.enum(["mortgage", "bridging-loan", "cash"]),
   depositPercentage: z.coerce.number().min(0).max(100),
   interestRate: z.coerce.number().min(0).max(20),
