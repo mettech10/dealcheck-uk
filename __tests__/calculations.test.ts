@@ -272,14 +272,31 @@ describe("BRRRR exit strategies — Phase 4 income branches by exit", () => {
     expect(sa.monthlyRunningCosts).toBeCloseTo(1842.67, 1)
   })
 
-  test("Phases 1-3 are IDENTICAL across all three exits", () => {
-    // The whole premise: purchase/refurb/refinance don't change with exit.
-    expect(hmo.refinancedMortgageAmount).toBe(btl.refinancedMortgageAmount)
-    expect(sa.refinancedMortgageAmount).toBe(btl.refinancedMortgageAmount)
-    expect(hmo.brrrrTotalCashInvested).toBe(btl.brrrrTotalCashInvested)
-    expect(sa.brrrrTotalCashInvested).toBe(btl.brrrrTotalCashInvested)
-    expect(hmo.brrrrCapitalRecycledPct).toBe(btl.brrrrCapitalRecycledPct)
-    expect(sa.brrrrCapitalRecycledPct).toBe(btl.brrrrCapitalRecycledPct)
+  test("Purchase, refurb and bridging are IDENTICAL across all three exits", () => {
+    for (const r of [hmo, sa]) {
+      expect(r.brrrrAcquisitionCost).toBe(btl.brrrrAcquisitionCost)
+      expect(r.brrrrRefurbTotal).toBe(btl.brrrrRefurbTotal)
+      expect(r.brrrrBridgingTotal).toBe(btl.brrrrBridgingTotal)
+      expect(r.brrrrRefinanceLoanByLtv).toBe(btl.brrrrRefinanceLoanByLtv)
+    }
+  })
+
+  test("Refinance loan depends on the exit's rent (P2-05 ICR cap)", () => {
+    // P2-05 changed this test: it used to assert the refinance loan was the
+    // same for every exit (ARV × LTV). The loan is now capped by lender ICR,
+    // which depends on rent, so it differs by exit:
+    //  BTL £900/mo at 7% stress (5% + 2pp): 10,800 / (1.25 × 0.07) = £123,428 → ICR binds
+    //  HMO £2,500/mo: ICR cap £342,857 > LTV £135,000 → LTV binds
+    //  SA exit: lenders assess holiday-let income differently → LTV only
+    expect(btl.brrrrRefinanceLimitedBy).toBe("icr")
+    expect(btl.refinancedMortgageAmount).toBe(123428)
+    expect(hmo.brrrrRefinanceLimitedBy).toBe("ltv")
+    expect(hmo.refinancedMortgageAmount).toBe(135000)
+    expect(sa.brrrrRefinanceLimitedBy).toBe("ltv")
+    expect(sa.brrrrRefinanceLoanByIcr).toBeUndefined()
+    expect(sa.refinancedMortgageAmount).toBe(135000)
+    // Less loan → more money left in for the BTL exit.
+    expect(btl.moneyLeftInDeal!).toBeGreaterThan(hmo.moneyLeftInDeal!)
   })
 })
 
@@ -387,6 +404,94 @@ describe("Net yield excludes finance; yield after finance kept separately", () =
     const b = calculateAll(makeBTL({ depositPercentage: 40, interestRate: 7 }))
     expect(a.netYield).toBe(b.netYield)
     expect(a.yieldAfterFinance).not.toBe(b.yieldAfterFinance)
+  })
+})
+
+// ── P2-05: BRRRR refinance capped at the lower of LTV and ICR ─────────
+describe("P2-05 BRRRR refinance ICR cap (brief golden)", () => {
+  const brrrr = (o: Partial<PropertyFormData> = {}) =>
+    calculateAll(
+      makeBTL({
+        investmentType: "brr",
+        brrrExitStrategy: "btl",
+        purchasePrice: 140000,
+        refurbishmentBudget: 20000,
+        arv: 200000,
+        refinanceLTV: 75,
+        refinanceRate: 3.5, // stress = max(5.5%, 3.5% + 2pp) = 5.5%
+        monthlyRent: 800,
+        ...o,
+      }),
+    )
+
+  test("rent £800 → ICR binds: 9,600 / (1.25 × 5.5%) = £139,636", () => {
+    const r = brrrr()
+    expect(r.brrrrRefinanceLoanByLtv).toBe(150000)
+    expect(r.brrrrRefinanceLoanByIcr).toBe(139636)
+    expect(r.brrrrRefinanceLimitedBy).toBe("icr")
+    expect(r.refinancedMortgageAmount).toBe(139636)
+    // Rent needed for the full £150k: 150,000 × 0.055 × 1.25 / 12 = £859.38 → £860
+    expect(r.brrrrRefinanceRentForLtvLoan).toBe(860)
+  })
+
+  test("ICR cap releases £10,364 less than the LTV-only model", () => {
+    const capped = brrrr()
+    const ltvOnly = brrrr({ monthlyRent: 2000 }) // ICR can't bind at this rent
+    expect(ltvOnly.brrrrRefinanceLimitedBy).toBe("ltv")
+    const releasedDiff = ltvOnly.brrrrCapitalReturned! - capped.brrrrCapitalReturned!
+    expect(releasedDiff).toBe(10364)
+  })
+
+  test("rent £1,000 → ICR cap £174,545, LTV binds at £150,000", () => {
+    const r = brrrr({ monthlyRent: 1000 })
+    expect(r.brrrrRefinanceLoanByIcr).toBe(174545)
+    expect(r.brrrrRefinanceLimitedBy).toBe("ltv")
+    expect(r.refinancedMortgageAmount).toBe(150000)
+  })
+
+  test("5-year fix is stressed at the pay rate, so LTV binds at £800 rent", () => {
+    const r = brrrr({ refinanceFixYears: 5 }) // 9,600 / (1.25 × 3.5%) = £219,428
+    expect(r.brrrrRefinanceLoanByIcr).toBe(219428)
+    expect(r.brrrrRefinanceLimitedBy).toBe("ltv")
+    expect(r.refinancedMortgageAmount).toBe(150000)
+  })
+
+  test("2-year fix at a 5% pay rate uses pay + 2pp = 7%", () => {
+    const r = brrrr({ refinanceRate: 5 }) // 9,600 / (1.25 × 0.07) = £109,714
+    expect(r.brrrrRefinanceLoanByIcr).toBe(109714)
+    expect(r.refinancedMortgageAmount).toBe(109714)
+  })
+
+  test("higher-rate borrower needs 145%", () => {
+    const r = brrrr({ lenderBorrowerType: "higher_additional" }) // 9,600 / (1.45 × 0.055)
+    expect(r.brrrrRefinanceLoanByIcr).toBe(120376)
+  })
+
+  test("zero rent → ICR not computable, LTV loan kept and no ICR figures", () => {
+    const r = brrrr({ monthlyRent: 0 })
+    expect(r.brrrrRefinanceLoanByIcr).toBeUndefined()
+    expect(r.brrrrRefinanceLimitedBy).toBe("ltv")
+    expect(r.refinancedMortgageAmount).toBe(150000)
+  })
+
+  test("a capped loan that doesn't clear the purchase mortgage adds the shortfall to money left in", () => {
+    // £140k price, 75% purchase mortgage = £105,000 to repay. Rent £500 at 5.5%:
+    // ICR cap 6,000 / (1.25 × 0.055) = £87,272 → £17,728 cash top-up.
+    const r = brrrr({ monthlyRent: 500 })
+    expect(r.refinancedMortgageAmount).toBe(87272)
+    expect(r.brrrrCapitalReturned).toBe(0)
+    expect(r.brrrrRefinanceShortfall).toBe(17728)
+    expect(r.moneyLeftInDeal).toBe(r.brrrrTotalCashInvested! + 17728)
+  })
+
+  test("no shortfall when the new loan clears the old one", () => {
+    expect(brrrr().brrrrRefinanceShortfall).toBe(0)
+  })
+
+  test("non-BRRRR strategies are unchanged (no refinance fields)", () => {
+    const r = calculateAll(makeBTL())
+    expect(r.brrrrRefinanceLimitedBy).toBeUndefined()
+    expect(r.brrrrRefinanceLoanByIcr).toBeUndefined()
   })
 })
 
@@ -513,8 +618,11 @@ describe("5-year projection (P1-07)", async () => {
       refinanceLTV: 75, refinanceRate: 5.5, mortgageType: "interest-only",
     } as Partial<PropertyFormData>)
     const r = calculateAll(d)
-    expect(r.refinancedMortgageAmount).toBe(195000)
-    expect(r.fiveYearProjection[0].loanBalance).toBe(195000)
+    // Changed when merged with P2-05: the refinance is now capped by ICR.
+    // Rent £1,000 at 7.5% stress (5.5% + 2pp): 12,000 / (1.25 × 0.075) = £128,000.
+    expect(r.brrrrRefinanceLimitedBy).toBe("icr")
+    expect(r.refinancedMortgageAmount).toBe(r.brrrrRefinanceLoanByIcr)
+    expect(r.fiveYearProjection[0].loanBalance).toBe(r.refinancedMortgageAmount)
     expect(r.fiveYearProjection[0].propertyValue).toBe(Math.round(260000 * 1.04))
   })
 

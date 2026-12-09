@@ -23,7 +23,8 @@ export function defaultIcrBorrower(data: Pick<PropertyFormData, "lenderBorrowerT
 export function lenderCheckFor(data: PropertyFormData, results: CalculationResults): LenderCheck | null {
   const rent = Number(data.monthlyRent) || 0
   if (!(rent > 0)) return null
-  const fixYears = data.mortgageFixYears === "variable" ? null : (data.mortgageFixYears ?? 2)
+  const fixFor = (f: PropertyFormData["mortgageFixYears"]) => (f === "variable" ? null : (f ?? 2))
+  let fixYears = fixFor(data.mortgageFixYears)
   const borrower = defaultIcrBorrower(data)
 
   let input: { loan: number; value: number; payRate: number; maxLtv: number; basis: LenderCheck["basis"] } | null = null
@@ -41,6 +42,7 @@ export function lenderCheckFor(data: PropertyFormData, results: CalculationResul
         maxLtv: (data.refinanceLTV ?? 75) / 100,
         basis: "refinance",
       }
+      fixYears = fixFor(data.refinanceFixYears)
     }
   }
   if (!input || !(input.value > 0) || !(input.payRate >= 0)) return null

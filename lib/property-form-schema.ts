@@ -46,6 +46,7 @@ export const propertyFormSchema = z.object({
   // BRRRR refinance fields (separate from initial mortgage)
   refinanceLTV: z.coerce.number().min(0).max(100).optional(),
   refinanceRate: z.coerce.number().min(0).max(20).optional(),
+  refinanceFixYears: z.union([z.literal(2), z.literal(5), z.literal("variable")]).optional(),
   refinanceTermYears: z.coerce.number().min(1).max(40).optional(),
   refinanceArrangementFeePercent: z.coerce.number().min(0).max(5).optional(),
   refinanceValuationFee: z.coerce.number().min(0).optional(),

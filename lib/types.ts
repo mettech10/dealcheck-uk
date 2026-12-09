@@ -137,6 +137,7 @@ export interface PropertyFormData {
   // BRRRR Refinance (separate from initial mortgage)
   refinanceLTV?: number             // typically 75%
   refinanceRate?: number            // typical BTL mortgage rate
+  refinanceFixYears?: 2 | 5 | "variable" // P2-05: fix length on the refinance product (lender stress test)
   refinanceTermYears?: number       // typically 25 years
   refinanceArrangementFeePercent?: number // typically 1-2%
   refinanceValuationFee?: number    // typically £300-500
@@ -360,6 +361,11 @@ export interface CalculationResults {
   brrrrBridgingTotal?: number        // bridging interest + fees
   brrrrRefinanceArrangementFee?: number  // % of new loan
   brrrrRefinanceFees?: number        // arrangement + valuation
+  brrrrRefinanceLoanByLtv?: number   // P2-05: ARV × refinance LTV
+  brrrrRefinanceLoanByIcr?: number   // P2-05: rent × 12 ÷ (required ICR × stress rate); undefined if not computable
+  brrrrRefinanceLimitedBy?: "ltv" | "icr" // P2-05: which limit set the new loan
+  brrrrRefinanceRentForLtvLoan?: number // P2-05: monthly rent needed for the full LTV loan to pass ICR
+  brrrrRefinanceShortfall?: number   // P2-05: cash top-up when the new loan doesn't clear the old one (0 otherwise)
   brrrrTotalCashInvested?: number    // sum of all outflows before refinance
   brrrrCapitalReturned?: number      // refinance minus bridging/mortgage payoff
   brrrrCapitalRecycledPct?: number   // capitalReturned / totalCashInvested * 100

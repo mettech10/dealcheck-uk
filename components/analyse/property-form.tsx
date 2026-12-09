@@ -1344,6 +1344,23 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </FormField>
+                <FormField label="Refinance Fix Length" hint="Lender stress test: 5-year fixes are tested at the pay rate">
+                  <Select
+                    value={String(watch("refinanceFixYears") ?? 2)}
+                    onValueChange={(v) =>
+                      setValue("refinanceFixYears", v === "variable" ? "variable" : (Number(v) as 2 | 5), { shouldDirty: true })
+                    }
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="2">2-year fix</SelectItem>
+                      <SelectItem value="5">5-year fix</SelectItem>
+                      <SelectItem value="variable">Variable / tracker</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
                 <FormField label="Refinance Term" hint="Years of new mortgage">
                   <Input type="number" {...register("refinanceTermYears")} />
                 </FormField>

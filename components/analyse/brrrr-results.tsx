@@ -267,7 +267,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
               icon={<RefreshCw className="size-4" />}
               phase={`${data.purchaseType === "bridging-loan" ? "4" : "3"} — Refinance`}
               cost={refFees}
-              detail={`New BTL mortgage ${formatCurrency(refinancedMortgage)} @ ${(data.refinanceRate ?? data.interestRate).toFixed(2)}% over ${data.refinanceTermYears ?? 25}yr — arrangement & valuation fees only`}
+              detail={`New BTL mortgage ${formatCurrency(refinancedMortgage)}${results.brrrrRefinanceLimitedBy === "icr" ? " (capped by lender ICR)" : ""} @ ${(data.refinanceRate ?? data.interestRate).toFixed(2)}% over ${data.refinanceTermYears ?? 25}yr — arrangement & valuation fees only`}
             />
             <JourneyStep
               icon={<Target className="size-4" />}
@@ -383,6 +383,28 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
             <KV label="ARV" value={formatCurrency(arv)} />
             <KV label="LTV" value={`${data.refinanceLTV ?? 75}%`} />
             <KV label="New loan" value={formatCurrency(refinancedMortgage)} />
+            {results.brrrrRefinanceLimitedBy === "icr" && results.brrrrRefinanceLoanByLtv != null && (
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs leading-relaxed">
+                <p className="font-medium">
+                  Refinance limited by ICR: loan {formatCurrency(refinancedMortgage)} (vs{" "}
+                  {formatCurrency(results.brrrrRefinanceLoanByLtv)} at {data.refinanceLTV ?? 75}% LTV)
+                </p>
+                {results.brrrrRefinanceRentForLtvLoan != null && (
+                  <p className="text-muted-foreground">
+                    Rent of {formatCurrency(results.brrrrRefinanceRentForLtvLoan)}/mo would unlock the full LTV loan.
+                  </p>
+                )}
+              </div>
+            )}
+            {(results.brrrrRefinanceShortfall ?? 0) > 0 && (
+              <p className="rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs leading-relaxed">
+                The new loan doesn&apos;t clear the purchase finance: you would top up{" "}
+                {formatCurrency(results.brrrrRefinanceShortfall ?? 0)} in cash, which is included in money left in.
+              </p>
+            )}
+            {results.brrrrRefinanceLimitedBy === "ltv" && results.brrrrRefinanceLoanByIcr != null && (
+              <KV label="Limited by" value={`LTV (ICR allows ${formatCurrency(results.brrrrRefinanceLoanByIcr)})`} />
+            )}
             <KV label="Rate" value={`${(data.refinanceRate ?? data.interestRate).toFixed(2)}%`} />
             <KV label="Term" value={`${data.refinanceTermYears ?? 25} years`} />
             <KV
