@@ -417,6 +417,18 @@ export interface CalculationResults {
   // Timeline
   flipTotalProjectMonths?: number    // flipHoldingMonths (already includes sale)
 
+  // Headline metrics (P3-14)
+  /** Every project cost incl. holding, finance and selling costs. ARV − this = pre-tax profit. */
+  flipTotalProjectCost?: number
+  /** Lowest sale price giving exactly £0 pre-tax profit. */
+  flipBreakEvenPrice?: number
+  /** (ARV − break-even) / ARV, %. */
+  flipMarginOfSafetyPct?: number
+  /** Pre-tax profit / total project cost, %. */
+  flipProfitOnCostPct?: number
+  /** ((1 + post-tax ROI) ^ (12 / months)) − 1, %. Undefined with no holding period. */
+  flipAnnualisedROI?: number
+
   // Deal score
   flipDealScore?: number             // 0-100
   flipDealScoreLabel?: string        // "Excellent" etc.
