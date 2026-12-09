@@ -44,6 +44,9 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { formatCurrency, calculateMortgagePayment } from "@/lib/calculations"
 import { formatPct, parsePortfolioPrefill, portfolioMetrics, type PortfolioMetrics } from "@/lib/portfolio-metrics"
+import { portfolioDraftFromAnalysis } from "@/lib/portfolio/fromAnalysis"
+import { ReviewBadges } from "@/components/portfolio/review-badges"
+import type { CalculationResults, PropertyFormData } from "@/lib/types"
 
 type Property = {
   id: string
@@ -71,6 +74,12 @@ type Property = {
   equity_gain_percent: number
   status: string
   notes: string | null
+  analysis_id?: string | null
+  /** P3-10 review fields. */
+  mortgage_fix_end_date?: string | null
+  auto_value_update?: boolean | null
+  value_source?: string | null
+  hpi_last_month?: string | null
   /** Recomputed by the API from the inputs (lib/portfolio-metrics.ts). */
   metrics?: PortfolioMetrics
 }
@@ -130,12 +139,37 @@ export default function PortfolioPage() {
   // "Add to portfolio" from an analysis links here with ?prefill={...}.
   useEffect(() => {
     if (!isLoggedIn || typeof window === "undefined") return
-    const raw = new URLSearchParams(window.location.search).get("prefill")
-    const parsed = parsePortfolioPrefill(raw)
-    if (!parsed) return
-    setEditing(null)
-    setPrefill(parsed)
-    setShowModal(true)
+    const params = new URLSearchParams(window.location.search)
+    const parsed = parsePortfolioPrefill(params.get("prefill"))
+    if (parsed) {
+      setEditing(null)
+      setPrefill(parsed)
+      setShowModal(true)
+      return
+    }
+    // "Add to portfolio" from a saved deal: load it and map with the same
+    // function the results page uses, so price, loan and rent match exactly.
+    const fromAnalysis = params.get("fromAnalysis")
+    if (!fromAnalysis) return
+    ;(async () => {
+      try {
+        const r = await fetch(`/api/analyses/${encodeURIComponent(fromAnalysis)}`)
+        if (!r.ok) throw new Error(String(r.status))
+        const j = await r.json()
+        const form = j.form_data as PropertyFormData | undefined
+        if (!form) throw new Error("no form data")
+        let results = j.results as CalculationResults | null
+        if (!results) {
+          const { calculateAll } = await import("@/lib/calculations")
+          results = calculateAll(form)
+        }
+        setEditing(null)
+        setPrefill(portfolioDraftFromAnalysis(form, results, j.id ?? fromAnalysis) as unknown as Partial<Property>)
+        setShowModal(true)
+      } catch {
+        toast.error("Couldn't load that saved deal")
+      }
+    })()
   }, [isLoggedIn])
 
   const reload = async () => {
@@ -380,6 +414,7 @@ function PropertyCard({
           <span>Net yield on cost (before finance): <strong className="text-foreground">{formatPct(m.netYieldOnCost)}</strong></span>
           <span>Yield after finance on value: <strong className="text-foreground">{formatPct(m.yieldAfterFinanceOnValue)}</strong></span>
         </div>
+        <ReviewBadges p={p} />
         {p.purchase_date && (
           <div className="text-xs text-muted-foreground">
             Purchased {new Date(p.purchase_date).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} · {formatCurrency(p.purchase_price)}
@@ -608,6 +643,21 @@ function PropertyModal({
               <Field label="Monthly Rent / Revenue (£)">
                 <Input type="number" value={form.monthly_rent || ""} onChange={(e) => setF("monthly_rent", Number(e.target.value))} />
               </Field>
+              <Field label="Mortgage fix ends (optional)" hint="We email you once, 6 months before, so you can arrange a new product">
+                <Input type="date" value={form.mortgage_fix_end_date || ""} onChange={(e) => setF("mortgage_fix_end_date", e.target.value || null)} />
+              </Field>
+              <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="mt-0.5 size-4 accent-[var(--primary)]"
+                  checked={form.auto_value_update === true}
+                  onChange={(e) => setF("auto_value_update", e.target.checked)}
+                />
+                <span>
+                  Update the value monthly with the UK House Price Index for this postcode&apos;s local authority.
+                  Only the value changes; typing a new value resets the starting point.
+                </span>
+              </label>
             </TabsContent>
 
             <TabsContent value="costs" className="flex flex-col gap-3 pt-4">

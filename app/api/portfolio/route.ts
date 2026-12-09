@@ -16,26 +16,28 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { NextResponse } from "next/server"
 import { tierFromId } from "@/lib/tiers"
-import { portfolioMetrics, portfolioTotals, type PortfolioFinance } from "@/lib/portfolio-metrics"
+import { portfolioMetrics, portfolioSnapshot, portfolioTotals, type PortfolioFinance } from "@/lib/portfolio-metrics"
+import { hpiResetPatch } from "@/lib/portfolio/hpi"
+import { PORTFOLIO_UUID_RE } from "@/lib/portfolio/fromAnalysis"
 
 const FREE_PORTFOLIO_CAP = 3
 
 // ── Derived-field calculator ─────────────────────────────────────────
 
-/** Stored derived columns. Same definitions as the UI (lib/portfolio-metrics.ts):
- *  gross_yield and net_yield are ON COST (purchase price), like the deal
- *  analyser; net_yield excludes finance. Missing ratios are stored as 0. */
-function deriveSnapshot(f: PortfolioFinance) {
-  const m = portfolioMetrics(f)
-  return {
-    gross_yield: m.grossYieldOnCost ?? 0,
-    net_yield: m.netYieldOnCost ?? 0,
-    monthly_cashflow: m.monthlyCashflow,
-    ltv: m.ltv ?? 0,
-    equity: m.equity,
-    equity_gain: m.equityGain,
-    equity_gain_percent: m.equityGainPct ?? 0,
-  }
+/** Stored derived columns, same definitions as the UI (lib/portfolio-metrics.ts). */
+const deriveSnapshot = (f: PortfolioFinance) => portfolioSnapshot(f)
+
+/** Columns only the server writes (reminder + HPI bookkeeping, derived values). */
+const SERVER_MANAGED = [
+  "user_id", "metrics", "created_at", "updated_at",
+  "fix_reminder_sent_for", "value_source", "value_updated_at",
+  "hpi_region", "hpi_base_value", "hpi_base_index", "hpi_base_month", "hpi_last_month",
+  "gross_yield", "net_yield", "monthly_cashflow", "ltv", "equity", "equity_gain", "equity_gain_percent",
+]
+
+/** YYYY-MM-DD or null. */
+function dateOrNull(v: unknown): string | null {
+  return typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null
 }
 
 // ── GET — list user's portfolio + aggregate stats ────────────────────
@@ -148,7 +150,10 @@ export async function POST(req: Request) {
     rent_per_room: body.rent_per_room ?? null,
     status: body.status || "owned",
     notes: body.notes || null,
-    analysis_id: body.analysis_id || null,
+    analysis_id: typeof body.analysis_id === "string" && PORTFOLIO_UUID_RE.test(body.analysis_id) ? body.analysis_id : null,
+    mortgage_fix_end_date: dateOrNull(body.mortgage_fix_end_date),
+    auto_value_update: body.auto_value_update === true,
+    value_source: "user",
     ...derived,
   }
 
@@ -173,8 +178,12 @@ export async function PATCH(req: Request) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await req.json()
-  const { id, ...updates } = body
+  const { id, ...raw } = body
   if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 })
+  const updates: Record<string, unknown> = { ...raw }
+  for (const k of SERVER_MANAGED) delete updates[k]
+  if ("mortgage_fix_end_date" in updates) updates.mortgage_fix_end_date = dateOrNull(updates.mortgage_fix_end_date)
+  if ("auto_value_update" in updates) updates.auto_value_update = updates.auto_value_update === true
 
   // Fetch existing to merge for derived recalc
   const { data: existing } = await supabase
@@ -186,6 +195,13 @@ export async function PATCH(req: Request) {
   if (!existing) {
     return NextResponse.json({ error: "Not found" }, { status: 404 })
   }
+
+  // A value the user types, or switching auto-update on, becomes the new
+  // HPI base: the next run re-baselines instead of overwriting it.
+  const valueChanged =
+    "current_value" in updates && Number(updates.current_value) !== Number(existing.current_value)
+  const autoTurnedOn = updates.auto_value_update === true && existing.auto_value_update !== true
+  if (valueChanged || autoTurnedOn) Object.assign(updates, hpiResetPatch())
 
   const merged = { ...existing, ...updates }
   const finance: PortfolioFinance = {
