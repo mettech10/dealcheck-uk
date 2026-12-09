@@ -1,5 +1,10 @@
 import { z } from "zod"
 
+/** Blank number inputs mean "use the default", not 0. */
+const blankToUndefined = (v: unknown) =>
+  v === "" || v === null || (typeof v === "number" && Number.isNaN(v)) ? undefined : v
+const optionalNumber = (n: z.ZodNumber) => z.preprocess(blankToUndefined, n.optional())
+
 export const propertyFormSchema = z.object({
   address: z.string().min(1, "Address is required"),
   postcode: z.string().min(1, "Postcode is required"),
@@ -162,6 +167,11 @@ export const propertyFormSchema = z.object({
   devAbsorptionRatePerMonth: z.coerce.number().min(0).max(50).optional(),
   devVATApplicable: z.boolean().optional(),
   capitalGrowthRate: z.coerce.number().min(0).max(30).optional(),
+  projectionYears: optionalNumber(z.coerce.number().int().min(1).max(25)),
+  rateAfterFix: optionalNumber(z.coerce.number().min(0).max(20)),
+  sellAtEnd: z.boolean().optional(),
+  saleCostsPct: optionalNumber(z.coerce.number().min(0).max(10)),
+  saleFixedCosts: optionalNumber(z.coerce.number().min(0)),
   mortgageType: z.enum(["repayment", "interest-only"]),
   monthlyRent: z.coerce.number().min(0),
   annualRentIncrease: z.coerce.number().min(0).max(20),

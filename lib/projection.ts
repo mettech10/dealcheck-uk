@@ -15,8 +15,18 @@
  *   totalReturn_n = equity_n − capital invested + Σ cashflow
  *   equityNet_n   = value_n × (1 − sale costs %) − balance_n
  *
+ * Rate reset (P3-03, optional): with `fixYears` and `rateAfterFix`, the
+ * pay rate applies for the first fixYears×12 months; the balance then
+ * re-prices at rateAfterFix (interest-only: balance × rate/12; repayment:
+ * re-amortised over the remaining term). Ignored for a fixed balance.
+ *
  * Mirrored in Flask (metusa-deal-analyzer projection.py). Both are checked
- * against __tests__/fixtures/projection_golden.json.
+ * against __tests__/fixtures/projection_golden.json (no rate reset).
+ *
+ * investmentReturns() turns the year rows into an IRR / equity-multiple
+ * cash-flow vector: [−capital, cf₁, …, cf_N + terminal], where terminal is
+ * the net sale proceeds after sale costs and loan repayment (or gross
+ * equity when not selling).
  */
 
 export interface ProjectionInput {
@@ -46,6 +56,10 @@ export interface ProjectionInput {
   /** Selling costs assumed for equityNet, %. Default 3. */
   saleCostPct?: number
   years?: number
+  /** Years the pay rate is fixed for; the rate resets after (P3-03). */
+  fixYears?: number
+  /** Annual rate after the fix ends, %. */
+  rateAfterFix?: number
 }
 
 export interface ProjectionYear {
@@ -106,6 +120,20 @@ export function projectYears(input: ProjectionInput): ProjectionYear[] {
     monthlyMortgagePayment(input.loan, input.annualRate, input.termYears, input.mortgageType)
   const annualMortgage = Math.round(payment * 12 * 100) / 100
 
+  // Rate reset at fix expiry (P3-03). Only for an amortising/IO loan that is
+  // not carried as a fixed balance, and only if the fix ends in the horizon.
+  const resetMonths =
+    input.fixYears && input.fixYears > 0 && input.rateAfterFix != null && input.fixedBalance === undefined && input.loan > 0
+      ? Math.round(input.fixYears * 12)
+      : null
+  let reset: { balance: number; payment: number; annualMortgage: number } | null = null
+  if (resetMonths !== null && resetMonths < years * 12) {
+    const balance = outstandingBalance(input.loan, input.annualRate, payment, resetMonths, input.mortgageType)
+    const remainingYears = Math.max(input.termYears - resetMonths / 12, 1)
+    const p2 = monthlyMortgagePayment(balance, input.rateAfterFix!, remainingYears, input.mortgageType)
+    reset = { balance, payment: p2, annualMortgage: Math.round(p2 * 12 * 100) / 100 }
+  }
+
   const out: ProjectionYear[] = []
   let cumulative = 0
   for (let n = 1; n <= years; n++) {
@@ -113,12 +141,16 @@ export function projectYears(input: ProjectionInput): ProjectionYear[] {
     const costFactor = Math.pow(1 + gC, n - 1)
     const rent = input.annualIncome * rentFactor
     const costs = input.rentLinkedCosts * rentFactor + input.otherCosts * costFactor
-    const cashflow = Math.round(rent - costs - annualMortgage)
+    const afterReset = reset !== null && 12 * n > resetMonths!
+    const yearMortgage = afterReset ? reset!.annualMortgage : annualMortgage
+    const cashflow = Math.round(rent - costs - yearMortgage)
     cumulative += cashflow
     const value = Math.round(input.value0 * Math.pow(1 + gV, n))
     const balance = Math.round(
       input.fixedBalance ??
-        outstandingBalance(input.loan, input.annualRate, payment, 12 * n, input.mortgageType),
+        (afterReset
+          ? outstandingBalance(reset!.balance, input.rateAfterFix!, reset!.payment, 12 * n - resetMonths!, input.mortgageType)
+          : outstandingBalance(input.loan, input.annualRate, payment, 12 * n, input.mortgageType)),
     )
     const equity = value - balance
     out.push({
@@ -130,10 +162,89 @@ export function projectYears(input: ProjectionInput): ProjectionYear[] {
       cumulativeCashFlow: cumulative,
       totalReturn: Math.round(equity - input.capitalInvested + cumulative),
       loanBalance: balance,
-      annualMortgage: Math.round(annualMortgage),
+      annualMortgage: Math.round(yearMortgage),
       annualCosts: Math.round(costs),
       equityNet: Math.round(value * (1 - sale) - balance),
     })
   }
   return out
+}
+
+// ── Returns: IRR and equity multiple (P3-03) ──────────────────────────
+
+export const DEFAULT_EXIT_AGENT_PCT = 1.5
+export const DEFAULT_EXIT_LEGAL_GBP = 1500
+
+export interface ReturnsInput {
+  capitalInvested: number
+  /** Sell at the end of the horizon (pay sale costs, repay the loan). Default true. */
+  sellAtEnd?: boolean
+  /** Agent fee on sale, % of value. Default 1.5. */
+  saleCostsPct?: number
+  /** Legal and other fixed sale costs, £. Default 1,500. */
+  saleFixedCosts?: number
+}
+
+export interface ProjectionReturns {
+  /** [−capital, cf₁, …, cf_N + terminal] */
+  cashflows: number[]
+  /** Net equity released at the end: value − sale costs − loan (or value − loan when holding). */
+  terminalValue: number
+  saleCosts: number
+  /** Annual IRR, % (2 dp), or null when it isn't defined (no sign change). */
+  irr: number | null
+  /** (Σ annual cash flow + terminal) ÷ capital invested, or null with no capital in. */
+  equityMultiple: number | null
+  sellAtEnd: boolean
+}
+
+/** NPV at a periodic rate. */
+export function npv(rate: number, cashflows: number[]): number {
+  return cashflows.reduce((s, cf, t) => s + cf / Math.pow(1 + rate, t), 0)
+}
+
+/**
+ * IRR by bisection on (−99.99%, 1000%]: the rate where NPV = 0. Returns a
+ * fraction, or null when NPV doesn't change sign on that interval.
+ */
+export function irr(cashflows: number[]): number | null {
+  if (cashflows.length < 2) return null
+  let lo = -0.9999
+  let hi = 10
+  let fLo = npv(lo, cashflows)
+  const fHi = npv(hi, cashflows)
+  if (!Number.isFinite(fLo) || !Number.isFinite(fHi) || fLo * fHi > 0) return null
+  for (let i = 0; i < 200; i++) {
+    const mid = (lo + hi) / 2
+    const fMid = npv(mid, cashflows)
+    if (Math.abs(fMid) < 1e-9 || hi - lo < 1e-12) return mid
+    if (fLo * fMid < 0) hi = mid
+    else {
+      lo = mid
+      fLo = fMid
+    }
+  }
+  return (lo + hi) / 2
+}
+
+export function investmentReturns(years: ProjectionYear[], input: ReturnsInput): ProjectionReturns | null {
+  if (!years.length) return null
+  const sellAtEnd = input.sellAtEnd ?? true
+  const last = years[years.length - 1]
+  const saleCosts = sellAtEnd
+    ? Math.round(last.propertyValue * ((input.saleCostsPct ?? DEFAULT_EXIT_AGENT_PCT) / 100) + (input.saleFixedCosts ?? DEFAULT_EXIT_LEGAL_GBP))
+    : 0
+  const terminalValue = last.propertyValue - saleCosts - last.loanBalance
+  const cashflows = [-input.capitalInvested, ...years.map((y) => y.annualCashFlow)]
+  cashflows[cashflows.length - 1] += terminalValue
+  const r = input.capitalInvested > 0 ? irr(cashflows) : null
+  const inflows = years.reduce((s, y) => s + y.annualCashFlow, 0) + terminalValue
+  return {
+    cashflows,
+    terminalValue,
+    saleCosts,
+    irr: r === null ? null : Math.round(r * 10000) / 100,
+    equityMultiple: input.capitalInvested > 0 ? Math.round((inflows / input.capitalInvested) * 100) / 100 : null,
+    sellAtEnd,
+  }
 }

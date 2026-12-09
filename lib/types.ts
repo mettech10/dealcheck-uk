@@ -261,6 +261,16 @@ export interface PropertyFormData {
 
   // Projections — user-supplied assumptions
   capitalGrowthRate?: number  // annual property appreciation %, default 4
+  /** Projection v2 (P3-03): horizon in years, 1–25 (default 5). */
+  projectionYears?: number
+  /** Annual rate after the fix ends, % (default: pay rate + 1pp). */
+  rateAfterFix?: number
+  /** Sell at the end of the projection (default true). */
+  sellAtEnd?: boolean
+  /** Agent fee on sale, % of value (default 1.5). */
+  saleCostsPct?: number
+  /** Legal and other fixed sale costs, £ (default 1,500). */
+  saleFixedCosts?: number
 
   // Rental Income
   monthlyRent: number
@@ -439,6 +449,24 @@ export interface CalculationResults {
 
   // Projections
   fiveYearProjection: YearProjection[]
+  /** Projection v2 (P3-03): configurable horizon, rate reset, IRR. */
+  projection?: ProjectionV2
+}
+
+export interface ProjectionV2 {
+  years: YearProjection[]
+  horizonYears: number
+  /** Year the fix ends and the rate resets, or null (variable / no loan / bridge). */
+  fixYears: number | null
+  rateAfterFix: number | null
+  /** [−capital, cf₁, …, cf_N + terminal] */
+  cashflows: number[]
+  terminalValue: number
+  saleCosts: number
+  sellAtEnd: boolean
+  /** Annual IRR, %, or null when undefined. */
+  irr: number | null
+  equityMultiple: number | null
 }
 
 export interface YearProjection {

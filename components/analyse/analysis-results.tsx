@@ -1884,6 +1884,7 @@ export function AnalysisResults({
       {showProjection && (
         <FiveYearProjectionCard
           projection={results.fiveYearProjection}
+          summary={results.projection}
           capitalGrowthRate={data.capitalGrowthRate}
           annualRentIncrease={data.annualRentIncrease}
           assumesNoRefinance={results.projectionAssumesNoRefinance}
