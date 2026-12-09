@@ -14,6 +14,7 @@
  *   8. Equity waterfall / uplift summary
  */
 
+import { contingencyPctFor } from "@/lib/refurbRange"
 import {
   Card,
   CardContent,
@@ -308,7 +309,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
                 <SectionRow title="Phase 2 — Refurbishment" />
                 <Row label="Refurb budget" value={refurbBudget} />
                 <Row
-                  label={`Contingency (${data.refurbContingencyPercent ?? 10}%)`}
+                  label={`Contingency (${contingencyPctFor(data)}%)`}
                   value={refurbContingency}
                 />
                 <Row

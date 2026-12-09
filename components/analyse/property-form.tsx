@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { useForm, Controller, useFieldArray } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { CONTINGENCY_PCT_BY_SCOPE, refurbScopeFor } from "@/lib/refurbRange"
 import { propertyFormSchema as schema } from "@/lib/property-form-schema"
 import { Button } from "@/components/ui/button"
 import { FormField, FieldInput as Input, FieldSelectTrigger as SelectTrigger } from "./form-field"
@@ -58,7 +59,6 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
     arv: 0,
     arvBasis: "comparables",
     brrrExitStrategy: "btl",
-    refurbContingencyPercent: 10,
     refurbHoldingMonths: 6,
     refurbHoldingCostPerMonth: 250,
     refinanceLTV: 75,
@@ -1225,6 +1225,12 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <Input type="number" className="pl-7" {...register("refurbishmentBudget")} />
               </div>
             </FormField>
+            <FormField label="EPC upgrade cost" hint="Blank: £3,500 if EPC is F/G (the current cap to reach E); add a quote for D/E (EPC C planned from Oct 2030)">
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
+                <Input type="number" className="pl-7" placeholder="Auto" {...register("epcUpgradeCost")} />
+              </div>
+            </FormField>
             <FormField label="Legal Fees">
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>
@@ -1317,9 +1323,9 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <Info className="size-3.5 text-muted-foreground" />
               </div>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <FormField label="Refurb Contingency" hint="Buffer on top of refurb budget (10–15% typical)">
+                <FormField label="Refurb Contingency" hint="Blank = 10% cosmetic, 15% medium, 20% heavy works (from condition)">
                   <div className="relative">
-                    <Input type="number" step="1" className="pr-7" {...register("refurbContingencyPercent")} />
+                    <Input type="number" step="1" className="pr-7" placeholder={String(CONTINGENCY_PCT_BY_SCOPE[refurbScopeFor(conditionValue)])} {...register("refurbContingencyPercent")} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </FormField>
@@ -1507,9 +1513,9 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                     </div>
                   </FormField>
                 </div>
-                <FormField label="Refurb Contingency" hint="Buffer on top of refurb budget (10–15% typical)">
+                <FormField label="Refurb Contingency" hint="Blank = 10% cosmetic, 15% medium, 20% heavy works (from condition)">
                   <div className="relative">
-                    <Input type="number" step="1" className="pr-7" {...register("refurbContingencyPercent")} />
+                    <Input type="number" step="1" className="pr-7" placeholder={String(CONTINGENCY_PCT_BY_SCOPE[refurbScopeFor(conditionValue)])} {...register("refurbContingencyPercent")} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
                   </div>
                 </FormField>

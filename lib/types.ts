@@ -131,6 +131,8 @@ export interface PropertyFormData {
 
   // BRRRR Refurb detail
   refurbContingencyPercent?: number  // typically 10-15% buffer on refurb
+  /** EPC upgrade cost to include, £ (P3-07). Default: £3,500 for F/G (the current cap to reach E), none for D/E. */
+  epcUpgradeCost?: number
   refurbHoldingMonths?: number       // months property is empty during refurb
   refurbHoldingCostPerMonth?: number // insurance + utilities + council tax during void
 
@@ -437,6 +439,8 @@ export interface CalculationResults {
   // lib/developmentCalculations.ts for the DevelopmentResult shape.
   development?: import("./developmentCalculations").DevelopmentResult
 
+  /** Refurb range, contingency and EPC upgrade line (P3-07). */
+  refurbEstimate?: import("./refurbRange").RefurbEstimate
   // Projections
   fiveYearProjection: YearProjection[]
 }

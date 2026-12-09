@@ -20,6 +20,7 @@
  * BRRRR — see app/globals.css.
  */
 
+import { contingencyPctFor } from "@/lib/refurbRange"
 import { useMemo, useState } from "react"
 import {
   Card,
@@ -389,7 +390,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
               icon={<Hammer className="size-4" />}
               phase="2 — Refurbishment"
               cost={refurbTotal}
-              detail={`Budget ${formatCurrency(refurbBudget)} + ${formatCurrency(refurbContingency)} contingency (${data.refurbContingencyPercent ?? 10}%)`}
+              detail={`Budget ${formatCurrency(refurbBudget)} + ${formatCurrency(refurbContingency)} contingency (${contingencyPctFor(data)}%)`}
             />
             <JourneyStep
               icon={<Home className="size-4" />}
@@ -467,7 +468,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
                 <SectionRow title="Phase 2 — Refurbishment" />
                 <Row label="Refurb budget" value={refurbBudget} />
                 <Row
-                  label={`Contingency (${data.refurbContingencyPercent ?? 10}%)`}
+                  label={`Contingency (${contingencyPctFor(data)}%)`}
                   value={refurbContingency}
                 />
                 <Row label="Phase 2 total" value={refurbTotal} bold />
@@ -834,7 +835,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
             <div>
               <strong>Refurbishment</strong> — base budget of{" "}
               {formatCurrency(refurbBudget)} plus{" "}
-              {data.refurbContingencyPercent ?? 10}% contingency (
+              {contingencyPctFor(data)}% contingency (
               {formatCurrency(refurbContingency)}). Line-item breakdown
               available in the Refurb Cost Builder on the input form.
             </div>
