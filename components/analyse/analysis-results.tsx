@@ -1,6 +1,9 @@
 "use client"
 
 import { LenderCheckCard } from "./lender-check-card"
+import { EvidencePanel } from "./evidence-panel"
+import { buildEvidence } from "@/lib/evidence"
+import type { SAMarketEvidence } from "./sa-comparables"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { areaAnalysisContext } from "@/lib/area-analysis-context"
@@ -1608,6 +1611,7 @@ export function AnalysisResults({
   savedAnalysisId,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
+  const [saMarket, setSaMarket] = useState<SAMarketEvidence | null>(null)
 
   // ── Deal Package PDF evidence — merged from independent sources ──────
   // Sold/rental comps (PropertyComparables), ARV comps (GdvComparables via
@@ -1625,6 +1629,18 @@ export function AnalysisResults({
   useEffect(() => {
     if (Object.keys(pdfEvidence).length > 0) onPdfEvidence?.(pdfEvidence)
   }, [pdfEvidence, onPdfEvidence])
+
+  // ── Evidence panel (P3-01) — rebuilt as each provider resolves ───────
+  const evidence = useMemo(
+    () =>
+      buildEvidence(data, results, {
+        listing: scrapedListing ? { price: scrapedListing.price, url: scrapedListing.listingUrl, source: scrapedListing.source } : null,
+        comparables: comparablesData,
+        pdf: pdfEvidence,
+        saMarket,
+      }),
+    [data, results, scrapedListing, comparablesData, pdfEvidence, saMarket],
+  )
 
   // ── AI Refurb Estimator — vision analysis of the scraped photos ──────
   // Runs AFTER the main results render (component mount = results shown),
@@ -1856,6 +1872,9 @@ export function AnalysisResults({
           warnings), score dial, colour-coded label, and collapsible
           category breakdown.                                          */}
       <DealScorePanel result={scoreResult} hideScore />
+
+      {/* ── Evidence (P3-01): source of every key input ─────────────── */}
+      <EvidencePanel evidence={evidence} />
 
       {/* ── Property facts (EPC band, auto-fetched) ─────────────────── */}
       {(data.epcBand ?? backendData?.epc_band) && (
@@ -2660,6 +2679,7 @@ export function AnalysisResults({
               <SAComparables
                 postcode={data.postcode}
                 bedrooms={data.bedrooms}
+                onMarketLoaded={setSaMarket}
               />
             ) : (
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-sm text-muted-foreground">

@@ -29,3 +29,11 @@ test.each(["btl", "hmo", "brr", "flip", "r2sa", "development"])("%s can be calcu
   const result = canonicalAnalysis({ propertyData: { ...inputs, investmentType, arv: 280000 } })
   expect(result.success).toBe(true)
 })
+test("server attaches input evidence (P3-01)", () => {
+  const result = canonicalAnalysis({ propertyData: inputs })
+  if (!result.success) throw new Error(result.error)
+  const byField = Object.fromEntries(result.evidence.map((e) => [e.field, e]))
+  expect(byField.purchasePrice.source).toBe("user")
+  expect(byField.marketRent.source).toBe("assumption")
+  expect(byField.transactionTaxRules.source).toBe("official")
+})

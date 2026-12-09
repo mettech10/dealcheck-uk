@@ -1,0 +1,70 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Evidence builder (P3-01) > BTL fixture evidence snapshot 1`] = `
+[
+  {
+    "asOf": "2026-12-09",
+    "field": "purchasePrice",
+    "label": "Purchase price",
+    "note": "Entered by you",
+    "source": "user",
+    "unit": "gbp",
+    "value": 200000,
+  },
+  {
+    "asOf": null,
+    "field": "marketValue",
+    "label": "Market value (sold comparables)",
+    "note": "No sold comparables loaded; the price isn't cross-checked",
+    "source": "assumption",
+    "unit": "gbp",
+    "value": null,
+  },
+  {
+    "asOf": "2026-12-09",
+    "field": "monthlyRent",
+    "label": "Monthly rent",
+    "note": "Entered by you",
+    "source": "user",
+    "unit": "gbp_pcm",
+    "value": 950,
+  },
+  {
+    "asOf": null,
+    "field": "marketRent",
+    "label": "Market rent (listings)",
+    "note": "No rental comparables loaded; rent isn't cross-checked",
+    "source": "assumption",
+    "unit": "gbp_pcm",
+    "value": null,
+  },
+  {
+    "asOf": "2026-12-09",
+    "field": "refurbishmentBudget",
+    "label": "Refurbishment budget",
+    "note": "£0 entered",
+    "source": "user",
+    "unit": "gbp",
+    "value": 0,
+  },
+  {
+    "asOf": "2026-12-09",
+    "field": "interestRate",
+    "label": "Mortgage interest rate",
+    "note": "Entered by you",
+    "source": "user",
+    "unit": "pct",
+    "value": 5,
+  },
+  {
+    "asOf": "2026-12-08",
+    "field": "transactionTaxRules",
+    "label": "SDLT rules",
+    "note": "Rates from the official source, in force from 2025-04-01",
+    "source": "official",
+    "unit": "text",
+    "url": "https://www.gov.uk/stamp-duty-land-tax/residential-property-rates",
+    "value": "uk-transaction-tax-2026-27-v1",
+  },
+]
+`;

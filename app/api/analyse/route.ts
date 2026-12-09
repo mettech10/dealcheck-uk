@@ -281,7 +281,7 @@ export async function POST(req: Request) {
           { status: 400 }
         )
       }
-      const { propertyData, calculationResults } = canonical
+      const { propertyData, calculationResults, evidence } = canonical
 
       // Get the authenticated user for the usage gate + email threading.
       const supabase = await createClient()
@@ -637,6 +637,7 @@ export async function POST(req: Request) {
         pdfUnlocked,
         saveUnlocked,
         newCreditBalance,
+        evidence,
       })
     }
 
