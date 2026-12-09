@@ -29,16 +29,26 @@ import {
   CardDescription,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { ArvAssumedBadge } from "@/components/analyse/arv-assumed-badge"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
 import {
   formatCurrency,
   calculateAll,
-  calculateFlipDealScore,
 } from "@/lib/calculations"
+import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
+import { buildScoringInput } from "@/lib/buildScoringInput"
+import {
+  bandFromTotal,
+  scoreBadgeClass,
+  scoreBorderClass,
+  scoreColourClass,
+  scoreTone,
+} from "@/lib/score-bands"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import { BADGES_OF_TRADE_URL, UK_PERSONAL_TAX } from "@/lib/params/uk-personal-tax"
 import {
   Hammer,
   Wallet,
@@ -63,9 +73,19 @@ interface FlipResultsProps {
   backendData?: BackendResults | null
   /** Forwarded to GdvComparables — lifts ARV comps for the Deal Package PDF. */
   onEvidence?: (partial: Partial<DealPdfEvidence>) => void
+  /** The headline score from the results page. Shown while the sliders sit
+   *  at the entered values so this panel never disagrees with it. */
+  scoreResult?: ScoreResult
 }
 
-export function FlipResults({ data, results, backendData, onEvidence }: FlipResultsProps) {
+const TAX_NAME = {
+  ct: "Corporation Tax",
+  income: "Income Tax + Class 4 NIC",
+  cgt: "Capital Gains Tax",
+} as const
+const TAX_SHORT = { ct: "Corporation Tax", income: "Income Tax + NIC", cgt: "CGT" } as const
+
+export function FlipResults({ data, results, backendData, onEvidence, scoreResult }: FlipResultsProps) {
   const arv = data.arv ?? 0
 
   // ── Sensitivity slider state (centres on user inputs) ───────────
@@ -101,22 +121,22 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
 
   // Values for rendering — always use sensitivity results so sliders are live.
   const r = sensitivityResults
-  const score = r.flipDealScore ?? 0
-  const scoreLabel = r.flipDealScoreLabel ?? "Poor"
-  const scoreBreakdown = useMemo(
-    () =>
-      calculateFlipDealScore({
-        preTaxProfit: r.flipPreTaxProfit ?? 0,
-        postTaxROI: r.flipPostTaxROI ?? 0,
-        arv: arvOverride,
-        purchasePrice: data.purchasePrice,
-        passesSimple70: r.flipPassesSimple70 ?? false,
-        passesStrict70: r.flipPassesStrict70 ?? false,
-        refurbBudget: r.flipRefurbBudget ?? 0,
-        holdingMonths: r.flipHoldingMonths ?? holdingOverride,
-      }),
-    [r, arvOverride, data.purchasePrice, holdingOverride],
-  )
+  // One scorer for every surface: the unified multi-factor scorer, re-run on
+  // the slider scenario when the sliders move.
+  const liveScore = useMemo<ScoreResult>(() => {
+    if (!sensitivityDirty) {
+      return scoreResult ?? scoreDeal(buildScoringInput(data, results, backendData ?? undefined))
+    }
+    return scoreDeal(
+      buildScoringInput(
+        { ...data, arv: arvOverride, refurbishmentBudget: refurbOverride, flipHoldingMonths: holdingOverride },
+        r,
+        backendData ?? undefined,
+      ),
+    )
+  }, [sensitivityDirty, scoreResult, data, results, backendData, arvOverride, refurbOverride, holdingOverride, r])
+  const score = liveScore.total
+  const scoreLabel = bandFromTotal(score).label
 
   // ── Headline numbers ────────────────────────────────────────────
   const preTax = r.flipPreTaxProfit ?? 0
@@ -125,6 +145,8 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
   const capitalInvested = r.flipTotalCapitalInvested ?? 0
   const taxLiability = r.flipTaxLiability ?? 0
   const taxType = r.flipTaxType ?? "cgt"
+  const taxName = TAX_NAME[taxType]
+  const taxShort = TAX_SHORT[taxType]
   const projectMonths = r.flipTotalProjectMonths ?? 0
 
   const acqCost = r.flipAcquisitionCost ?? 0
@@ -145,12 +167,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
   const passesStrict = r.flipPassesStrict70 ?? false
   const percentOfARV = r.flipPercentOfARV ?? 0
 
-  const verdictColor =
-    score >= 70
-      ? "bg-green-500/15 text-green-700 border-green-500/30 dark:text-green-400"
-      : score >= 50
-      ? "bg-amber-500/15 text-amber-700 border-amber-500/30 dark:text-amber-400"
-      : "bg-red-500/15 text-red-700 border-red-500/30 dark:text-red-400"
+  const verdictColor = scoreBadgeClass(score)
 
   // ── Print → browser save-as-PDF ─────────────────────────────────
   const handlePrintReport = () => {
@@ -221,7 +238,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">
-                {taxType === "ct" ? "Corporation Tax" : "Capital Gains Tax"}
+                {taxName}
               </span>
               <span>{formatCurrency(taxLiability)}</span>
             </div>
@@ -259,6 +276,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
           </CardDescription>
         </CardHeader>
         <CardContent>
+          <ArvAssumedBadge data={data} className="mb-3" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <HeadlineTile
               label="Pre-Tax Profit"
@@ -282,7 +300,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
               label="Flip Score"
               value={`${score}/100`}
               sub={scoreLabel}
-              tone={score >= 70 ? "good" : score >= 50 ? "ok" : "bad"}
+              tone={scoreTone(score)}
             />
             <HeadlineTile
               label="After Repair Value"
@@ -303,7 +321,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
               tone="neutral"
             />
             <HeadlineTile
-              label={taxType === "ct" ? "Corporation Tax" : "Capital Gains Tax"}
+              label={taxName}
               value={formatCurrency(taxLiability)}
               sub={`${(r.flipTaxRateUsed ?? 0).toFixed(0)}% rate`}
               tone="neutral"
@@ -406,12 +424,14 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
             />
             <JourneyStep
               icon={<Receipt className="size-4" />}
-              phase={`Tax (${taxType === "ct" ? "Corporation Tax" : "CGT"})`}
+              phase={`Tax (${taxShort})`}
               cost={taxLiability}
               detail={
                 taxType === "ct"
                   ? `${r.flipTaxRateUsed ?? 25}% CT on ${formatCurrency(r.flipTaxableGain ?? 0)} profit`
-                  : `${r.flipTaxRateUsed ?? 24}% CGT on ${formatCurrency(r.flipTaxableGain ?? 0)} taxable gain (after £${data.flipCGTAllowanceRemaining ?? 3000} allowance)`
+                  : taxType === "income"
+                    ? `${formatCurrency(r.flipIncomeTax ?? 0)} Income Tax + ${formatCurrency(r.flipClass4Nic ?? 0)} Class 4 NIC on ${formatCurrency(r.flipTaxableGain ?? 0)} trading profit`
+                    : `${r.flipTaxRateUsed ?? 24}% CGT on ${formatCurrency(r.flipTaxableGain ?? 0)} taxable gain (after £${data.flipCGTAllowanceRemaining ?? 3000} allowance)`
               }
             />
             <JourneyStep
@@ -507,7 +527,7 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
                 />
                 <Row label="Pre-tax profit" value={preTax} bold />
                 <Row
-                  label={`Tax (${taxType === "ct" ? "Corporation Tax" : "CGT"})`}
+                  label={`Tax (${taxShort})`}
                   value={taxLiability}
                 />
                 <Row label="Post-tax profit" value={postTax} bold />
@@ -687,64 +707,17 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
         </CardContent>
       </Card>
 
-      {/* ── 6. 5-Axis Deal Score Bars ───────────────────────────────── */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Target className="size-5 text-primary" />
-            Deal Score Breakdown
-          </CardTitle>
-          <CardDescription>
-            How the {score}/100 splits across the five Flip axes
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <ScoreBar
-            label="Profit Margin"
-            score={scoreBreakdown.breakdown.profitMargin.score}
-            max={scoreBreakdown.breakdown.profitMargin.max}
-            note={scoreBreakdown.breakdown.profitMargin.note}
-          />
-          <ScoreBar
-            label="Post-Tax ROI"
-            score={scoreBreakdown.breakdown.postTaxROI.score}
-            max={scoreBreakdown.breakdown.postTaxROI.max}
-            note={scoreBreakdown.breakdown.postTaxROI.note}
-          />
-          <ScoreBar
-            label="70% Rule"
-            score={scoreBreakdown.breakdown.seventyRule.score}
-            max={scoreBreakdown.breakdown.seventyRule.max}
-            note={scoreBreakdown.breakdown.seventyRule.note}
-          />
-          <ScoreBar
-            label="Refurb Uplift"
-            score={scoreBreakdown.breakdown.refurbUplift.score}
-            max={scoreBreakdown.breakdown.refurbUplift.max}
-            note={scoreBreakdown.breakdown.refurbUplift.note}
-          />
-          <ScoreBar
-            label="Timeline Risk"
-            score={scoreBreakdown.breakdown.timelineRisk.score}
-            max={scoreBreakdown.breakdown.timelineRisk.max}
-            note={scoreBreakdown.breakdown.timelineRisk.note}
-          />
-        </CardContent>
-      </Card>
-
       {/* ── 7. Verdict Card ─────────────────────────────────────────── */}
       <Card
-        className={`border-2 ${score >= 70 ? "border-green-500/40" : score >= 50 ? "border-amber-500/40" : "border-red-500/40"}`}
+        className={`border-2 ${scoreBorderClass(score)}`}
       >
         <CardContent className="py-6">
           <div className="flex items-start gap-4">
             <div className="shrink-0">
-              {score >= 70 ? (
-                <CheckCircle2 className="size-10 text-green-500" />
-              ) : score >= 50 ? (
-                <AlertTriangle className="size-10 text-amber-500" />
+              {scoreTone(score) === "good" ? (
+                <CheckCircle2 className={`size-10 ${scoreColourClass(score)}`} />
               ) : (
-                <AlertTriangle className="size-10 text-red-500" />
+                <AlertTriangle className={`size-10 ${scoreColourClass(score)}`} />
               )}
             </div>
             <div className="flex-1">
@@ -912,17 +885,36 @@ export function FlipResults({ data, results, backendData, onEvidence }: FlipResu
                   model marginal relief bands precisely between £50k and
                   £250k.
                 </>
+              ) : taxType === "income" ? (
+                <>
+                  Individual, <strong>trading</strong> basis ({UK_PERSONAL_TAX.taxYear} rates,
+                  England, Wales &amp; NI). Profit taxed as income: Income Tax at{" "}
+                  {UK_PERSONAL_TAX.incomeTax[data.flipTaxBand ?? "higher"]}% plus Class 4 NIC at{" "}
+                  {(data.flipTaxBand ?? "higher") === "basic" ? UK_PERSONAL_TAX.class4Nic.main : UK_PERSONAL_TAX.class4Nic.upper}%
+                  , on the whole pre-tax profit (all costs deductible). Ignores the
+                  Personal Allowance and band straddling, and Scottish Income Tax
+                  rates differ. HMRC usually treats repeated buy–refurb–sell as a
+                  trade (
+                  <a href={BADGES_OF_TRADE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+                    badges of trade, BIM20205
+                  </a>
+                  ). An estimate, not tax advice.
+                </>
               ) : (
                 <>
-                  Individual / CGT basis, 2024/25 rates. Residential
-                  property gains taxed at {r.flipTaxRateUsed}%
-                  {data.flipTaxBand === "basic" ? " (basic rate)" : " (higher rate)"}
-                  . Annual exempt amount of £3,000 applied, reduced by any
+                  Individual, <strong>investment</strong> basis (CGT,{" "}
+                  {UK_PERSONAL_TAX.taxYear} rates). Residential property gains taxed at {r.flipTaxRateUsed}%
+                  {data.flipTaxBand === "basic" ? " (basic rate)" : " (higher / additional rate)"}
+                  . Annual exempt amount of £{UK_PERSONAL_TAX.cgtAnnualExemptAmount.toLocaleString("en-GB")} applied, reduced by any
                   other gains declared this tax year (
                   {formatCurrency(data.flipOtherGainsThisYear ?? 0)}).
-                  Holding costs and finance interest are not CGT-deductible
-                  — HMRC treats those as revenue items only relevant if the
-                  activity amounts to a trade.
+                  Holding costs and finance interest are not CGT-deductible.
+                  Only right for a one-off investment sale: HMRC usually treats
+                  repeated flips as a trade (
+                  <a href={BADGES_OF_TRADE_URL} target="_blank" rel="noopener noreferrer" className="underline">
+                    BIM20205
+                  </a>
+                  ). An estimate, not tax advice.
                 </>
               )}
             </div>
@@ -1120,39 +1112,6 @@ function ComparisonTile({
   )
 }
 
-function ScoreBar({
-  label,
-  score,
-  max,
-  note,
-}: {
-  label: string
-  score: number
-  max: number
-  note: string
-}) {
-  const pct = max > 0 ? (score / max) * 100 : 0
-  const barColor =
-    pct >= 75 ? "bg-green-500" : pct >= 50 ? "bg-amber-500" : "bg-red-500"
-  return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between text-sm">
-        <span className="font-medium">{label}</span>
-        <span className="tabular-nums text-muted-foreground">
-          {score}/{max}
-        </span>
-      </div>
-      <div className="h-2 rounded-full bg-muted">
-        <div
-          className={`h-2 rounded-full ${barColor}`}
-          style={{ width: `${Math.min(100, pct)}%` }}
-        />
-      </div>
-      <div className="mt-1 text-xs text-muted-foreground">{note}</div>
-    </div>
-  )
-}
-
 function SliderRow({
   label,
   value,
@@ -1217,17 +1176,16 @@ function verdictCopy(
   passesSimple: boolean,
   months: number,
 ): string {
-  if (total >= 85) {
-    return `Exceptional flip: ${formatCurrency(postTax)} take-home at ${roi.toFixed(1)}% ROI${passesStrict ? " with the strict 70% rule passing" : ""}. A ${months}-month project of this quality is rare — sanity-check the ARV with fresh comps, then move.`
-  }
-  if (total >= 70) {
-    return `Strong numbers: ${formatCurrency(postTax)} post-tax, ${roi.toFixed(1)}% ROI${passesStrict ? " and passes strict 70%" : passesSimple ? " and passes simple 70%" : ""}. Firm refurb quotes + a realistic sale timeline are the next due-diligence steps.`
-  }
-  if (total >= 50) {
-    return `Workable but thin. ${formatCurrency(postTax)} take-home on a ${months}-month project${!passesStrict && passesSimple ? " that only clears the simple 70% rule" : ""}. Every £5k of refurb creep or one extra month of finance eats the margin — push for price cuts before committing.`
-  }
-  if (total >= 30) {
-    return `Marginal. Either ARV is optimistic, refurb is light, or the 70% rule fails. Re-verify comps, get multiple refurb quotes, and model a worst-case timeline before this becomes a loss.`
+  switch (bandFromTotal(total).label) {
+    case "Exceptional":
+      return `Exceptional flip: ${formatCurrency(postTax)} take-home at ${roi.toFixed(1)}% ROI${passesStrict ? " with the strict 70% rule passing" : ""}. A ${months}-month project of this quality is rare — sanity-check the ARV with fresh comps, then move.`
+    case "Good Deal":
+      return `Strong numbers: ${formatCurrency(postTax)} post-tax, ${roi.toFixed(1)}% ROI${passesStrict ? " and passes strict 70%" : passesSimple ? " and passes simple 70%" : ""}. Firm refurb quotes + a realistic sale timeline are the next due-diligence steps.`
+    case "Fair Deal":
+      return `Workable but thin. ${formatCurrency(postTax)} take-home on a ${months}-month project${!passesStrict && passesSimple ? " that only clears the simple 70% rule" : ""}. Every £5k of refurb creep or one extra month of finance eats the margin — push for price cuts before committing.`
+    case "Marginal":
+    case "Weak Deal":
+      return `Marginal. Either ARV is optimistic, refurb is light, or the 70% rule fails. Re-verify comps, get multiple refurb quotes, and model a worst-case timeline before this becomes a loss.`
   }
   return `Fails the fundamentals — low margin, weak ROI, ${!passesSimple ? "breaks the 70% rule, " : ""}and the take-home doesn't justify the risk. Walk, renegotiate hard, or pivot to BRRRR / BTL.`
 }

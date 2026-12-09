@@ -19,6 +19,8 @@ export const propertyFormSchema = z.object({
   nation: z.enum(["england", "scotland", "wales"]).optional(),
   ukResident: z.boolean().optional(),
   purchaser: z.enum(["individual", "company"]).optional(),
+  mortgageFixYears: z.union([z.literal(2), z.literal(5), z.literal("variable")]).optional(),
+  lenderBorrowerType: z.enum(["basic_rate", "higher_additional", "limited_company"]).optional(),
   refurbishmentBudget: z.coerce.number().min(0),
   legalFees: z.coerce.number().min(0),
   surveyCosts: z.coerce.number().min(0),
@@ -32,9 +34,10 @@ export const propertyFormSchema = z.object({
   bridgingTermMonths: z.coerce.number().min(1).max(36).optional(),
   bridgingArrangementFee: z.coerce.number().min(0).max(5).optional(),
   bridgingExitFee: z.coerce.number().min(0).max(5).optional(),
+  bridgingInterestTreatment: z.enum(["rolled-up", "retained"]).optional(),
   // BRR / Flip
   arv: z.coerce.number().min(0).optional(),
-  arvBasis: z.enum(["comparables", "surveyor", "agent", "manual"]).optional(),
+  arvBasis: z.enum(["comparables", "surveyor", "agent", "manual", "assumed"]).optional(),
   brrrExitStrategy: z.enum(["btl", "hmo", "sa"]).optional(),
   // BRRRR refurb extras
   refurbContingencyPercent: z.coerce.number().min(0).max(50).optional(),
@@ -69,7 +72,8 @@ export const propertyFormSchema = z.object({
   flipSaleMonths: z.coerce.number().min(0).max(24).optional(),
   // Flip tax.
   flipOwnershipStructure: z.enum(["individual", "limited-company"]).optional(),
-  flipTaxBand: z.enum(["basic", "higher"]).optional(),
+  flipTaxBand: z.enum(["basic", "higher", "additional"]).optional(),
+  flipTaxTreatment: z.enum(["trading", "investment"]).optional(),
   flipCGTAllowanceRemaining: z.coerce.number().min(0).max(3000).optional(),
   flipCorporationTaxRate: z.coerce.number().min(0).max(40).optional(),
   flipOtherGainsThisYear: z.coerce.number().min(0).optional(),
@@ -160,6 +164,7 @@ export const propertyFormSchema = z.object({
   mortgageType: z.enum(["repayment", "interest-only"]),
   monthlyRent: z.coerce.number().min(0),
   annualRentIncrease: z.coerce.number().min(0).max(20),
+  annualCostGrowth: z.coerce.number().min(0).max(20).optional(),
   voidWeeks: z.coerce.number().min(0).max(52),
   managementFeePercent: z.coerce.number().min(0).max(100),
   insurance: z.coerce.number().min(0),

@@ -24,7 +24,14 @@ interface FieldDef {
   suffix?: string
   /** Suggested starting value when the field isn't already known. */
   suggest: (d: PropertyFormData, ctx: { avgRent: number | null; avgSold: number | null }) => number | undefined
+  /**
+   * Rule-of-thumb value offered behind a "Use estimate" button — never
+   * pre-filled. Accepting it tags the ARV as `assumed` (P1-11).
+   */
+  estimate?: { value: (d: PropertyFormData) => number; note: string }
 }
+
+type ArvSource = "existing" | "comparables" | "assumed" | "user" | null
 
 const STRATEGY_META: Record<
   InvestmentType,
@@ -62,12 +69,20 @@ const STRATEGY_FIELDS: Record<InvestmentType, FieldDef[]> = {
     { key: "bills", label: "Bills (Monthly)", prefix: "£", suffix: "/mo", suggest: (d) => d.bills || 300 },
   ],
   brr: [
-    { key: "arv", label: "After-Repair Value (ARV)", prefix: "£", suggest: (d, c) => d.arv || c.avgSold || Math.round(d.purchasePrice * 1.3) },
+    {
+      key: "arv", label: "After-Repair Value (ARV)", prefix: "£",
+      suggest: (d, c) => d.arv || c.avgSold || undefined,
+      estimate: { value: (d) => Math.round(d.purchasePrice * 1.3), note: "purchase price + 30%" },
+    },
     { key: "refurbishmentBudget", label: "Refurb Budget", prefix: "£", suggest: (d) => d.refurbishmentBudget || Math.round(d.purchasePrice * 0.15) },
     { key: "refinanceLTV", label: "Refinance LTV", suffix: "%", suggest: (d) => d.refinanceLTV || 75 },
   ],
   flip: [
-    { key: "arv", label: "After-Repair Value (ARV)", prefix: "£", suggest: (d, c) => d.arv || c.avgSold || Math.round(d.purchasePrice * 1.25) },
+    {
+      key: "arv", label: "After-Repair Value (ARV)", prefix: "£",
+      suggest: (d, c) => d.arv || c.avgSold || undefined,
+      estimate: { value: (d) => Math.round(d.purchasePrice * 1.25), note: "purchase price + 25%" },
+    },
     { key: "refurbishmentBudget", label: "Refurb Budget", prefix: "£", suggest: (d) => d.refurbishmentBudget || Math.round(d.purchasePrice * 0.15) },
     { key: "flipAgentFeePercent", label: "Sale Agent Fee", suffix: "%", suggest: (d) => d.flipAgentFeePercent || 1.5 },
   ],
@@ -89,7 +104,6 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
       return { hmoLicenceCost: d.hmoLicenceCost ?? 1000, insurance: d.insurance || 800 }
     case "brr":
       return {
-        arvBasis: d.arvBasis ?? "manual",
         bridgingLTV: d.bridgingLTV ?? 70,
         bridgingMonthlyRate: d.bridgingMonthlyRate ?? 0.75,
         bridgingTermMonths: d.bridgingTermMonths ?? 6,
@@ -100,9 +114,9 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
       }
     case "flip":
       return {
-        arvBasis: d.arvBasis ?? "manual",
         flipOwnershipStructure: d.flipOwnershipStructure ?? "individual",
         flipTaxBand: d.flipTaxBand ?? "higher",
+        flipTaxTreatment: d.flipTaxTreatment ?? "trading",
         flipSaleMonths: d.flipSaleMonths ?? 3,
         flipHoldingMonths: d.flipHoldingMonths ?? 6,
       }
@@ -112,7 +126,10 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
         saManagementFeePercent: d.saManagementFeePercent ?? 20,
         saMaintenancePercent: d.saMaintenancePercent ?? 5,
         saInsuranceAnnual: d.saInsuranceAnnual ?? 800,
-        saAvgStaysPerMonth: d.saAvgStaysPerMonth ?? 8,
+        // Leave stays unset unless the user gave one: the engine derives it
+        // from occupancy ÷ stay length (lib/saStays.ts).
+        saAvgStaysPerMonth: d.saAvgStaysPerMonth,
+        saAvgStayLengthNights: d.saAvgStayLengthNights ?? 3,
       }
     default:
       return {}
@@ -146,6 +163,7 @@ export function StrategySwitcher({
   const current = data.investmentType
   const [target, setTarget] = useState<InvestmentType | null>(null)
   const [inputs, setInputs] = useState<Record<string, number>>({})
+  const [arvSource, setArvSource] = useState<ArvSource>(null)
 
   const ctx = useMemo(() => {
     const rents = (backendData?.rent_comparables ?? [])
@@ -172,6 +190,7 @@ export function StrategySwitcher({
       if (typeof v === "number" && !Number.isNaN(v)) seeded[f.key as string] = v
     }
     setInputs(seeded)
+    setArvSource(data.arv ? "existing" : seeded.arv ? "comparables" : null)
     setTarget(next)
   }
 
@@ -187,6 +206,7 @@ export function StrategySwitcher({
   function closeModal() {
     setTarget(null)
     setInputs({})
+    setArvSource(null)
   }
 
   function submit() {
@@ -197,6 +217,7 @@ export function StrategySwitcher({
       ...(inputs as Partial<PropertyFormData>),
       investmentType: target,
     }
+    if (target === "brr" || target === "flip") merged.arvBasis = arvBasisFor(arvSource, data)
     closeModal()
     onSwitch(merged)
   }
@@ -282,13 +303,43 @@ export function StrategySwitcher({
                       type="number"
                       inputMode="decimal"
                       value={inputs[f.key as string] ?? ""}
-                      onChange={(e) =>
-                        setInputs((prev) => ({ ...prev, [f.key as string]: Number(e.target.value) }))
-                      }
+                      onChange={(e) => {
+                        const raw = e.target.value
+                        setInputs((prev) => {
+                          const next = { ...prev }
+                          if (raw === "") delete next[f.key as string]
+                          else next[f.key as string] = Number(raw)
+                          return next
+                        })
+                        if (f.key === "arv") setArvSource(raw === "" ? null : "user")
+                      }}
                       className="w-full bg-transparent text-sm text-foreground outline-none"
                     />
                     {f.suffix && <span className="text-sm text-muted-foreground">{f.suffix}</span>}
                   </div>
+                  {f.estimate && inputs[f.key as string] == null && (
+                    <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                      No value from you or sold comparables.
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInputs((prev) => ({ ...prev, [f.key as string]: f.estimate!.value(data) }))
+                          if (f.key === "arv") setArvSource("assumed")
+                        }}
+                        className="font-medium text-primary hover:underline"
+                      >
+                        Use estimate ({f.estimate.note})
+                      </button>
+                    </span>
+                  )}
+                  {f.key === "arv" && arvSource === "assumed" && (
+                    <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                      Assumption — results will be flagged until you add comparables.
+                    </span>
+                  )}
+                  {f.key === "arv" && arvSource === "comparables" && (
+                    <span className="text-xs text-muted-foreground">Average of sold comparables</span>
+                  )}
                 </label>
               ))}
             </div>
@@ -328,4 +379,25 @@ export function StrategySwitcher({
       )}
     </div>
   )
+}
+
+/**
+ * ARV basis to store after a switch (P1-11). An ARV the user kept or typed
+ * keeps / becomes their own basis; an accepted rule-of-thumb or an empty
+ * field is "assumed" — never silently presented as evidence.
+ */
+export function arvBasisFor(
+  source: ArvSource,
+  data: Pick<PropertyFormData, "arvBasis">,
+): NonNullable<PropertyFormData["arvBasis"]> {
+  switch (source) {
+    case "existing":
+      return data.arvBasis ?? "manual"
+    case "comparables":
+      return "comparables"
+    case "user":
+      return "manual"
+    default:
+      return "assumed"
+  }
 }
