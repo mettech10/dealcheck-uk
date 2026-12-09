@@ -3,7 +3,8 @@ import { effectiveArvBasis } from "./arvBasis"
 import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
 import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
-import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
+import { DEFAULT_COST_GROWTH_PCT, outstandingBalance, projectYears } from "./projection"
+import { postTax, type Ownership } from "./postTax"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
 
@@ -220,6 +221,21 @@ export function calculateInvestmentSDLT(
   return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType, options)
 }
 
+/** Ownership and band for the post-tax view (P3-04). */
+function taxProfile(data: PropertyFormData): { ownership: Ownership; band: "basic" | "higher" | "additional" } {
+  return {
+    ownership: data.ownership ?? (data.purchaser === "company" ? "limited_company" : "personal"),
+    band: data.taxBand ?? "basic",
+  }
+}
+
+/** Year-1 interest on a loan (capital repaid excluded): what Section 24 calls finance costs. */
+function yearOneInterest(loan: number, ratePct: number, monthlyPayment: number, type: "repayment" | "interest-only"): number {
+  if (loan <= 0 || monthlyPayment <= 0) return 0
+  if (type !== "repayment") return monthlyPayment * 12
+  return monthlyPayment * 12 - (loan - outstandingBalance(loan, ratePct, monthlyPayment, 12, "repayment"))
+}
+
 export function calculateAll(data: PropertyFormData): CalculationResults {
   // ── Property Development (new-build / conversion / refurb) ──────────────
   // Delegates the full cost-stack + finance + RLV + IRR calc to the
@@ -307,6 +323,13 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       const annualCashFlow  = Math.round(monthlyCashFlow * 12 * 100) / 100
       const cashOnCashReturn =
         totalCapital > 0 ? Math.round((annualCashFlow / totalCapital) * 10000) / 100 : 0
+      const r2saPostTax = postTax({
+        annualRent: saRevenue * 12,
+        allowableCosts: (rentPaid + monthlyOpCosts) * 12,
+        financeCosts: 0,
+        preTaxCashFlow: annualCashFlow,
+        ...taxProfile(data),
+      })
 
       return {
         sdltAmount: 0,
@@ -327,6 +350,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         cashOnCashReturn,
         annualRunningCosts: Math.round(monthlyExpenses * 12 * 100) / 100,
         monthlyRunningCosts: monthlyExpenses,
+        postTax: r2saPostTax,
         fiveYearProjection: [],
       }
     }
@@ -410,6 +434,14 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       cashOnCashReturn,
       annualRunningCosts: Math.round(monthlyOpCosts * 12 * 100) / 100,
       monthlyRunningCosts: monthlyOpCosts,
+      postTax: postTax({
+        annualRent: annualSARevenue,
+        allowableCosts: monthlyOpCosts * 12,
+        financeCosts:
+          data.purchaseType === "cash" ? 0 : yearOneInterest(mortgageAmount, data.interestRate, monthlyMortgage, data.mortgageType),
+        preTaxCashFlow: annualCashFlow,
+        ...taxProfile(data),
+      }),
       fiveYearProjection,
     }
   }
@@ -1144,6 +1176,29 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     capitalInvested: finalTotalCapital,
   })
 
+  // Post-tax view (P3-04): finance costs are year-1 interest only.
+  const financeCostsYearOne =
+    data.purchaseType === "bridging-loan" && !refinanced
+      ? (() => {
+          const b = bridgingLoanDetails
+          if (!b) return 0
+          const term = Math.max(1, Number(data.bridgingTermMonths) || 12)
+          return (b.totalInterest * Math.min(12, term)) / term
+        })()
+      : yearOneInterest(
+          finalMortgageAmount,
+          refinanced ? (brrrrPostRefinanceRate ?? data.interestRate) : data.interestRate,
+          finalMonthlyMortgage,
+          data.mortgageType,
+        )
+  const postTaxResult = postTax({
+    annualRent,
+    allowableCosts: annualRunningCosts,
+    financeCosts: financeCostsYearOne,
+    preTaxCashFlow: finalAnnualCashFlow,
+    ...taxProfile(data),
+  })
+
   // HMO-specific result fields (only populated when investmentType === "hmo")
   const hmoResults = isHMO
     ? {
@@ -1192,6 +1247,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     cashOnCashReturn,
     annualRunningCosts,
     monthlyRunningCosts,
+    postTax: postTaxResult,
     refinancedMortgageAmount,
     brrrrRefinanceLoanByLtv,
     brrrrRefinanceLoanByIcr,

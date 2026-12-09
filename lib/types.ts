@@ -90,6 +90,10 @@ export interface PropertyFormData {
   ukResident?: boolean
   /** Buying through a limited company — higher rates / ADS always apply. Default individual. */
   purchaser?: "individual" | "company"
+  /** Who owns the property for income tax (P3-04). Default: company if purchaser is a company, else personal. */
+  ownership?: "personal" | "limited_company"
+  /** Owner's marginal income tax band for the post-tax view (default basic). */
+  taxBand?: "basic" | "higher" | "additional"
   refurbishmentBudget: number
   legalFees: number
   surveyCosts: number
@@ -437,6 +441,8 @@ export interface CalculationResults {
   // lib/developmentCalculations.ts for the DevelopmentResult shape.
   development?: import("./developmentCalculations").DevelopmentResult
 
+  /** Post-tax view (P3-04): Section 24 / corporation tax, 2026-27 and 2027-28. */
+  postTax?: import("./postTax").PostTaxResult
   // Projections
   fiveYearProjection: YearProjection[]
 }

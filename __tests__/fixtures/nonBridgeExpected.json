@@ -95,7 +95,48 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "postTax": {
+   "rulesVersion": "uk-property-income-2026-28-v1",
+   "years": [
+    {
+     "taxYear": "2026-27",
+     "effectiveFrom": "2026-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1316.4,
+     "financeCostCredit": 1316.4,
+     "taxDue": 0,
+     "bandRate": 0.2,
+     "reliefRate": 0.2,
+     "preTaxCashFlow": -918,
+     "postTaxCashFlow": -918,
+     "sources": [
+      "https://www.gov.uk/income-tax-rates",
+      "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+     ]
+    },
+    {
+     "taxYear": "2027-28",
+     "effectiveFrom": "2027-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1448.04,
+     "financeCostCredit": 1448.04,
+     "taxDue": 0,
+     "bandRate": 0.22,
+     "reliefRate": 0.22,
+     "preTaxCashFlow": -918,
+     "postTaxCashFlow": -918,
+     "sources": [
+      "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+      "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+     ]
+    }
+   ]
+  }
  },
  "btlRepayment": {
   "sdltAmount": 11500,
@@ -193,7 +234,48 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "postTax": {
+   "rulesVersion": "uk-property-income-2026-28-v1",
+   "years": [
+    {
+     "taxYear": "2026-27",
+     "effectiveFrom": "2026-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1316.4,
+     "financeCostCredit": 1316.4,
+     "taxDue": 0,
+     "bandRate": 0.2,
+     "reliefRate": 0.2,
+     "preTaxCashFlow": -3940.68,
+     "postTaxCashFlow": -3940.68,
+     "sources": [
+      "https://www.gov.uk/income-tax-rates",
+      "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+     ]
+    },
+    {
+     "taxYear": "2027-28",
+     "effectiveFrom": "2027-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1448.04,
+     "financeCostCredit": 1448.04,
+     "taxDue": 0,
+     "bandRate": 0.22,
+     "reliefRate": 0.22,
+     "preTaxCashFlow": -3940.68,
+     "postTaxCashFlow": -3940.68,
+     "sources": [
+      "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+      "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+     ]
+    }
+   ]
+  }
  },
  "btlCash": {
   "sdltAmount": 11500,
@@ -291,7 +373,48 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "postTax": {
+   "rulesVersion": "uk-property-income-2026-28-v1",
+   "years": [
+    {
+     "taxYear": "2026-27",
+     "effectiveFrom": "2026-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1316.4,
+     "financeCostCredit": 0,
+     "taxDue": 1316.4,
+     "bandRate": 0.2,
+     "reliefRate": 0.2,
+     "preTaxCashFlow": 6582,
+     "postTaxCashFlow": 5265.6,
+     "sources": [
+      "https://www.gov.uk/income-tax-rates",
+      "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+     ]
+    },
+    {
+     "taxYear": "2027-28",
+     "effectiveFrom": "2027-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1448.04,
+     "financeCostCredit": 0,
+     "taxDue": 1448.04,
+     "bandRate": 0.22,
+     "reliefRate": 0.22,
+     "preTaxCashFlow": 6582,
+     "postTaxCashFlow": 5133.96,
+     "sources": [
+      "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+      "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+     ]
+    }
+   ]
+  }
  },
  "hmo": {
   "sdltAmount": 11500,
@@ -398,7 +521,48 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "postTax": {
+   "rulesVersion": "uk-property-income-2026-28-v1",
+   "years": [
+    {
+     "taxYear": "2026-27",
+     "effectiveFrom": "2026-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 22830.96,
+     "grossTax": 4566.19,
+     "financeCostCredit": 1500,
+     "taxDue": 3066.19,
+     "bandRate": 0.2,
+     "reliefRate": 0.2,
+     "preTaxCashFlow": 15330.96,
+     "postTaxCashFlow": 12264.77,
+     "sources": [
+      "https://www.gov.uk/income-tax-rates",
+      "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+     ]
+    },
+    {
+     "taxYear": "2027-28",
+     "effectiveFrom": "2027-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 22830.96,
+     "grossTax": 5022.81,
+     "financeCostCredit": 1650,
+     "taxDue": 3372.81,
+     "bandRate": 0.22,
+     "reliefRate": 0.22,
+     "preTaxCashFlow": 15330.96,
+     "postTaxCashFlow": 11958.15,
+     "sources": [
+      "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+      "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+     ]
+    }
+   ]
+  }
  },
  "brrMortgage": {
   "arvBasis": "user",
@@ -521,7 +685,48 @@
     "annualCosts": 4786,
     "equityNet": 176555
    }
-  ]
+  ],
+  "postTax": {
+   "rulesVersion": "uk-property-income-2026-28-v1",
+   "years": [
+    {
+     "taxYear": "2026-27",
+     "effectiveFrom": "2026-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1316.4,
+     "financeCostCredit": 1302.84,
+     "taxDue": 13.56,
+     "bandRate": 0.2,
+     "reliefRate": 0.2,
+     "preTaxCashFlow": 67.8,
+     "postTaxCashFlow": 54.24,
+     "sources": [
+      "https://www.gov.uk/income-tax-rates",
+      "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+     ]
+    },
+    {
+     "taxYear": "2027-28",
+     "effectiveFrom": "2027-04-06",
+     "ownership": "personal",
+     "band": "basic",
+     "taxableProfit": 6582,
+     "grossTax": 1448.04,
+     "financeCostCredit": 1433.12,
+     "taxDue": 14.92,
+     "bandRate": 0.22,
+     "reliefRate": 0.22,
+     "preTaxCashFlow": 67.8,
+     "postTaxCashFlow": 52.88,
+     "sources": [
+      "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+      "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+     ]
+    }
+   ]
+  }
  },
  "flipCash": {
   "sdltAmount": 11500,

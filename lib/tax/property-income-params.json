@@ -1,0 +1,32 @@
+{
+  "rules_version": "uk-property-income-2026-28-v1",
+  "verified_on": "2026-12-09",
+  "jurisdiction": "england-wales-ni",
+  "note": "Rates for property income of individuals (England, Wales and Northern Ireland). Scottish taxpayers pay Scottish income tax rates; not modelled. Later tax years use the last entry until new rates are published.",
+  "years": [
+    {
+      "tax_year": "2026-27",
+      "effective_from": "2026-04-06",
+      "rates": { "basic": 0.20, "higher": 0.40, "additional": 0.45 },
+      "finance_cost_relief_rate": 0.20,
+      "sources": [
+        "https://www.gov.uk/income-tax-rates",
+        "https://www.gov.uk/guidance/changes-to-tax-relief-for-residential-landlords-how-its-worked-out-including-case-studies"
+      ]
+    },
+    {
+      "tax_year": "2027-28",
+      "effective_from": "2027-04-06",
+      "rates": { "basic": 0.22, "higher": 0.42, "additional": 0.47 },
+      "finance_cost_relief_rate": 0.22,
+      "sources": [
+        "https://www.gov.uk/government/publications/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income/income-tax-changes-to-tax-rates-for-property-savings-and-dividend-income",
+        "https://www.gov.uk/government/publications/changes-to-tax-rates-for-property-savings-dividend-income/changes-to-tax-rates-for-property-savings-dividend-income"
+      ]
+    }
+  ],
+  "corporation_tax": {
+    "note": "Rates come from lib/ltdCoCompare.ts (19% small profits up to £50,000, 25% main from £250,000, marginal relief fraction 3/200).",
+    "source": "https://www.gov.uk/government/publications/rates-and-allowances-corporation-tax/rates-and-allowances-corporation-tax"
+  }
+}
