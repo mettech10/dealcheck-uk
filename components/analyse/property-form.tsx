@@ -1792,7 +1792,7 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
             {/* Capital Growth — visible for all non-R2SA types */}
             <FormField
               label="Capital Growth (annual)"
-              hint="Used in 5-year projection (default 4%)"
+              hint="Used in the projection (default 4%)"
             >
               <div className="relative">
                 <Input
@@ -1805,6 +1805,50 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
               </div>
             </FormField>
+
+            {/* Projection v2 (P3-03): horizon, rate reset, exit */}
+            {!isFLIP && !isDevelopment && (
+              <>
+                <FormField label="Projection length" hint="Years, 1–25 (default 5)">
+                  <Input type="number" step="1" min="1" max="25" placeholder="5" {...register("projectionYears")} />
+                </FormField>
+                {!isCash && !isBridging && (
+                  <FormField label="Rate after fix ends" hint="Default: your rate + 1pp">
+                    <div className="relative">
+                      <Input type="number" step="0.1" className="pr-7" placeholder="e.g. 6.5" {...register("rateAfterFix")} />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                    </div>
+                  </FormField>
+                )}
+                <FormField label="At the end" hint="IRR assumes you sell (paying sale costs) or hold">
+                  <Select
+                    value={watch("sellAtEnd") === false ? "hold" : "sell"}
+                    onValueChange={(v) => setValue("sellAtEnd", v === "sell", { shouldDirty: true })}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sell">Sell</SelectItem>
+                      <SelectItem value="hold">Hold</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </FormField>
+                {watch("sellAtEnd") !== false && (
+                  <>
+                    <FormField label="Agent fee on sale" hint="% of sale price (default 1.5%)">
+                      <div className="relative">
+                        <Input type="number" step="0.1" className="pr-7" placeholder="1.5" {...register("saleCostsPct")} />
+                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                      </div>
+                    </FormField>
+                    <FormField label="Sale legal costs" hint="£ (default £1,500)">
+                      <Input type="number" step="50" min="0" placeholder="1500" {...register("saleFixedCosts")} />
+                    </FormField>
+                  </>
+                )}
+              </>
+            )}
 
             {/* Bridging Loan Detail Fields */}
             {isBridging && (

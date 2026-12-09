@@ -54,6 +54,7 @@ import type {
   CalculationResults,
   PropertyFormData,
   YearProjection,
+  ProjectionV2,
 } from "@/lib/types"
 import { formatCurrency, formatPercent } from "@/lib/calculations"
 
@@ -244,33 +245,46 @@ export function KeyMetricsStrip({ items }: { items: StripMetric[] }) {
 // ── C-left. 5-Year projection (toggle chart + year table) ──────────────────
 
 export function FiveYearProjectionCard({
-  projection,
+  projection: projection5,
+  summary,
   capitalGrowthRate,
   annualRentIncrease,
   assumesNoRefinance,
 }: {
   projection: YearProjection[]
+  /** Projection v2 (P3-03): horizon, rate reset, IRR. Falls back to the 5-year rows. */
+  summary?: ProjectionV2
   capitalGrowthRate?: number
   annualRentIncrease?: number
   /** Bridged purchase with no refinance modelled (results.projectionAssumesNoRefinance). */
   assumesNoRefinance?: boolean
 }) {
-  const [view, setView] = useState<"cashflow" | "equity">("cashflow")
+  const [view, setView] = useState<"cashflow" | "equity" | "return">("cashflow")
+  const projection = summary?.years ?? projection5
   if (!projection || projection.length === 0) return null
+  const horizon = projection.length
 
   const chartData = projection.map((y) => ({
     name: `Y${y.year}`,
     "Annual Cash Flow": Math.round(y.annualCashFlow),
     "Cumulative Cash Flow": Math.round(y.cumulativeCashFlow),
     Equity: Math.round(y.equity),
+    "Cumulative Return": Math.round(y.totalReturn),
   }))
+  const stats: Array<[string, string, string?]> = summary
+    ? [
+        ["IRR", summary.irr == null ? "—" : `${summary.irr.toFixed(2)}%`, summary.sellAtEnd ? `Selling in year ${horizon}` : `Holding at year ${horizon}`],
+        ["Equity multiple", summary.equityMultiple == null ? "—" : `${summary.equityMultiple.toFixed(2)}×`],
+        [summary.sellAtEnd ? "Net sale proceeds" : "Equity at end", formatCurrency(summary.terminalValue), summary.sellAtEnd ? `after ${formatCurrency(summary.saleCosts)} sale costs and loan repayment` : "before sale costs"],
+      ]
+    : []
 
   return (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <CardTitle className="text-base">5-Year Projection</CardTitle>
+            <CardTitle className="text-base">{horizon}-Year Projection</CardTitle>
             <CardDescription>
               Assuming {capitalGrowthRate ?? 4}% capital growth
               {annualRentIncrease !== undefined &&
@@ -284,6 +298,11 @@ export function FiveYearProjectionCard({
                 Projection assumes no refinance: the bridge balance due at exit is carried as the loan.
               </p>
             )}
+            {summary?.fixYears != null && summary.rateAfterFix != null && summary.fixYears < horizon && (
+              <p role="note" className="mt-2 text-xs text-muted-foreground">
+                Rate resets to {summary.rateAfterFix}% when the {summary.fixYears}-year fix ends (from year {summary.fixYears + 1}).
+              </p>
+            )}
           </div>
           {/* Cash Flow ⇄ Equity toggle */}
           <div className="flex rounded-lg border border-border/50 bg-muted/30 p-0.5">
@@ -291,6 +310,7 @@ export function FiveYearProjectionCard({
               [
                 ["cashflow", "Cash flow"],
                 ["equity", "Equity"],
+                ["return", "Return"],
               ] as const
             ).map(([key, lbl]) => (
               <button
@@ -310,6 +330,17 @@ export function FiveYearProjectionCard({
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
+        {stats.length > 0 && (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3" data-testid="projection-returns">
+            {stats.map(([label, value, sub]) => (
+              <div key={label} className="rounded-lg border border-border/50 bg-muted/20 px-3 py-2">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</div>
+                <div className="text-lg font-semibold tabular-nums text-foreground">{value}</div>
+                {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
+              </div>
+            ))}
+          </div>
+        )}
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData}>
@@ -358,6 +389,15 @@ export function FiveYearProjectionCard({
                   dot={{ r: 4 }}
                 />
               )}
+              {view === "return" && (
+                <Line
+                  type="monotone"
+                  dataKey="Cumulative Return"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2}
+                  dot={{ r: 4 }}
+                />
+              )}
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -369,6 +409,7 @@ export function FiveYearProjectionCard({
               <tr className="border-b border-border/50 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 <th className="py-2 pr-4 font-semibold">Year</th>
                 <th className="py-2 pr-4 font-semibold">Annual Rent</th>
+                <th className="py-2 pr-4 font-semibold">Mortgage</th>
                 <th className="py-2 pr-4 font-semibold">Cash Flow</th>
                 <th className="py-2 pr-4 font-semibold">Cumulative CF</th>
                 <th className="py-2 font-semibold">Equity</th>
@@ -380,6 +421,9 @@ export function FiveYearProjectionCard({
                   <td className="py-2 pr-4 text-muted-foreground">Y{y.year}</td>
                   <td className="py-2 pr-4 text-foreground">
                     {formatCurrency(Math.round(y.annualRent))}
+                  </td>
+                  <td className="py-2 pr-4 text-foreground">
+                    {formatCurrency(Math.round(y.annualMortgage ?? 0))}
                   </td>
                   <td
                     className={`py-2 pr-4 font-medium ${

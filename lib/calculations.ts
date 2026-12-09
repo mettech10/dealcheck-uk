@@ -1,9 +1,9 @@
 import { calculateIcr } from "./lending/icr"
 import { effectiveArvBasis } from "./arvBasis"
-import type { PropertyFormData, CalculationResults, YearProjection, BuyerType } from "./types"
+import type { PropertyFormData, CalculationResults, YearProjection, BuyerType, ProjectionV2 } from "./types"
 import { calculateDevelopment } from "./developmentCalculations"
 import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
-import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
+import { DEFAULT_COST_GROWTH_PCT, investmentReturns, projectYears, type ProjectionInput } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
 
@@ -220,6 +220,40 @@ export function calculateInvestmentSDLT(
   return calculateSDLT(price, buyerType === "first-time" ? "standard" : buyerType, rateType, options)
 }
 
+/**
+ * Projection v2 (P3-03): runs the year model over the chosen horizon (1–25,
+ * default 5) with a rate reset at fix expiry (default fix 2 years, default
+ * reset rate = pay rate + 1pp) and derives IRR / equity multiple from a
+ * sale at the end. `fiveYearProjection` stays the first five years of the
+ * same run, so the PDF and the screen agree.
+ */
+export function runProjection(
+  data: Pick<PropertyFormData, "projectionYears" | "rateAfterFix" | "sellAtEnd" | "saleCostsPct" | "saleFixedCosts">,
+  input: Omit<ProjectionInput, "years" | "fixYears" | "rateAfterFix">,
+  fix: 2 | 5 | "variable" | undefined,
+): { fiveYearProjection: YearProjection[]; projection: ProjectionV2 } {
+  const horizon = Math.min(Math.max(Math.round(Number(data.projectionYears) || 5), 1), 25)
+  const fixYears = input.loan > 0 && input.fixedBalance === undefined && fix !== "variable" ? (fix ?? 2) : null
+  const rateAfterFix =
+    fixYears !== null ? (data.rateAfterFix ?? Math.round((input.annualRate + 1) * 100) / 100) : null
+  const all = projectYears({
+    ...input,
+    years: Math.max(horizon, 5),
+    ...(fixYears !== null && rateAfterFix !== null ? { fixYears, rateAfterFix } : {}),
+  })
+  const years = all.slice(0, horizon)
+  const returns = investmentReturns(years, {
+    capitalInvested: input.capitalInvested,
+    sellAtEnd: data.sellAtEnd,
+    saleCostsPct: data.saleCostsPct,
+    saleFixedCosts: data.saleFixedCosts,
+  })!
+  return {
+    fiveYearProjection: all.slice(0, 5),
+    projection: { years, horizonYears: horizon, fixYears, rateAfterFix, ...returns },
+  }
+}
+
 export function calculateAll(data: PropertyFormData): CalculationResults {
   // ── Property Development (new-build / conversion / refurb) ──────────────
   // Delegates the full cost-stack + finance + RLV + IRR calc to the
@@ -372,7 +406,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     const capitalGrowthRate = Math.min(Math.max(data.capitalGrowthRate ?? 4, 0), 30)
     const saRentLinkedMonthly = platformFee + saManagement + saMaintenance
-    const fiveYearProjection = projectYears({
+    const { fiveYearProjection, projection } = runProjection(data, {
       value0: data.purchasePrice,
       annualIncome: annualSARevenue,
       rentLinkedCosts: saRentLinkedMonthly * 12,
@@ -386,7 +420,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
       capitalGrowthPct: capitalGrowthRate,
       capitalInvested: totalCapitalRequired,
-    })
+    }, data.mortgageFixYears)
 
     return {
       sdltAmount,
@@ -411,6 +445,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       annualRunningCosts: Math.round(monthlyOpCosts * 12 * 100) / 100,
       monthlyRunningCosts: monthlyOpCosts,
       fiveYearProjection,
+      projection,
     }
   }
 
@@ -1121,7 +1156,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       12
     : monthlyManagement * 12 + (data.maintenancePercent > 0 ? maintenanceAnnual : 0)
   const refinanced = isBrr && refinancedMortgageAmount !== undefined
-  const fiveYearProjection = projectYears({
+  const { fiveYearProjection, projection } = runProjection(data, {
     value0: data.investmentType === "brr" && data.arv ? data.arv : data.purchasePrice,
     annualIncome: annualRent,
     rentLinkedCosts: rentLinkedAnnual,
@@ -1142,7 +1177,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     costGrowthPct: data.annualCostGrowth ?? DEFAULT_COST_GROWTH_PCT,
     capitalGrowthPct: capitalGrowthRate,
     capitalInvested: finalTotalCapital,
-  })
+  }, refinanced ? data.refinanceFixYears : data.mortgageFixYears)
 
   // HMO-specific result fields (only populated when investmentType === "hmo")
   const hmoResults = isHMO
@@ -1221,6 +1256,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     brrrrPostRefinanceRate,
     ...hmoResults,
     fiveYearProjection,
+    projection,
   }
 }
 
