@@ -161,6 +161,12 @@ export const propertyFormSchema = z.object({
   devSalesPeriodMonths: z.coerce.number().min(0).max(60).optional(),
   devAbsorptionRatePerMonth: z.coerce.number().min(0).max(50).optional(),
   devVATApplicable: z.boolean().optional(),
+  devDrawdownProfile: z.enum(["s-curve", "linear", "front-loaded", "back-loaded"]).optional(),
+  // Blank input means "use the profile", not 0%.
+  devDrawdownUtilisationPercent: z.preprocess(
+    (v) => (v === "" || v === null || (typeof v === "number" && Number.isNaN(v)) ? undefined : v),
+    z.coerce.number().min(0).max(100).optional(),
+  ),
   capitalGrowthRate: z.coerce.number().min(0).max(30).optional(),
   mortgageType: z.enum(["repayment", "interest-only"]),
   monthlyRent: z.coerce.number().min(0),

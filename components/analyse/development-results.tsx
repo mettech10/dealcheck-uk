@@ -32,7 +32,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import type { PropertyFormData, CalculationResults, BackendResults } from "@/lib/types"
-import type { DevelopmentResult } from "@/lib/developmentCalculations"
+import { nudgeDevelopmentInputs, type DevelopmentResult } from "@/lib/developmentCalculations"
+import { DevAppraisalCard } from "./dev-appraisal-card"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
 import { formatCurrency, calculateAll } from "@/lib/calculations"
@@ -127,24 +128,11 @@ export function DevelopmentResults({
       return null
     // Shallow-override the form payload and re-run calculateAll.
     // Unit-mix sale prices and build cost per m² get nudged by the deltas.
-    const nudged: PropertyFormData = {
-      ...data,
-      devUnitMix: (data.devUnitMix ?? []).map((u) => ({
-        ...u,
-        salePricePerUnit: Math.max(
-          0,
-          (Number(u.salePricePerUnit) || 0) * (1 + gdvDeltaPct / 100),
-        ),
-      })),
-      devBuildCostPerM2: Math.max(
-        0,
-        (Number(data.devBuildCostPerM2) || 0) * (1 + buildDeltaPct / 100),
-      ),
-      devFinanceRate: Math.max(
-        0,
-        (Number(data.devFinanceRate) || 0) + rateDelta,
-      ),
-    }
+    const nudged: PropertyFormData = nudgeDevelopmentInputs(data, {
+      gdvPct: gdvDeltaPct,
+      buildPct: buildDeltaPct,
+      ratePp: rateDelta,
+    })
     const nudgedResults = calculateAll(nudged)
     if (!nudgedResults.development) return null
     return {
@@ -576,7 +564,7 @@ export function DevelopmentResults({
             <DevMetric
               label="Total Interest"
               value={formatCurrency(dev.financeInterest)}
-              sub="50% avg-utilisation basis"
+              sub={`${dev.financeUtilisationPercent ?? 50}% avg utilisation on build tranche`}
               icon={TrendingUp}
             />
             <DevMetric
@@ -813,6 +801,9 @@ export function DevelopmentResults({
         </CardContent>
       </Card>
 
+      {/* ── 7b · Appraisal summary + sensitivity grid (P3-08) ── */}
+      <DevAppraisalCard dev={dev} />
+
       {/* ── 8 · Sensitivity ─────────────────────────────────── */}
       <Card>
         <CardHeader className="pb-3">
@@ -835,7 +826,7 @@ export function DevelopmentResults({
             step={1}
           />
           <SensitivitySlider
-            label="Build cost £/m²"
+            label="Build cost (£/m² + abnormals)"
             value={buildDeltaPct}
             onChange={setBuildDeltaPct}
             unit="%"
