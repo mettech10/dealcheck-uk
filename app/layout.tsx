@@ -10,19 +10,22 @@ import BetaBanner from '@/components/BetaBanner'
 import { ReferralCapture } from '@/components/referral-capture'
 import { AppShellProvider } from '@/components/app-shell-context'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
+import localFont from 'next/font/local'
 import './globals.css'
 
 // Two fonts: Plus Jakarta Sans for headings and numbers, Inter for body text.
-const display = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['600', '700', '800'],
+// Self-hosted (latin, variable weight) so builds never fetch Google Fonts:
+// next/font/google kept failing Vercel builds with "queries have exactly
+// one entry" (Dec 2026).
+const display = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '600 800',
   variable: '--font-display',
   display: 'swap',
 })
-const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+const inter = localFont({
+  src: './fonts/inter-latin.woff2',
+  weight: '400 600',
   variable: '--font-inter',
   display: 'swap',
 })

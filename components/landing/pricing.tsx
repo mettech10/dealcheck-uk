@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button"
 import { ChevronDown, ChevronUp, Lock } from "lucide-react"
 import { Reveal } from "@/components/mz/reveal"
 import { SectionHead } from "@/components/landing/features"
-import { openStripeCheckout } from "@/lib/stripe"
+import { openCheckout } from "@/lib/stripe"
+import { priceFor, type BillingInterval } from "@/lib/pricing"
 import { TIERS } from "@/lib/tiers"
 
 /** Number of feature rows shown before the "Show more" toggle kicks in.
@@ -25,7 +26,12 @@ const COLLAPSED_FEATURES = 5
  * NEXT_PUBLIC_STRIPE_PRICE_PRO). Enterprise has no Stripe price — it's a
  * mailto: contact CTA.
  */
+const PRO_MONTH = priceFor("pro", "month")!
+const PRO_YEAR = priceFor("pro", "year")!
+const PPA = priceFor("pay_per_analysis", "month")!
+
 export function Pricing() {
+  const [interval, setBilling] = useState<BillingInterval>("month")
   return (
     <section id="pricing" className="scroll-mt-20 pb-2 pt-[88px]" aria-labelledby="pricing-h">
       <div className="wrap">
@@ -40,15 +46,43 @@ export function Pricing() {
           }
           body="Start free. Pay when you need a one-off. Subscribe when you go all-in."
         />
-        <p className="-mt-6 mb-10 text-[13.5px] text-muted-foreground">
+        <p className="-mt-6 mb-8 text-[13.5px] text-muted-foreground">
           Payments processed securely by Stripe. Pro subscriptions cancellable anytime.
         </p>
+
+        {/* Monthly / Yearly applies to Pro only. Yearly = 12 months for
+            the price of 10 (lib/pricing.ts). */}
+        <div className="mb-10">
+          <div className="inline-flex rounded-full bg-quiet p-1" role="group" aria-label="Billing period">
+            {(["month", "year"] as const).map((v) => {
+              const on = interval === v
+              return (
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setBilling(v)}
+                  className={`min-h-10 rounded-full px-5 text-sm font-semibold transition-colors duration-200 ${
+                    on ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {v === "month" ? "Monthly" : "Yearly"}
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-3 text-[13px] text-faint" aria-live="polite">
+            {interval === "month"
+              ? `Pro is billed monthly · cancel anytime. Pay Per Analysis stays ${PPA.display} per analysis either way.`
+              : `Pro is billed yearly at ${PRO_YEAR.display}, 2 months free · cancel anytime, and Pro runs to the end of the year paid. Pay Per Analysis stays ${PPA.display} per analysis either way.`}
+          </p>
+        </div>
 
         {/* Plans in the open; Pro is marked by a thin navy line. The
             negative margin lines the plan text up with the page edge. */}
         <div className="grid grid-cols-1 items-stretch gap-x-3.5 gap-y-9 min-[561px]:grid-cols-2 min-[1021px]:-mx-[23px] min-[1021px]:grid-cols-4">
           {TIERS.map((tier) => (
-            <PricingCard key={tier.id} tier={tier} />
+            <PricingCard key={tier.id} tier={tier} interval={interval} />
           ))}
         </div>
       </div>
@@ -56,8 +90,9 @@ export function Pricing() {
   )
 }
 
-function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
+function PricingCard({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
   const label = tier.highlighted ? "Recommended" : tier.badge
+  const yearly = tier.id === "pro" && interval === "year"
   return (
     <Reveal
       className={`flex min-w-0 flex-col rounded-[20px] border p-[22px] ${
@@ -71,6 +106,11 @@ function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
       <div className="font-heading num mb-0.5 mt-3 text-[38px] font-extrabold leading-[1.15] tracking-[-0.04em] text-foreground">
         {tier.priceLabel ? (
           tier.priceLabel
+        ) : yearly ? (
+          <>
+            {PRO_YEAR.display}{" "}
+            <small className="text-[15px] font-semibold tracking-normal">/year</small>
+          </>
         ) : (
           <>
             £{tier.price}{" "}
@@ -79,12 +119,20 @@ function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
         )}
       </div>
 
+      {yearly && (
+        <p className="text-[13px] text-muted-foreground">
+          {PRO_YEAR.monthlyEquivalent} a month · save {PRO_YEAR.saving} on {PRO_MONTH.display} monthly
+        </p>
+      )}
+
       <FeatureList features={tier.features} />
 
-      <PricingCta tier={tier} />
+      <PricingCta tier={tier} interval={interval} />
 
       {tier.footnote && (
-        <p className="mt-3 text-[12.5px] leading-[1.65] text-muted-foreground">{tier.footnote}</p>
+        <p className="mt-3 text-[12.5px] leading-[1.65] text-muted-foreground">
+          {yearly ? "Billed yearly · cancel anytime" : tier.footnote}
+        </p>
       )}
     </Reveal>
   )
@@ -146,7 +194,7 @@ function FeatureList({
   )
 }
 
-function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
+function PricingCta({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
   // Free tier — direct nav to analyse
   if (tier.id === "free") {
     return (
@@ -176,7 +224,6 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
       : tier.id === "pro"
         ? process.env.NEXT_PUBLIC_STRIPE_PRICE_PRO
         : ""
-  const mode = tier.id === "pro" ? "subscription" : "payment"
 
   return (
     <Button
@@ -191,7 +238,8 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
           alert(`Payment for "${tier.name}" is not yet activated.`)
           return
         }
-        openStripeCheckout(priceId, mode)
+        if (tier.id === "pro") openCheckout("pro", interval)
+        else openCheckout("pay_per_analysis")
       }}
     >
       {tier.cta}
