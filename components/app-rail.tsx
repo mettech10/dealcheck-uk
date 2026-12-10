@@ -102,7 +102,7 @@ function RailLink({
         aria-hidden
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-full",
-          active ? "bg-[#081430] text-cta" : "bg-foreground/[0.05] text-foreground/75",
+          active ? "bg-[#05060b] text-cta" : "bg-foreground/[0.05] text-foreground/75",
         )}
       >
         <Icon className="size-4" strokeWidth={1.75} />
@@ -182,7 +182,7 @@ export function AppRail({
           className={cn("flex min-w-0 items-center gap-2.5", !collapsed && "flex-1")}
         >
           <span className="mz-glass-pill grid size-10 shrink-0 place-items-center rounded-full">
-            <Image src="/logo-mark-navy.png" alt="" width={28} height={28} className="size-7 object-contain dark:hidden" />
+            <Image src="/logo-mark-ink.png" alt="" width={28} height={28} className="size-7 object-contain dark:hidden" />
             <Image src="/logo.png" alt="" width={28} height={28} className="hidden size-7 object-contain dark:block" />
           </span>
           {!collapsed && (

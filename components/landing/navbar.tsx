@@ -116,7 +116,7 @@ export function Navbar({ user }: NavbarProps) {
 
   return (
     <header
-      className={`sticky top-0 overflow-visible bg-[rgba(244,244,242,0.92)] backdrop-blur-[12px] dark:border-b dark:border-border/50 dark:bg-background/80 ${
+      className={`sticky top-0 overflow-visible bg-[rgba(253,252,248,0.92)] backdrop-blur-[12px] dark:border-b dark:border-border/50 dark:bg-background/80 ${
         toolsOpen || accountOpen ? "z-[200]" : "z-50"
       }`}
     >
@@ -127,7 +127,7 @@ export function Navbar({ user }: NavbarProps) {
         <Link href="/" className="mr-auto flex items-center gap-2.5" aria-label="Metalyzi home">
           {/* Navy logo in light mode, original teal logo in dark mode */}
           <Image
-            src="/logo-mark-navy.png"
+            src="/logo-mark-ink.png"
             alt=""
             width={28}
             height={28}

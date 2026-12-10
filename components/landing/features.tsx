@@ -4,6 +4,18 @@ import { useState } from "react"
 import { Reveal } from "@/components/mz/reveal"
 import { CountUp } from "@/components/mz/score"
 import { TIERS } from "@/lib/tiers"
+import {
+  ChartColumn,
+  FileText,
+  Grid2x2,
+  House,
+  Image as ImageIcon,
+  Percent,
+  Search,
+  Sparkles,
+  TrendingUp,
+  type LucideIcon,
+} from "lucide-react"
 
 type Cat = "discovery" | "calculators" | "projections" | "ai"
 
@@ -11,10 +23,9 @@ const FEATURES: {
   cat: Cat
   title: string
   body: string
-  icon: string
+  icon: LucideIcon
   wide?: boolean
   tags?: string[]
-  bars?: boolean
 }[] = [
   {
     cat: "discovery",
@@ -22,39 +33,38 @@ const FEATURES: {
     title: "Deal Discovery",
     body: "Scan a whole postcode area at once. Every listing is screened against area data, and the strongest candidates get a full analysis and a ranked shortlist.",
     tags: ["Postcode scan", "Ranked shortlist"],
-    icon: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM20 20l-4-4",
+    icon: Search,
   },
   {
     cat: "calculators",
     title: "SDLT Calculator",
     body: "Accurate Stamp Duty calculations for England & NI, including the 5% additional property surcharge for buy-to-let investors.",
-    icon: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3",
+    icon: FileText,
   },
   {
     cat: "calculators",
     title: "Mortgage Costs",
     body: "Calculate monthly payments for repayment or interest-only mortgages with customisable rates, terms, and deposit percentages.",
-    icon: "M3 11l9-7 9 7M5 10v10h14V10M10 20v-5h4v5",
+    icon: House,
   },
   {
     cat: "calculators",
     title: "Rental Yield",
     body: "Instantly compute gross and net rental yields factoring in void periods, management fees, and all running costs.",
-    icon: "M19 5L5 19M7 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4zM17 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4z",
+    icon: Percent,
   },
   {
     cat: "projections",
     wide: true,
     title: "Cash Flow Projection",
     body: "See your monthly and annual cash flow after all expenses, with 5-year projections accounting for rent and capital growth.",
-    bars: true,
-    icon: "M3 17l6-6 4 4 8-8M15 7h6v6",
+    icon: TrendingUp,
   },
   {
     cat: "projections",
     title: "ROI Analysis",
     body: "Cash-on-cash returns, total capital required, and a complete breakdown of every cost from SDLT to refurbishment.",
-    icon: "M4 20V11M10 20V5M16 20v-7M2 20h20",
+    icon: ChartColumn,
   },
   {
     cat: "ai",
@@ -62,21 +72,21 @@ const FEATURES: {
     title: "AI Insights",
     body: "Get an AI-generated deal score, strengths, risks, and a personalised recommendation to guide your investment decision.",
     tags: ["Deal score", "Strengths", "Risks", "Recommendation"],
-    icon: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z",
+    icon: Sparkles,
   },
   {
     cat: "ai",
     title: "Market Comparables",
     body: "Market comparables with photos, plus AI area analysis.",
     tags: ["Photos", "AI area analysis"],
-    icon: "M3 5h18v14H3zM3 15l5-5 4 4 3-3 6 6M15 9h.01",
+    icon: ImageIcon,
   },
   {
     cat: "ai",
     title: "HMO Rooms",
     body: "SpareRoom room listings (HMO).",
     tags: ["SpareRoom", "HMO"],
-    icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    icon: Grid2x2,
   },
 ]
 
@@ -87,9 +97,6 @@ const TABS: { id: "all" | Cat; label: string }[] = [
   { id: "projections", label: "Projections" },
   { id: "ai", label: "AI Insights" },
 ]
-
-/** Decorative bar shape only (no data): the hot bar is the projection year. */
-const MINI_BARS = [34, 48, 42, 62, 58, 88, 74]
 
 const FREE_PER_MONTH = TIERS.find((t) => t.id === "free")?.freeAnalysesPerMonth ?? 3
 
@@ -145,20 +152,8 @@ export function Features() {
         <div className="grid grid-cols-1 gap-x-8 gap-y-10 min-[541px]:grid-cols-2 min-[901px]:grid-cols-4">
           {shown.map((f) => (
             <Reveal as="article" key={f.title} className={`min-w-0 ${f.wide ? "min-[541px]:col-span-2" : ""}`}>
-              <svg
-                viewBox="0 0 24 24"
-                width="22"
-                height="22"
-                aria-hidden
-                className="mb-3 block text-foreground"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d={f.icon} />
-              </svg>
+              {/* One icon set (Lucide outline), one size, one stroke, one ink. */}
+              <f.icon aria-hidden className="mb-3 block size-5 text-foreground" strokeWidth={1.75} />
               <h3 className="mb-2 text-lg font-bold leading-tight tracking-[-0.02em] text-foreground">{f.title}</h3>
               <p className="text-[14.5px] leading-[1.65] text-muted-foreground">{f.body}</p>
               {f.tags && (
@@ -167,17 +162,6 @@ export function Features() {
                     <span key={tg} className="text-[13px] font-medium text-muted-foreground">
                       {tg}
                     </span>
-                  ))}
-                </div>
-              )}
-              {f.bars && (
-                <div className="mt-5 flex h-[74px] items-end gap-1.5" aria-hidden>
-                  {MINI_BARS.map((h, k) => (
-                    <i
-                      key={k}
-                      className={`block flex-1 rounded-t-md rounded-b-[3px] ${k === 5 ? "bg-foreground" : "bg-track"}`}
-                      style={{ height: `${h}%` }}
-                    />
                   ))}
                 </div>
               )}
