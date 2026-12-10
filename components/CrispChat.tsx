@@ -25,6 +25,7 @@
 
 import { useEffect } from "react"
 import { Crisp } from "crisp-sdk-web"
+import { assistantOwnsChatIcon, hideCrispLauncher } from "@/lib/crisp-context"
 
 interface CreditState {
   authenticated: boolean
@@ -62,6 +63,13 @@ export default function CrispChat() {
       try {
         Crisp.configure(websiteId)
         configured = true
+        // The Metalyzi assistant owns the chat icon: keep Crisp's bubble
+        // hidden until someone asks for a person, and hide it again when
+        // they close that conversation.
+        if (assistantOwnsChatIcon()) {
+          hideCrispLauncher()
+          Crisp.chat.onChatClosed(() => hideCrispLauncher())
+        }
       } catch (e) {
         console.warn("[CrispChat] configure() failed:", e)
         return
