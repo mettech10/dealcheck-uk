@@ -13,6 +13,10 @@ export function Hero() {
   return (
     <header className="wrap pb-2 pt-12 md:pt-[72px]">
       <p className="text-sm font-semibold text-muted-foreground">
+        <span aria-hidden className="relative mr-2 inline-flex size-2 align-[1px]">
+          <span className="absolute inset-0 rounded-full bg-live opacity-60 animate-[mz-live-ping_1.8s_cubic-bezier(0,0,0.2,1)_infinite] motion-reduce:hidden" />
+          <span className="relative inline-flex size-2 rounded-full bg-live" />
+        </span>
         <b className="font-bold text-foreground">Live now</b> · AI-powered property analysis
       </p>
       <h1 className="mt-[18px] max-w-[820px] text-[clamp(46px,7.6vw,80px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground">

@@ -27,7 +27,7 @@ export function ToolsTopBar() {
         className="inline-flex items-center gap-2 text-foreground transition-opacity hover:opacity-80"
       >
         <Image
-          src="/logo-mark-ink.png"
+          src="/logo-mark-navy.png"
           alt="Metalyzi"
           width={28}
           height={28}

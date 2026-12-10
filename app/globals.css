@@ -5,48 +5,49 @@
 
 /* Metalyzi light theme (default). Approved 9 Dec 2026: calm, exact, warm.
    Space does the grouping: no cards, no shadows, no gradients. One left
-   edge. Text, the logo and dark bands are exactly #05060b (near-black). Teal is only
+   edge. Text and the logo are navy #081430; dark boxes (bands, dark
+   buttons, active pills) are near-black #05060b. Teal is only
    for things you click (see --cta). The dark theme lives in .dark below
    and is still reachable through the theme toggle. */
 :root {
   --background: #fdfcf8;          /* page: milky white */
-  --foreground: #05060b;          /* ink: near-black, all text, bands, logo */
+  --foreground: #081430;          /* ink / navy: all text and the logo */
   --card: #ffffff;                /* cards: pure white, light border */
-  --card-foreground: #05060b;
+  --card-foreground: #081430;
   --popover: #ffffff;
-  --popover-foreground: #05060b;
-  --primary: #05060b;             /* ink: active states, bars, accents */
+  --popover-foreground: #081430;
+  --primary: #05060b;             /* near-black: dark buttons, active pills, bars */
   --primary-foreground: #ffffff;
   --secondary: #eaeae6;           /* quiet button */
-  --secondary-foreground: #05060b;
+  --secondary-foreground: #081430;
   --muted: #edede9;               /* tracks, empty bars */
   --muted-foreground: #5f5f5b;    /* body copy, labels */
   --accent: #eaeae6;
-  --accent-foreground: #05060b;
+  --accent-foreground: #081430;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --border: #e8e6e0;              /* hairline */
   --input: #cfcfc8;               /* input underline */
-  --ring: #05060b;
-  --chart-1: #05060b;
+  --ring: #081430;
+  --chart-1: #081430;
   --chart-2: #4a5878;
   --chart-3: #9a9a95;
   --chart-4: #c4c4bd;
   --chart-5: #6e6e69;
   --radius: 1.25rem;              /* 20px soft surfaces */
   --sidebar: #fdfcf8;
-  --sidebar-foreground: #05060b;
+  --sidebar-foreground: #081430;
   --sidebar-primary: #05060b;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eaeae6;
-  --sidebar-accent-foreground: #05060b;
+  --sidebar-accent-foreground: #081430;
   --sidebar-border: #e8e6e0;
-  --sidebar-ring: #05060b;
+  --sidebar-ring: #081430;
 
   /* Custom tokens */
   --surface: #ffffff;             /* product mock, white wells */
   --surface-2: #fafaf8;           /* side panel, input fill */
-  --surface-foreground: #05060b;
+  --surface-foreground: #081430;
   --faint: #6e6e69;               /* quietest text, AA on the page */
   --track: #e4e4de;
   --quiet: #eaeae6;               /* quiet button */
@@ -54,7 +55,7 @@
   --cta: #2ee9d9;                 /* teal: only for things you click */
   --cta-hover: #5ff0e2;
   --cta-foreground: #04211f;
-  --band: #05060b;                /* full-width dark bands */
+  --band: #05060b;                /* full-width dark bands (near-black) */
   --band-foreground: #ffffff;
   --band-muted: #9ba7b4;          /* on-dark secondary text */
   --band-line: rgba(255, 255, 255, 0.1);
@@ -64,8 +65,12 @@
      (losses, warnings), deepened to pass AA on the page. */
   --success: #146c43;
   --warning: #9a5b00;
+  /* Chart accents: lines and swatches only, never text or buttons. */
+  --chart-up: #22c55e;            /* positive / growth */
+  --chart-down: #ef4444;          /* negative / costs */
+  --live: #22c55e;                /* "Live now" dot */
   --brand-teal: #2ee9d9;
-  --brand-navy: #05060b;
+  --brand-navy: #081430;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -174,6 +179,9 @@
   --color-surface: var(--surface);
   --color-surface-foreground: var(--surface-foreground);
   --color-success: var(--success);
+  --color-chart-up: var(--chart-up);
+  --color-chart-down: var(--chart-down);
+  --color-live: var(--live);
   --color-warning: var(--warning);
   --color-surface-2: var(--surface-2);
   --color-faint: var(--faint);
@@ -188,7 +196,7 @@
   --color-band-muted: var(--band-muted);
   --color-band-line: var(--band-line);
   --color-band-track: var(--band-track);
-  --color-navy: #05060b;
+  --color-navy: #081430;
 }
 
 @layer base {
@@ -652,6 +660,10 @@ html:not(.dark)
 }
 @keyframes mz-marq {
   to { transform: translateX(-50%); }
+}
+@keyframes mz-live-ping {
+  0% { transform: scale(1); opacity: 0.6; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
 }
 @keyframes mz-pulse {
   0%, 100% { opacity: 1; transform: scale(1); }

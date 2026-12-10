@@ -22,7 +22,7 @@
 import Link from "next/link"
 import { useCredits } from "@/lib/useCredits"
 export { CREDITS_REFRESH_EVENT, type CreditsRefreshDetail } from "@/lib/credits-store"
-import { Sparkles, Zap } from "lucide-react"
+import { Zap } from "lucide-react"
 
 export function CreditsPill() {
   const state = useCredits()
@@ -34,10 +34,9 @@ export function CreditsPill() {
     return (
       <Link
         href="/account#credits"
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-foreground px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground transition-colors hover:bg-quiet dark:border-0 dark:bg-primary/15 dark:text-primary"
+        className="inline-flex min-h-8 items-center rounded-full border border-foreground px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-foreground transition-colors hover:bg-quiet dark:border-0 dark:bg-primary/15 dark:text-primary"
         title="Pro — unlimited analyses"
       >
-        <Sparkles className="size-3" />
         Pro
       </Link>
     )

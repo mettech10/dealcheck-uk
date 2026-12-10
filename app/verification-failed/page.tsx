@@ -47,7 +47,7 @@ export default function VerificationFailedPage() {
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
           <div className="mx-auto mb-2">
-            <Image src="/logo-mark-ink.png" alt="Metalyzi" width={48} height={48} className="dark:hidden" />
+            <Image src="/logo-mark-navy.png" alt="Metalyzi" width={48} height={48} className="dark:hidden" />
             <Image src="/logo.png" alt="Metalyzi" width={48} height={48} className="hidden dark:block" />
           </div>
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10">

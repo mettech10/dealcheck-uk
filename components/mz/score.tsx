@@ -71,6 +71,7 @@ export function ScoreRing({
   stroke = 10,
   caption = "out of 100",
   tone = "light",
+  accent,
 }: {
   score: number
   size?: number
@@ -78,6 +79,8 @@ export function ScoreRing({
   caption?: string
   /** "light" on the page, "band" on a dark band. */
   tone?: "light" | "band"
+  /** Optional colour for the sweeping arc only (the number stays as it is). */
+  accent?: string
 }) {
   const [ref, seen] = useInView<HTMLDivElement>(0.3)
   const r = (size - stroke) / 2 - 4
@@ -85,7 +88,7 @@ export function ScoreRing({
   const pct = Math.max(0, Math.min(100, score)) / 100
   const offset = seen ? c * (1 - pct) : c
   const track = tone === "band" ? "var(--band-track)" : "var(--track)"
-  const ink = tone === "band" ? "var(--band-foreground)" : "var(--foreground)"
+  const ink = accent ?? (tone === "band" ? "var(--band-foreground)" : "var(--foreground)")
   const sub = tone === "band" ? "text-band-muted" : "text-muted-foreground"
 
   return (

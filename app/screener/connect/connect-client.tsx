@@ -85,7 +85,7 @@ export function ConnectClient({
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-mark-ink.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi"
               width={28}
               height={28}
