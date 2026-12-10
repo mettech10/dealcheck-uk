@@ -1,5 +1,6 @@
 "use client"
 
+import { roomEvidenceFromResponse, type DealPdfEvidence } from "@/lib/pdfEvidence"
 import { useState, useEffect } from "react"
 import {
   ExternalLink,
@@ -53,6 +54,9 @@ interface ManualSearchInfo {
 
 interface HmoComparablesProps {
   postcode: string
+  /** Lifts the room rents shown here into the Deal Package PDF, so the
+   *  report's rental evidence is the same room data. */
+  onEvidence?: (partial: Partial<DealPdfEvidence>) => void
 }
 
 const DEMAND_CONFIG = {
@@ -89,7 +93,7 @@ function wkToMo(weekly: number): number {
   return Math.round((weekly * 52) / 12)
 }
 
-export function HmoComparables({ postcode }: HmoComparablesProps) {
+export function HmoComparables({ postcode, onEvidence }: HmoComparablesProps) {
   const [listings, setListings] = useState<RoomListing[]>([])
   const [roomSummaries, setRoomSummaries] = useState<RoomSummary[]>([])
   const [analysis, setAnalysis] = useState<HmoAnalysis | null>(null)
@@ -136,6 +140,13 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
 
         const source = data.source || "unknown"
         setDataSource(source)
+        const roomEvidence = roomEvidenceFromResponse(data)
+        if (roomEvidence.roomComps.length || roomEvidence.roomSummary.length) {
+          onEvidence?.({
+            roomComps: roomEvidence.roomComps.slice(0, 9),
+            roomSummary: roomEvidence.roomSummary,
+          })
+        }
         const area = data.searchArea || postcode.split(" ")[0] || postcode
         setSearchArea(area)
 

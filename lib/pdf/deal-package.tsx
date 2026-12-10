@@ -41,7 +41,7 @@ import type {
 import type { ScoreResult } from "@/lib/dealScoring"
 import { scoreTone, verdictFromScore } from "@/lib/score-bands"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
-import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import { isRoomLetDeal, type DealPdfEvidence } from "@/lib/pdfEvidence"
 
 // ── Input ───────────────────────────────────────────────────────────────
 
@@ -1169,10 +1169,30 @@ function titleCaseAddress(address: string): string {
 function MarketEvidencePage({ input }: { input: DealPackageInput }) {
   const { data, backendData, evidence, meta } = input
 
+  // An HMO is let by the room: its rental evidence is room rents only,
+  // never whole-property lets (from the page or the backend payload).
+  const roomLet = isRoomLetDeal(data)
+  const roomComps = roomLet
+    ? (evidence?.roomComps ?? []).map((c) => ({
+        line1: pdfSafe(c.title),
+        line2: `${money(c.monthlyRent)}/mo`,
+        line3: [
+          pdfSafe(c.roomType),
+          c.billsIncluded === true ? "bills included" : c.billsIncluded === false ? "bills extra" : null,
+          pdfSafe(c.area),
+          c.source,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }))
+    : []
+  const roomSummary = roomLet ? evidence?.roomSummary ?? [] : []
+
   // Live evidence lifted from the results page wins; the backendData
   // payload comps are the legacy fallback (usually empty).
-  const rentComps =
-    evidence?.rentalComps && evidence.rentalComps.length > 0
+  const rentComps = roomLet
+    ? []
+    : evidence?.rentalComps && evidence.rentalComps.length > 0
       ? evidence.rentalComps.map((c) => ({
           line1: pdfSafe(titleCaseAddress(c.address)),
           line2: `${money(c.monthlyRent)}/mo`,
@@ -1232,7 +1252,14 @@ function MarketEvidencePage({ input }: { input: DealPackageInput }) {
       .join(" · "),
   }))
 
-  if (rentComps.length === 0 && soldComps.length === 0 && arvComps.length === 0)
+  if (
+    rentComps.length === 0 &&
+    roomComps.length === 0 &&
+    roomSummary.length === 0 &&
+    soldComps.length === 0 &&
+    arvComps.length === 0 &&
+    !roomLet
+  )
     return null
 
   const rentalSummary = evidence?.rentalSummary
@@ -1241,6 +1268,36 @@ function MarketEvidencePage({ input }: { input: DealPackageInput }) {
   return (
     <Page size="A4" style={s.lightPage}>
       <SectionTitle>Market Evidence</SectionTitle>
+
+      {roomLet ? (
+        <>
+          <Text style={[s.sectionLabel, { marginTop: 6 }]}>
+            Comparable room rents
+          </Text>
+          {roomComps.length > 0 || roomSummary.length > 0 ? (
+            <>
+              <Text style={[s.bodyMuted, { marginBottom: 8 }]}>
+                The following room rents support the assumption of{" "}
+                {data.roomCount && data.avgRoomRate
+                  ? `${data.roomCount} rooms at ${money(data.avgRoomRate)}/month (${money(data.monthlyRent)}/month in total)`
+                  : `${money(data.monthlyRent)}/month`}
+                {roomSummary.length > 0
+                  ? `. Local averages: ${roomSummary
+                      .map((r) => `${pdfSafe(r.roomType)} ${money(r.avgMonthly)}/mo (${r.count} rooms)`)
+                      .join("; ")}`
+                  : ""}
+                :
+              </Text>
+              {roomComps.length > 0 ? <CompGrid items={roomComps.slice(0, 9)} /> : null}
+            </>
+          ) : (
+            <Text style={[s.bodyMuted, { marginBottom: 8 }]}>
+              No room rent comparables were available for this postcode when this report was made.
+              Whole-property rents are not used for an HMO.
+            </Text>
+          )}
+        </>
+      ) : null}
 
       {rentComps.length > 0 ? (
         <>

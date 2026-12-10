@@ -67,4 +67,80 @@ export interface DealPdfEvidence {
   } | null
   /** Live Article 4 check (Supabase article4_areas). */
   article4?: PdfArticle4 | null
+  /** HMO room rents (PropertyData /rents-hmo or SpareRoom) — the rental
+   *  evidence for room-let deals, which never use whole-property lets. */
+  roomComps?: PdfRoomComp[]
+  roomSummary?: PdfRoomSummary[]
+}
+
+// ── HMO room rents ──────────────────────────────────────────────────────
+
+export interface PdfRoomComp {
+  title: string
+  monthlyRent: number
+  roomType?: string
+  area?: string
+  billsIncluded?: boolean | null
+  /** "PropertyData" or "SpareRoom". */
+  source: string
+}
+
+export interface PdfRoomSummary {
+  roomType: string
+  avgMonthly: number
+  count: number
+}
+
+/** True when the deal's rental evidence is room rents, not whole-property lets. */
+export function isRoomLetDeal(data: {
+  investmentType?: string
+  brrrExitStrategy?: string
+}): boolean {
+  return (
+    data.investmentType === "hmo" ||
+    (data.investmentType === "brr" && data.brrrExitStrategy === "hmo")
+  )
+}
+
+/**
+ * Maps a /api/comparables/spareroom response — PropertyData room rents or
+ * scraped SpareRoom listings — to the PDF's room evidence. Rows without a
+ * positive monthly rent are dropped; nothing is estimated.
+ */
+export function roomEvidenceFromResponse(json: unknown): {
+  roomComps: PdfRoomComp[]
+  roomSummary: PdfRoomSummary[]
+} {
+  const d = (json ?? {}) as Record<string, any>
+  if (!d.success) return { roomComps: [], roomSummary: [] }
+  const source =
+    d.source === "propertydata" ? "PropertyData" : d.source ? "SpareRoom" : "Room listings"
+  const num = (v: unknown) => {
+    const n = typeof v === "string" ? Number(v.replace(/[^0-9.]/g, "")) : Number(v)
+    return Number.isFinite(n) ? n : 0
+  }
+  const roomComps: PdfRoomComp[] = (Array.isArray(d.listings) ? d.listings : [])
+    .map((l: Record<string, any>) => {
+      const bills = l.billsIncluded ?? l.bills_included
+      return {
+        title: String(l.title ?? "Room to rent"),
+        monthlyRent: Math.round(
+          num(l.monthly_rent ?? l.rentPcm ?? l.price_pcm ?? l.monthlyRent),
+        ),
+        roomType: l.room_type ?? l.roomType ?? undefined,
+        area: l.area ?? l.address ?? l.postcode ?? undefined,
+        billsIncluded:
+          bills === true || bills === "Yes" ? true : bills === false || bills === "No" ? false : null,
+        source,
+      }
+    })
+    .filter((c: PdfRoomComp) => c.monthlyRent > 0)
+  const roomSummary: PdfRoomSummary[] = (Array.isArray(d.roomSummaries) ? d.roomSummaries : [])
+    .map((r: Record<string, any>) => ({
+      roomType: String(r.roomType ?? ""),
+      avgMonthly: Math.round(num(r.avgMonthly)),
+      count: Math.round(num(r.count)),
+    }))
+    .filter((r: PdfRoomSummary) => r.roomType && r.avgMonthly > 0)
+  return { roomComps, roomSummary }
 }

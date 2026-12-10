@@ -140,7 +140,9 @@ export function PropertyComparables({
   const isHmoDeal =
     investmentType === "hmo" ||
     (investmentType === "brr" && brrrExitStrategy === "hmo")
-  const showRentals = RENTAL_STRATEGIES.has(investmentType || "btl")
+  // Room-let deals use room rents only — whole-property lets are a
+  // different market and never shown as an HMO's rental evidence.
+  const showRentals = RENTAL_STRATEGIES.has(investmentType || "btl") && !isHmoDeal
   const showRoomListings = isHmoDeal
 
   // Fetch sold comparables + rental estimate

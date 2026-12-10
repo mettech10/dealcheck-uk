@@ -38,15 +38,17 @@ import { AiAreaAnalysisCard } from "./ai-area-analysis-card"
 import {
   AnalyseAnotherCard,
   DealSummaryHeader,
+  DealSummaryNote,
   FiveYearProjectionCard,
   KeyMetricsStrip,
   MonthlyCashFlowCard,
   MortgageSummaryCard,
-  ScoreSideCard,
   SdltBreakdownCard,
   type StripMetric,
 } from "./result-sections"
 import { DealJourneyBand } from "./deal-journey"
+import { buildRentalHeadlineMetrics, dealSummaryText } from "@/lib/resultSummary"
+import { benchmarkSourceLabel } from "@/lib/benchmarkSource"
 import type { ScrapedListing } from "./property-listing-card"
 import { runRefurbAnalysis, type RefurbAnalysisResult } from "@/lib/refurbAnalysis"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
@@ -275,47 +277,9 @@ function buildStripMetrics(
     return { items, omissions }
   }
 
-  // Standard rental strategies — BTL, BRRRR, HMO
-  const y5 = results.fiveYearProjection[results.fiveYearProjection.length - 1]
-  const fiveYrRoi =
-    y5 && results.totalCapitalRequired > 0
-      ? (y5.totalReturn / results.totalCapitalRequired) * 100
-      : undefined
-  return {
-    items: [
-      { label: "Purchase Price", value: formatCurrency(data.purchasePrice) },
-      { label: "SDLT", value: formatCurrency(results.sdltAmount) },
-      { label: "Total Acquisition", value: formatCurrency(results.totalPurchaseCost) },
-      { label: "Monthly Rent", value: formatCurrency(data.monthlyRent) },
-      {
-        label: "Gross Yield",
-        value: formatPercent(results.grossYield),
-        positive: results.grossYield >= 6,
-      },
-      {
-        label: "Yield After Finance",
-        value: formatPercent(yieldAfterFinanceOf(results)),
-        positive: yieldAfterFinanceOf(results) >= 4,
-      },
-      {
-        label: "Monthly Cash Flow",
-        value: formatCurrency(results.monthlyCashFlow),
-        positive: results.monthlyCashFlow >= 0,
-      },
-      fiveYrRoi !== undefined
-        ? {
-            label: "5-Yr ROI",
-            value: formatPercent(fiveYrRoi),
-            positive: fiveYrRoi >= 0,
-          }
-        : {
-            label: "Cash-on-Cash",
-            value: formatPercent(results.cashOnCashReturn),
-            positive: results.cashOnCashReturn >= 5,
-          },
-    ],
-    omissions,
-  }
+  // Standard rental strategies — BTL, BRRRR, HMO: investor order, each
+  // figure with the line that shows how it is worked out.
+  return { items: buildRentalHeadlineMetrics(data, results), omissions }
 }
 
 function parseAIAnalysis(text: string) {
@@ -1316,73 +1280,64 @@ function RiskFlagsPanel({ flags }: { flags?: RiskFlag[] }) {
 }
 
 // ── Regional Benchmark Panel ────────────────────────────────────────────────
-function RegionalBenchmarkPanel({ benchmark }: { benchmark?: RegionalBenchmark }) {
-  if (!benchmark) return null
+/**
+ * Regional yield benchmark. Shows only the deal's own gross yield against
+ * the regional median and says where that median came from. The backend's
+ * percentile ranks ("top 12% of deals", "beats 80% of properties") and its
+ * regional cash flow "average" are not shown: the percentiles are worked
+ * out from an assumed spread, and the cash flow figure is a fixed table
+ * value, so neither is measured data.
+ */
+function RegionalBenchmarkPanel({
+  benchmark,
+  investmentType,
+}: {
+  benchmark?: RegionalBenchmark
+  investmentType?: InvestmentType
+}) {
+  if (!benchmark || !(benchmark.regional_median_yield > 0)) return null
 
   const yieldAbove = benchmark.yield_difference >= 0
-  const cashflowAbove = benchmark.cashflow_difference >= 0
+  const { label: sourceLabel, measured } = benchmarkSourceLabel(benchmark.data_source)
+  // The measured (Land Registry + VOA) median is for whole-property lets.
+  const wholePropertyMedianForHmo = investmentType === "hmo" && measured
 
   return (
     <Card>
       <CardHeader className="pb-3">
         <div className="flex items-center gap-2">
           <BarChart2 className="size-4 text-primary" />
-          <CardTitle className="text-sm">Live Regional Benchmarks</CardTitle>
+          <CardTitle className="text-sm">Regional benchmark</CardTitle>
         </div>
         <CardDescription>
-          {benchmark.region_name} · {benchmark.postcode_area} · {benchmark.data_source}
+          {benchmark.region_name} · {benchmark.postcode_area} · {sourceLabel}
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="mb-4 grid grid-cols-2 gap-4">
-          {/* Yield comparison */}
-          <div className="min-w-0 border-t border-border pt-3">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Gross Yield vs Regional Median</p>
-            <div className="flex items-baseline gap-1">
-              <span className={`text-xl font-bold ${yieldAbove ? "text-success" : "text-destructive"}`}>
-                {benchmark.your_yield.toFixed(1)}%
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {yieldAbove ? "▲" : "▼"} {Math.abs(benchmark.yield_difference).toFixed(1)}pp vs {benchmark.regional_median_yield.toFixed(1)}%
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">{benchmark.yield_vs_median_label}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track">
-              <div
-                className={`h-1.5 rounded-full transition-all ${yieldAbove ? "bg-success" : "bg-destructive"}`}
-                style={{ width: `${Math.min(100, benchmark.yield_percentile)}%` }}
-              />
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">Top {(100 - benchmark.yield_percentile).toFixed(0)}% of area deals</p>
-          </div>
-
-          {/* Cashflow comparison */}
-          <div className="min-w-0 border-t border-border pt-3">
-            <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">Cashflow vs Regional Average</p>
-            <div className="flex items-baseline gap-1">
-              <span className={`text-xl font-bold ${cashflowAbove ? "text-success" : "text-destructive"}`}>
-                £{Math.round(benchmark.your_cashflow).toLocaleString()}/mo
-              </span>
-              <span className="text-xs text-muted-foreground">
-                {cashflowAbove ? "▲" : "▼"} £{Math.abs(Math.round(benchmark.cashflow_difference)).toLocaleString()} vs avg
-              </span>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">{benchmark.cashflow_vs_avg_label}</p>
-            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-track">
-              <div
-                className={`h-1.5 rounded-full transition-all ${cashflowAbove ? "bg-success" : "bg-destructive"}`}
-                style={{ width: `${Math.min(100, benchmark.cashflow_percentile)}%` }}
-              />
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">Beats {benchmark.cashflow_percentile.toFixed(0)}% of comparable properties</p>
-          </div>
-        </div>
-
-        {benchmark.summary && (
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {benchmark.summary}
+        <div className="min-w-0 border-t border-border pt-3">
+          <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Gross yield vs {measured ? "area median" : "estimated regional median"}
           </p>
-        )}
+          <div className="flex items-baseline gap-1">
+            <span className={`text-xl font-bold ${yieldAbove ? "text-success" : "text-destructive"}`}>
+              {benchmark.your_yield.toFixed(1)}%
+            </span>
+            <span className="text-xs text-muted-foreground">
+              {yieldAbove ? "▲" : "▼"} {Math.abs(benchmark.yield_difference).toFixed(1)}pp vs{" "}
+              {benchmark.regional_median_yield.toFixed(1)}%
+            </span>
+          </div>
+          {wholePropertyMedianForHmo && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              This median is for whole-property lets. HMO yields are usually higher, so treat the gap with care.
+            </p>
+          )}
+          {!measured && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              An estimate for the region, not measured sales and rents for this postcode.
+            </p>
+          )}
+        </div>
       </CardContent>
     </Card>
   )
@@ -1721,6 +1676,11 @@ export function AnalysisResults({
     [data, results],
   )
 
+  const dealSummary = useMemo(
+    () => dealSummaryText(data, results, scoreResult),
+    [data, results, scoreResult],
+  )
+
   // Flip/development have no meaningful 5-year rental projection.
   const showProjection =
     data.investmentType !== "flip" &&
@@ -1734,8 +1694,9 @@ export function AnalysisResults({
     (backendData?.rent_comparables?.length ?? 0)
   const benchmarkTag = pb?.transaction_count_12m
     ? `Benchmarked vs ${pb.transaction_count_12m.toLocaleString()} ${pb.postcode_district} transactions`
-    : backendData?.regional_benchmark
-    ? `Benchmarked vs ${backendData.regional_benchmark.region_name} regional data`
+    : backendData?.regional_benchmark &&
+      benchmarkSourceLabel(backendData.regional_benchmark.data_source).measured
+    ? `Benchmarked vs ${backendData.regional_benchmark.region_name} Land Registry and VOA data`
     : comparableCount > 0
     ? `Benchmarked vs ${comparableCount} local comparables`
     : null
@@ -1812,6 +1773,9 @@ export function AnalysisResults({
       {/* ── B. Key metrics strip — strategy-aware ───────────────────── */}
       <KeyMetricsStrip items={stripMetrics} />
 
+      {/* ── Deal summary — 2–3 sentences from this deal's own data ──── */}
+      <DealSummaryNote text={dealSummary} />
+
       {/* ── Deal journey band — phase by phase, from computed results ─ */}
       <DealJourneyBand data={data} results={results} />
 
@@ -1853,7 +1817,7 @@ export function AnalysisResults({
 
       {/* ── HMO Room Rents & Area HMO Analysis ──────────────────────── */}
       {data.investmentType === "hmo" && data.postcode && (
-        <HmoComparables postcode={data.postcode} />
+        <HmoComparables postcode={data.postcode} onEvidence={updatePdfEvidence} />
       )}
 
       {/* ── Unified Deal Score Panel ────────────────────────────────── */}
@@ -2488,7 +2452,12 @@ export function AnalysisResults({
       )}
 
       {/* ── Regional Benchmarks ─────────────────────────────────────── */}
-      {hasBenchmark && <RegionalBenchmarkPanel benchmark={backendData?.regional_benchmark} />}
+      {hasBenchmark && (
+        <RegionalBenchmarkPanel
+          benchmark={backendData?.regional_benchmark}
+          investmentType={data.investmentType}
+        />
+      )}
 
       {/* ── Sensitivity Analysis ────────────────────────────────────── */}
       <SensitivityAnalysisPanel baseFormData={data} baseResults={results} baseScore={scoreResult} backendData={backendData} />
@@ -2652,8 +2621,7 @@ export function AnalysisResults({
 
         {/* ── Right column — sidebar ─────────────────────────────────── */}
         <div className="mz-rside flex min-w-0 flex-col gap-11">
-          {/* Score ring — the same score as the header */}
-          <ScoreSideCard result={scoreResult} />
+          {/* The score is shown once, in the header (no second ring here). */}
 
           {/* Mortgage / bridging summary — hidden for cash purchases */}
           <MortgageSummaryCard data={data} results={results} />

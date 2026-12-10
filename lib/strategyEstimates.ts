@@ -114,7 +114,7 @@ export function estimateStrategies(
     available: purchasePrice > 0 && bedrooms > 0,
     headline: `Est. ${hmoGrossYield.toFixed(1)}% gross yield`,
     secondary: `Est. ${estimatedRooms} rooms · ${hmoMonthlyCF >= 0 ? "+" : "−"}£${Math.abs(Math.round(hmoMonthlyCF)).toLocaleString()}/mo`,
-    dataSource: "Based on room rent data",
+    dataSource: `Assumes £${estimatedRoomRent} a room: no local room rent data here`,
     warningBadge: a4Active ? "⚠ Article 4 area" : undefined,
     primaryMetric: hmoGrossYield,
     primaryMetricLabel: "gross yield",
