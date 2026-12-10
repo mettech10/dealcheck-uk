@@ -12,7 +12,8 @@ It is **not** the Metusa Property Agent. That one is private: it has the `metusa
 - The page sees only the agent's answer and plain labels such as "Searching the web". Its reasoning, tool inputs and files are filtered out on the server (`lib/support-agent/protocol.ts`).
 - With each message the server adds a labelled note: the page the user is on and the figures from their latest analysis in this tab (strategy, postcode, price, score, yield, cash flow, Article 4), so the agent can explain their result.
 - Long answers carry on past Vercel's 5-minute limit, like the Metusa Agent chat: the page picks the stream back up from the last cursor.
-- Crisp's own bubble stays hidden while the assistant has the icon. It appears for "Talk to a person", and also for the existing "Report an issue" buttons. Crisp gets the last question asked (`assistant_last_question`).
+- Crisp's own bubble is always hidden, because Crisp only offers preset colours. The site's chat button (a teal circle with a navy icon, like the other buttons) takes its place. It opens the assistant when that's on, and Crisp when it's off. Crisp's window opens for "Talk to a person" and the existing "Report an issue" buttons, using Crisp's black preset, the closest to the site's navy. Crisp gets the last question asked (`assistant_last_question`).
+- The button moves up while the cookie banner is showing, so it never covers the banner's buttons.
 
 ## Turning it on
 
@@ -30,7 +31,7 @@ It is **not** the Metusa Property Agent. That one is private: it has the `metusa
    - Optional: `SUPPORT_AGENT_DAILY_LIMIT`, `SUPPORT_AGENT_GLOBAL_DAILY_LIMIT`
 4. Redeploy. `NEXT_PUBLIC_SUPPORT_AGENT` is built into the page, so it needs a fresh build.
 
-If `NEXT_PUBLIC_SUPPORT_AGENT` isn't `on`, nothing changes: the icon is Crisp, as before. If it is `on` but the server settings are missing, the assistant hides itself and Crisp's bubble comes back.
+If `NEXT_PUBLIC_SUPPORT_AGENT` isn't `on`, the site's chat button opens Crisp. If it is `on` but the server settings are missing, the button also opens Crisp.
 
 To switch it off, remove `NEXT_PUBLIC_SUPPORT_AGENT` and redeploy.
 

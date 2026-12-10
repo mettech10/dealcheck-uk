@@ -19,33 +19,29 @@ export function getLastAnalysisContext(): AnalysisContext | null {
 }
 
 /**
- * While the Metalyzi assistant owns the chat icon, Crisp's own bubble
- * stays hidden and only appears when someone asks for a person.
+ * Crisp's own bubble only comes in Crisp's preset colours, so it stays
+ * hidden: the site's chat button (components/support-agent) opens Crisp,
+ * and Crisp's window shows only while a conversation is open.
  */
-let agentOwnsIcon = process.env.NEXT_PUBLIC_SUPPORT_AGENT === "on"
-export function assistantOwnsChatIcon(): boolean {
-  return agentOwnsIcon
-}
-/** The assistant isn't available after all: give the icon back to Crisp. */
-export function releaseChatIcon(): void {
-  agentOwnsIcon = false
-  showCrispLauncher()
-}
 export function hideCrispLauncher(): void {
-  if (typeof window === "undefined" || !agentOwnsIcon) return
+  if (typeof window === "undefined") return
   try {
     Crisp.chat.hide()
   } catch (e) {
     console.warn("[crisp] chat.hide failed:", e)
   }
 }
-export function showCrispLauncher(): void {
-  if (typeof window === "undefined") return
-  try {
-    Crisp.chat.show()
-  } catch (e) {
-    console.warn("[crisp] chat.show failed:", e)
+
+/** Tell the site's chat button when Crisp's window opens or closes. */
+const crispOpenListeners = new Set<(open: boolean) => void>()
+export function onCrispOpenChange(fn: (open: boolean) => void): () => void {
+  crispOpenListeners.add(fn)
+  return () => {
+    crispOpenListeners.delete(fn)
   }
+}
+export function notifyCrispOpen(open: boolean): void {
+  crispOpenListeners.forEach((fn) => fn(open))
 }
 
 /** "Talk to a person": open Crisp, noting what was asked of the assistant. */

@@ -11,13 +11,14 @@
  * assistant isn't set up, the icon goes back to Crisp.
  */
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
 import { ArrowUp, MessageCircle, RotateCcw, Square, X } from "lucide-react"
 import {
   getLastAnalysisContext,
   handOverToCrisp,
-  releaseChatIcon,
+  onCrispOpenChange,
+  openSupportChat,
 } from "@/lib/crisp-context"
 import type { ClientEvent } from "@/lib/support-agent/protocol"
 
@@ -52,9 +53,41 @@ const enabledByFlag = process.env.NEXT_PUBLIC_SUPPORT_AGENT === "on"
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const uid = () => Math.random().toString(36).slice(2, 10)
 
+const crispAvailable = Boolean(process.env.NEXT_PUBLIC_CRISP_WEBSITE_ID)
+
+/**
+ * The site's chat button, in the site's own colours. It opens the
+ * assistant when that's switched on, otherwise Crisp.
+ */
 export default function SupportAgent() {
-  if (!enabledByFlag) return null
+  if (!enabledByFlag && !crispAvailable) return null
   return <Assistant />
+}
+
+/** Keep the button clear of the cookie banner while it's showing. */
+function useBannerOffset(): number {
+  const [h, setH] = useState(0)
+  useEffect(() => {
+    let ro: ResizeObserver | null = null
+    let seen: Element | null = null
+    const check = () => {
+      const el = document.querySelector("[data-cookie-consent]")
+      if (el === seen) return
+      ro?.disconnect()
+      seen = el
+      if (!el) return setH(0)
+      ro = new ResizeObserver(() => setH(Math.ceil(el.getBoundingClientRect().height)))
+      ro.observe(el)
+    }
+    check()
+    const mo = new MutationObserver(check)
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      mo.disconnect()
+      ro?.disconnect()
+    }
+  }, [])
+  return h
 }
 
 function Assistant() {
@@ -75,15 +108,17 @@ function Assistant() {
   const listRef = useRef<HTMLDivElement>(null)
 
   /* ── status, and restoring this tab's chat ─────────────────── */
+  const [crispOpen, setCrispOpen] = useState(false)
+  const bannerOffset = useBannerOffset()
+  useEffect(() => onCrispOpenChange(setCrispOpen), [])
+
   const loadStatus = useCallback(async () => {
+    if (!enabledByFlag) return setStatus({ enabled: false })
     try {
       const r = await fetch("/api/support-agent/status", { cache: "no-store" })
-      const s = (await r.json()) as Status
-      setStatus(s)
-      if (!s.enabled) releaseChatIcon()
+      setStatus((await r.json()) as Status)
     } catch {
       setStatus({ enabled: false })
-      releaseChatIcon()
     }
   }, [])
 
@@ -375,18 +410,20 @@ function Assistant() {
     handOverToCrisp(lastQ)
   }
 
-  if (!status?.enabled) return null
+  if (!status) return null
+  if (!status.enabled && !crispAvailable) return null
 
   const remaining = status.remaining
   const outOfMessages = status.signedIn && remaining === 0
 
   return (
     <>
-      {open && (
+      {open && status.enabled && (
         <div
           role="dialog"
           aria-label="Metalyzi assistant"
-          className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground sm:inset-auto sm:bottom-24 sm:right-5 sm:h-[min(620px,calc(100dvh-8rem))] sm:w-[380px] sm:rounded-[20px] sm:border sm:border-foreground"
+          style={{ "--banner": `${bannerOffset}px` } as CSSProperties}
+          className="fixed inset-0 z-[70] flex flex-col bg-background text-foreground sm:inset-auto sm:bottom-[calc(6rem+var(--banner))] sm:right-5 sm:h-[min(620px,calc(100dvh-8rem-var(--banner)))] sm:w-[380px] sm:rounded-[20px] sm:border sm:border-foreground"
         >
           <header className="flex items-start justify-between gap-3 border-b border-border px-5 pb-3 pt-4">
             <div>
@@ -539,18 +576,22 @@ function Assistant() {
         </div>
       )}
 
-      <button
-        type="button"
-        onClick={() => {
-          setOpen((o) => !o)
-          if (!open) loadStatus()
-        }}
-        aria-label={open ? "Close the Metalyzi assistant" : "Open the Metalyzi assistant"}
-        aria-expanded={open}
-        className={`fixed bottom-5 right-5 z-[60] size-14 items-center justify-center rounded-full bg-cta text-cta-foreground transition-[background-color,transform] duration-200 hover:bg-cta-hover active:scale-95 motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground ${open ? "hidden sm:inline-flex" : "inline-flex"}`}
-      >
-        {open ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" aria-hidden />}
-      </button>
+      {!crispOpen && (
+        <button
+          type="button"
+          onClick={() => {
+            if (!status.enabled) return openSupportChat()
+            setOpen((o) => !o)
+            if (!open) loadStatus()
+          }}
+          aria-label={!status.enabled ? "Chat with us" : open ? "Close the Metalyzi assistant" : "Open the Metalyzi assistant"}
+          aria-expanded={status.enabled ? open : undefined}
+          style={{ bottom: `${20 + bannerOffset}px` }}
+          className={`fixed right-5 z-[60] size-14 items-center justify-center rounded-full bg-cta text-cta-foreground transition-[background-color,transform,bottom] duration-200 hover:bg-cta-hover active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground ${open ? "hidden sm:inline-flex" : "inline-flex"}`}
+        >
+          {open ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" strokeWidth={2.25} aria-hidden />}
+        </button>
+      )}
     </>
   )
 }
