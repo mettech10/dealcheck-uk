@@ -528,6 +528,14 @@ export async function POST(req: Request) {
                   totalCashInvested: calculationResults.brrrrTotalCashInvested,
                   capitalReturned: calculationResults.brrrrCapitalReturned,
                   moneyLeftInDeal: calculationResults.moneyLeftInDeal,
+                  moneyLeftInDealExRefinanceFees:
+                    calculationResults.moneyLeftInDealExRefinanceFees,
+                  // Seasoning (P3-17) — undefined on older inputs
+                  monthsToRefinance: calculationResults.brrrrMonthsToRefinance,
+                  bridgingInterestMonths:
+                    calculationResults.brrrrBridgingInterestMonths,
+                  bridgeTermShortfallMonths:
+                    calculationResults.brrrrBridgeTermShortfallMonths,
                   capitalRecycledPct:
                     calculationResults.brrrrCapitalRecycledPct,
                   // Uplift metrics

@@ -10,6 +10,7 @@
 import { describe, expect, test } from "vitest"
 import { calculateSDLT, calculateAll } from "@/lib/calculations"
 import type { PropertyFormData } from "@/lib/types"
+import { seasoningTimeline, seasoningWarnings } from "@/lib/brrrrSeasoning"
 
 // Reusable BTL baseline (real PropertyFormData shape)
 function makeBTL(overrides: Partial<PropertyFormData> = {}): PropertyFormData {
@@ -840,5 +841,102 @@ describe("Bridging — costs carried through (P1-04)", () => {
     for (const [name, data] of Object.entries(NON_BRIDGE_CASES)) {
       expect(JSON.parse(JSON.stringify(calculateAll(data))), name).toEqual(expected[name])
     }
+  })
+})
+
+describe("BRRRR months to refinance (P3-17)", () => {
+  // Bridge: 70% of £230k = £161,000 at 0.75%/month → £1,207.50 a month.
+  const deal = (overrides: Partial<PropertyFormData> = {}) =>
+    makeBTL({
+      investmentType: "brr",
+      purchaseType: "bridging-loan",
+      purchasePrice: 230000,
+      arv: 300000,
+      refurbishmentBudget: 30000,
+      refurbContingencyPercent: 10,
+      refurbHoldingMonths: 4,
+      refurbHoldingCostPerMonth: 250,
+      bridgingLTV: 70,
+      bridgingMonthlyRate: 0.75,
+      bridgingTermMonths: 12,
+      bridgingArrangementFee: 2,
+      bridgingExitFee: 1,
+      refinanceLTV: 75,
+      refinanceRate: 5.5,
+      refinanceArrangementFeePercent: 1,
+      refinanceValuationFee: 400,
+      ...overrides,
+    })
+
+  test("rolled-up bridge interest rises linearly with months to refinance", () => {
+    const at = (m: number) => calculateAll(deal({ monthsToRefinance: m }))
+    const [r6, r8, r10] = [at(6), at(8), at(10)]
+    expect(r6.brrrrBridgingInterest).toBe(7245) // 161,000 × 0.75% × 6
+    expect(r8.brrrrBridgingInterest! - r6.brrrrBridgingInterest!).toBe(2415)
+    expect(r10.brrrrBridgingInterest! - r8.brrrrBridgingInterest!).toBe(2415)
+    expect(r8.brrrrBridgingInterestMonths).toBe(8)
+    // Every extra month of interest stays in the deal.
+    expect(r8.moneyLeftInDeal! - r6.moneyLeftInDeal!).toBe(2415)
+  })
+
+  test("unset keeps the old bridge-term interest and adds no new fields", () => {
+    const legacy = calculateAll(deal())
+    expect(legacy.brrrrBridgingInterest).toBe(14490) // 12-month term
+    expect(legacy.brrrrMonthsToRefinance).toBeUndefined()
+    expect(legacy.brrrrBridgeTermShortfallMonths).toBeUndefined()
+    const atTerm = calculateAll(deal({ monthsToRefinance: 12 }))
+    expect(atTerm.brrrrBridgingInterest).toBe(legacy.brrrrBridgingInterest)
+    expect(atTerm.moneyLeftInDeal).toBe(legacy.moneyLeftInDeal)
+  })
+
+  test("warns when the bridge term is shorter than months to refinance", () => {
+    const data = deal({ monthsToRefinance: 15 })
+    const r = calculateAll(data)
+    expect(r.brrrrBridgeTermShortfallMonths).toBe(3)
+    expect(r.brrrrBridgingInterest).toBe(18113) // 15 months, rounded
+    const warnings = seasoningWarnings(data, r)
+    expect(warnings.map((w) => w.key)).toContain("bridge-term-short")
+    expect(warnings.find((w) => w.key === "bridge-term-short")!.text).toMatch(/3 months shorter/)
+    const timeline = seasoningTimeline(data, r)
+    expect(timeline.map((m) => [m.key, m.month])).toEqual([
+      ["buy", 0],
+      ["refurb", 0],
+      ["let", 4],
+      ["bridge-end", 12],
+      ["refinance", 15],
+    ])
+    // Within term: no warning, no bridge-end step.
+    const ok = deal({ monthsToRefinance: 9 })
+    const rOk = calculateAll(ok)
+    expect(rOk.brrrrBridgeTermShortfallMonths).toBeUndefined()
+    expect(seasoningWarnings(ok, rOk)).toEqual([])
+    expect(seasoningTimeline(ok, rOk).map((m) => m.key)).toEqual(["buy", "refurb", "let", "refinance"])
+  })
+
+  test("refinancing before ~6 months gets a lender-seasoning prompt", () => {
+    const data = deal({ monthsToRefinance: 4 })
+    const keys = seasoningWarnings(data, calculateAll(data)).map((w) => w.key)
+    expect(keys).toEqual(["under-typical-seasoning"])
+  })
+
+  test("retained interest is charged for the full term even when refinancing early", () => {
+    const data = deal({ monthsToRefinance: 6, bridgingInterestTreatment: "retained" })
+    const r = calculateAll(data)
+    expect(r.brrrrBridgingInterestMonths).toBe(12)
+    expect(r.brrrrBridgingInterest).toBe(14490)
+    expect(seasoningWarnings(data, r).map((w) => w.key)).toContain("retained-interest")
+  })
+
+  test("void months are capped at months to refinance", () => {
+    const r = calculateAll(deal({ refurbHoldingMonths: 6, monthsToRefinance: 3 }))
+    expect(r.brrrrHoldingMonths).toBe(3)
+    expect(r.brrrrRefurbHoldingCost).toBe(750)
+  })
+
+  test("money left in is shown with and without refinance fees", () => {
+    const r = calculateAll(deal({ monthsToRefinance: 6 }))
+    // arrangement 1% of the refinance loan + £400 valuation
+    expect(r.brrrrRefinanceFees).toBe(Math.round(r.refinancedMortgageAmount! * 0.01) + 400)
+    expect(r.moneyLeftInDeal! - r.moneyLeftInDealExRefinanceFees!).toBe(r.brrrrRefinanceFees)
   })
 })

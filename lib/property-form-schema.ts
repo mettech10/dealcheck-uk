@@ -43,6 +43,7 @@ export const propertyFormSchema = z.object({
   refurbContingencyPercent: z.coerce.number().min(0).max(50).optional(),
   refurbHoldingMonths: z.coerce.number().min(0).max(24).optional(),
   refurbHoldingCostPerMonth: z.coerce.number().min(0).optional(),
+  monthsToRefinance: z.coerce.number().min(1).max(36).optional(),
   // BRRRR refinance fields (separate from initial mortgage)
   refinanceLTV: z.coerce.number().min(0).max(100).optional(),
   refinanceRate: z.coerce.number().min(0).max(20).optional(),

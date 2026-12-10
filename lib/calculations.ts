@@ -953,8 +953,21 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
   let brrrrCapitalRecycledPct: number | undefined
   let brrrrRefurbUpliftRatio: number | undefined
   let brrrrPostRefinanceRate: number | undefined
+  let brrrrMonthsToRefinance: number | undefined
+  let brrrrBridgingInterestMonths: number | undefined
+  let brrrrBridgeTermShortfallMonths: number | undefined
+  let brrrrHoldingMonths: number | undefined
+  let moneyLeftInDealExRefinanceFees: number | undefined
 
   if (data.investmentType === "brr" && data.arv && data.arv > 0) {
+    // P3-17: months from purchase to refinance. Unset on analyses saved
+    // before it existed — those keep the old bridge-term behaviour.
+    const monthsToRefi =
+      typeof data.monthsToRefinance === "number" && data.monthsToRefinance > 0
+        ? Math.min(Math.round(data.monthsToRefinance), 36)
+        : undefined
+    brrrrMonthsToRefinance = monthsToRefi
+
     // Phase 3 first — Bridging finance shape (we need bridgingLoanAmount
     // to figure out own-cash portion of the purchase, so compute this
     // BEFORE acquisition cost). Only non-zero when purchaseType is
@@ -967,7 +980,18 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       const termMonths = Math.max(data.bridgingTermMonths ?? 0, 0)
       const arrFeePct = Math.max(data.bridgingArrangementFee ?? 0, 0) / 100
       const exitFeePct = Math.max(data.bridgingExitFee ?? 0, 0) / 100
-      brrrrBridgingInterest = Math.round(bridgingLoanAmount * monthlyRate * termMonths)
+      // Rolled-up interest runs until the refinance repays the bridge.
+      // Retained interest is deducted for the full term at completion; any
+      // refund on early repayment is lender-specific, so none is assumed.
+      // Past the term the bridge has expired: interest is carried at the
+      // same rate (extension fees and default rates are not modelled).
+      const retained = data.bridgingInterestTreatment === "retained"
+      brrrrBridgingInterestMonths =
+        monthsToRefi === undefined ? termMonths : retained ? Math.max(termMonths, monthsToRefi) : monthsToRefi
+      if (monthsToRefi !== undefined && monthsToRefi > termMonths) {
+        brrrrBridgeTermShortfallMonths = monthsToRefi - termMonths
+      }
+      brrrrBridgingInterest = Math.round(bridgingLoanAmount * monthlyRate * brrrrBridgingInterestMonths)
       brrrrBridgingFees = Math.round(bridgingLoanAmount * (arrFeePct + exitFeePct))
       brrrrBridgingTotal = brrrrBridgingInterest + brrrrBridgingFees
     } else {
@@ -996,7 +1020,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // Phase 2 — Refurb total (budget + contingency + holding during void)
     const contingencyPct = Math.min(Math.max(data.refurbContingencyPercent ?? 10, 0), 50)
-    const holdingMonths = Math.min(Math.max(data.refurbHoldingMonths ?? 0, 0), 24)
+    // Empty months during works; a refinance can't come after costs stop,
+    // so the void is capped at the months to refinance.
+    const holdingMonthsRaw = Math.min(Math.max(data.refurbHoldingMonths ?? 0, 0), 24)
+    const holdingMonths = monthsToRefi === undefined ? holdingMonthsRaw : Math.min(holdingMonthsRaw, monthsToRefi)
+    brrrrHoldingMonths = holdingMonths
     const holdingPerMonth = Math.max(data.refurbHoldingCostPerMonth ?? 0, 0)
     brrrrRefurbBudget = Math.round(data.refurbishmentBudget)
     brrrrRefurbContingency = Math.round(brrrrRefurbBudget * (contingencyPct / 100))
@@ -1061,6 +1089,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     // the investor tops up the difference in cash: it adds to money left in.
     brrrrRefinanceShortfall = Math.max(0, originalLoanPayoff - refinancedMortgageAmount)
     moneyLeftInDeal = Math.max(0, brrrrTotalCashInvested - brrrrCapitalReturned + brrrrRefinanceShortfall)
+    // Same, before the refinance arrangement and valuation fees (P3-17).
+    moneyLeftInDealExRefinanceFees = Math.max(
+      0,
+      brrrrTotalCashInvested - brrrrRefinanceFees - brrrrCapitalReturned + brrrrRefinanceShortfall,
+    )
     finalTotalCapital = moneyLeftInDeal
     brrrrCapitalRecycledPct = brrrrTotalCashInvested > 0
       ? Math.round((brrrrCapitalReturned / brrrrTotalCashInvested) * 10000) / 100
@@ -1219,6 +1252,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     brrrrCapitalRecycledPct,
     brrrrRefurbUpliftRatio,
     brrrrPostRefinanceRate,
+    brrrrMonthsToRefinance,
+    brrrrBridgingInterestMonths,
+    brrrrBridgeTermShortfallMonths,
+    brrrrHoldingMonths,
+    moneyLeftInDealExRefinanceFees,
     ...hmoResults,
     fiveYearProjection,
   }

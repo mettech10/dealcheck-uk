@@ -133,6 +133,10 @@ export interface PropertyFormData {
   refurbContingencyPercent?: number  // typically 10-15% buffer on refurb
   refurbHoldingMonths?: number       // months property is empty during refurb
   refurbHoldingCostPerMonth?: number // insurance + utilities + council tax during void
+  /** P3-17: months from purchase to the refinance completing. Drives rolled-up
+   *  bridge interest and caps the void. Unset on older analyses, which keep the
+   *  bridge-term behaviour. */
+  monthsToRefinance?: number
 
   // BRRRR Refinance (separate from initial mortgage)
   refinanceLTV?: number             // typically 75%
@@ -371,6 +375,12 @@ export interface CalculationResults {
   brrrrCapitalRecycledPct?: number   // capitalReturned / totalCashInvested * 100
   brrrrRefurbUpliftRatio?: number    // (ARV - purchase) / (refurbBudget + contingency)
   brrrrPostRefinanceRate?: number    // echo of refinance rate used
+  // P3-17 seasoning
+  brrrrMonthsToRefinance?: number           // months from purchase to refinance (only when given)
+  brrrrBridgingInterestMonths?: number      // months of bridge interest charged (bridged purchases)
+  brrrrBridgeTermShortfallMonths?: number   // months the refinance runs past the bridge term (only when > 0)
+  brrrrHoldingMonths?: number               // void months used (capped at monthsToRefinance)
+  moneyLeftInDealExRefinanceFees?: number   // moneyLeftInDeal before refinance arrangement/valuation fees
 
   // Flip-specific (legacy summary — kept for back-compat with existing UI)
   flipGrossProfit?: number           // ARV - purchase - refurb
