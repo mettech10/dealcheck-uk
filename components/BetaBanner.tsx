@@ -72,7 +72,7 @@ export default function BetaBanner() {
       role="status"
       className={cn(
         "flex h-9 items-center justify-center gap-3 border-b border-primary/30 bg-emerald-50 px-4 text-[13px] text-muted-foreground dark:bg-emerald-950",
-        active && "max-lg:pl-14 lg:ml-[228px]",
+        active && "max-lg:pl-14 lg:ml-[var(--rail-gutter)]",
       )}
     >
       <span className="flex items-center gap-2">

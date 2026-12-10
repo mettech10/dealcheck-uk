@@ -4,7 +4,21 @@ import { useCredits } from "@/lib/useCredits"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { X } from "lucide-react"
+import {
+  BadgeCheck,
+  ChartColumn,
+  ChevronLeft,
+  Columns2,
+  Compass,
+  Landmark,
+  Map as MapIcon,
+  Percent,
+  ReceiptPoundSterling,
+  ShieldCheck,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
   formatCreditsLabel,
@@ -14,74 +28,138 @@ import {
   type AppNavItem,
 } from "@/lib/app-nav"
 
-function RailDot({ active }: { active: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "size-1.5 shrink-0 rounded-full bg-current",
-        active ? "opacity-100 dark:shadow-[0_0_0_3px] dark:shadow-primary/20" : "opacity-[0.55]",
-      )}
-    />
-  )
+/**
+ * The rail is a navy panel with pill links. The open page's pill takes
+ * the page colour and runs to the panel's edge, so it reads as a tab
+ * joined to the page. Collapsed, the rail shows icons only.
+ */
+
+const ICONS: Record<string, LucideIcon> = {
+  "/analyse": ChartColumn,
+  "/discovery": Compass,
+  "/tools/compliance": ShieldCheck,
+  "/tools/licensing-checker": BadgeCheck,
+  "/mtd": ReceiptPoundSterling,
+  "/tools/personal-vs-ltd": Landmark,
+  "/tools/sdlt-calculator": Percent,
+  "/tools/portfolio": Wallet,
+  "/tools/compare": Columns2,
+  "/article4-map": MapIcon,
 }
 
 function RailLink({
   item,
   pathname,
   onNavigate,
-  muted,
+  collapsed,
+  joined,
 }: {
   item: AppNavItem
   pathname: string
   onNavigate?: () => void
-  muted?: boolean
+  collapsed?: boolean
+  joined?: boolean
 }) {
   const active = isNavItemActive(pathname, item)
+  const Icon = ICONS[item.href] ?? ChartColumn
+
+  if (collapsed) {
+    return (
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        aria-current={active ? "page" : undefined}
+        aria-label={item.label}
+        title={item.label}
+        className={cn(
+          "mx-auto grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-150",
+          active
+            ? "bg-background text-navy dark:text-foreground"
+            : "bg-white/[0.07] text-white/80 hover:bg-white/[0.13] hover:text-white",
+        )}
+      >
+        <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+      </Link>
+    )
+  }
+
   return (
     <Link
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "mb-0.5 flex min-h-10 items-center gap-2.5 rounded-full border px-3 py-2 text-[13.5px] font-medium transition-colors dark:rounded-[7px] dark:py-[9px] dark:text-[13px]",
+        "relative flex h-11 shrink-0 items-center gap-2.5 pl-1.5 text-[13.5px] transition-colors duration-150",
         active
-          ? "border-transparent bg-primary font-semibold text-primary-foreground dark:border-primary/25 dark:bg-primary/10 dark:text-primary"
-          : cn(
-              "border-transparent hover:bg-quiet hover:text-foreground dark:hover:bg-foreground/[0.04]",
-              muted ? "text-muted-foreground/80" : "text-muted-foreground",
-            ),
+          ? cn(
+              "bg-background pr-4 font-bold text-navy dark:text-foreground",
+              joined ? "mz-rail-active -mr-3 rounded-l-full" : "rounded-full",
+            )
+          : "rounded-full bg-white/[0.06] pr-3 font-medium text-white/80 hover:bg-white/[0.12] hover:text-white",
       )}
     >
-      <RailDot active={active} />
-      {item.label}
+      <span
+        aria-hidden
+        className={cn(
+          "grid size-8 shrink-0 place-items-center rounded-full",
+          active ? "bg-[#081430] text-cta" : "bg-white/[0.08] text-white/85",
+        )}
+      >
+        <Icon className="size-4" strokeWidth={1.75} />
+      </span>
+      <span className="truncate">{item.label}</span>
     </Link>
   )
 }
 
-function RailCredits() {
+function RailCredits({ collapsed }: { collapsed?: boolean }) {
   const state = useCredits()
-
   const label = formatCreditsLabel(state)
   if (!label) return null
+
+  if (collapsed) {
+    return (
+      <Link
+        href="/account#credits"
+        title={`Credits: ${label}`}
+        aria-label={`Credits: ${label}`}
+        className="mx-auto grid size-11 place-items-center rounded-full bg-white/[0.07] text-cta transition-colors hover:bg-white/[0.13]"
+      >
+        <Wallet className="size-[18px]" strokeWidth={1.75} aria-hidden />
+      </Link>
+    )
+  }
 
   return (
     <Link
       href="/account#credits"
-      className="mb-2 flex min-h-10 items-center justify-between rounded-full bg-quiet px-3.5 py-2 text-xs text-muted-foreground transition-colors hover:bg-quiet-hover dark:rounded-[7px] dark:border dark:border-[#1c222b] dark:bg-[#0e1218]"
+      className="flex h-11 items-center justify-between rounded-full bg-white/[0.06] px-4 text-xs text-white/65 transition-colors hover:bg-white/[0.12]"
     >
       <span>Credits</span>
-      <strong className="font-semibold tabular-nums text-foreground dark:text-primary">{label}</strong>
+      <strong className="font-semibold tabular-nums text-cta">{label}</strong>
     </Link>
+  )
+}
+
+function SectionLabel({ children, collapsed }: { children: string; collapsed?: boolean }) {
+  if (collapsed) return <div aria-hidden className="mx-auto my-1.5 h-px w-6 shrink-0 bg-white/15" />
+  return (
+    <div className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/45 first:pt-1">
+      {children}
+    </div>
   )
 }
 
 export function AppRail({
   onNavigate,
   onClose,
+  collapsed = false,
+  onToggleCollapsed,
 }: {
   onNavigate?: () => void
   onClose?: () => void
+  collapsed?: boolean
+  onToggleCollapsed?: () => void
 }) {
   const pathname = usePathname() ?? ""
   const primary = visiblePrimaryNav()
@@ -89,69 +167,91 @@ export function AppRail({
   return (
     <div
       data-app-rail
-      className="flex h-full min-h-0 w-full flex-col bg-sidebar text-sidebar-foreground dark:bg-[#06090f]"
+      className="mz-rail-panel flex h-full min-h-0 w-full flex-col text-white"
     >
-      <div className="flex items-center gap-2 border-b border-sidebar-border px-4 pb-3.5 pt-[18px] dark:border-[#1c222b]">
+      <div
+        className={cn(
+          "flex items-center gap-2.5 pb-3 pt-4",
+          collapsed ? "flex-col" : "px-4",
+        )}
+      >
         <Link
           href="/"
           onClick={onNavigate}
-          className="flex min-w-0 flex-1 items-center gap-2.5"
+          aria-label="Metalyzi home"
+          className={cn("flex min-w-0 items-center gap-2.5", !collapsed && "flex-1")}
         >
-          <Image
-            src="/logo-mark-navy.png"
-            alt="Metalyzi"
-            width={28}
-            height={28}
-            className="size-7 rounded-lg object-contain dark:hidden"
-          />
-          <Image
-            src="/logo.png"
-            alt=""
-            width={28}
-            height={28}
-            className="hidden size-7 rounded-lg object-contain dark:block"
-          />
-          <span className="truncate font-heading text-[17px] font-extrabold tracking-[-0.03em] text-foreground">
-            Metalyzi
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.08] ring-1 ring-white/10">
+            <Image src="/logo.png" alt="" width={28} height={28} className="size-7 object-contain" />
           </span>
+          {!collapsed && (
+            <span className="truncate font-heading text-[17px] font-bold tracking-[-0.02em] text-white">
+              Metalyzi
+            </span>
+          )}
         </Link>
+        {onToggleCollapsed && (
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? "Expand menu" : "Collapse menu"}
+            aria-expanded={!collapsed}
+            className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+          >
+            <ChevronLeft
+              className={cn("size-4 transition-transform duration-200", collapsed && "rotate-180")}
+              aria-hidden
+            />
+          </button>
+        )}
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="Close tools menu"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+            className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
           >
-            <X className="size-4" />
+            <X className="size-4" aria-hidden />
           </button>
         )}
       </div>
 
-      <nav aria-label="Platform tools" className="min-h-0 flex-1 overflow-y-auto px-2.5 py-3">
-        <div className="px-3 pb-1.5 pt-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint dark:font-mono dark:text-[11px] dark:font-medium dark:text-muted-foreground/80">
-          Platform
-        </div>
+      <nav
+        aria-label="Platform tools"
+        className={cn(
+          "mz-rail-nav flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto py-2",
+          collapsed ? "px-0" : "px-3",
+        )}
+      >
+        <SectionLabel collapsed={collapsed}>Platform</SectionLabel>
         {primary.map((item) => (
-          <RailLink key={item.href} item={item} pathname={pathname} onNavigate={onNavigate} />
+          <RailLink
+            key={item.href}
+            item={item}
+            pathname={pathname}
+            onNavigate={onNavigate}
+            collapsed={collapsed}
+            joined={!onClose}
+          />
         ))}
-
-        <div className="mt-3 px-3 pb-1.5 pt-2 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint dark:font-mono dark:text-[11px] dark:font-medium dark:text-muted-foreground/70">
-          More
-        </div>
+        <SectionLabel collapsed={collapsed}>More</SectionLabel>
         {SECONDARY_NAV.map((item) => (
           <RailLink
             key={item.href}
             item={item}
             pathname={pathname}
             onNavigate={onNavigate}
-            muted
+            collapsed={collapsed}
+            joined={!onClose}
           />
         ))}
       </nav>
 
-      <div className="border-t border-sidebar-border px-3.5 pb-4 pt-3 text-xs text-muted-foreground dark:border-[#1c222b]">
-        <RailCredits />
-        <div>UK landlords · deal sourcers</div>
+      <div className={cn("pb-4 pt-3", !collapsed && "px-3")}>
+        <RailCredits collapsed={collapsed} />
+        {!collapsed && (
+          <div className="px-3 pt-2.5 text-[11.5px] text-white/45">UK landlords · deal sourcers</div>
+        )}
       </div>
     </div>
   )

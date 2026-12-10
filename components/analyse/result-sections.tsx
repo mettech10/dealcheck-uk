@@ -224,7 +224,7 @@ export function DealSummaryHeader({
           <div className="min-w-0">
             <p className="eyebrow">Deal analysis</p>
             {address && (
-              <h1 className="mt-3 font-heading text-[clamp(30px,5vw,52px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
+              <h1 className="mt-3 font-heading text-[clamp(30px,5vw,52px)] font-bold leading-[1.04] tracking-[-0.04em] text-foreground [overflow-wrap:anywhere]">
                 {address}
               </h1>
             )}

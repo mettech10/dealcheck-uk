@@ -11,14 +11,14 @@ import BetaBanner from '@/components/BetaBanner'
 import { ReferralCapture } from '@/components/referral-capture'
 import { AppShellProvider } from '@/components/app-shell-context'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
+import { Inter, Inter_Tight } from 'next/font/google'
 import './globals.css'
 
-// Two fonts: Plus Jakarta Sans for headings and numbers, Inter for body text.
-const jakarta = Plus_Jakarta_Sans({
+// Two fonts: Inter Tight for headings and numbers, Inter for body text.
+const display = Inter_Tight({
   subsets: ['latin'],
   weight: ['600', '700', '800'],
-  variable: '--font-jakarta',
+  variable: '--font-display',
   display: 'swap',
 })
 const inter = Inter({
@@ -98,7 +98,7 @@ export default async function RootLayout({
   return (
     // suppressHydrationWarning: next-themes sets the theme class on <html>
     // before hydration, which would otherwise trip React's mismatch warning.
-    <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${inter.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${inter.variable}`}>
       <head>
         {/* Website Analytics tracking beacon (Convex). Loaded async after the
             page is interactive — equivalent to the provider's async <head>
