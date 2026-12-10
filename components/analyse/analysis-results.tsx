@@ -34,6 +34,8 @@ import { PropertyComparables, type ComparablesLoadedData } from "./property-comp
 import { SAComparables } from "./sa-comparables"
 import { SAAreaIntelligence } from "./sa-area-intelligence"
 import { HmoComparables } from "./hmo-comparables"
+import { HmoRoomsCard } from "./hmo-rooms-card"
+import type { RoomRentSummary } from "@/lib/hmoRooms"
 import { AiAreaAnalysisCard } from "./ai-area-analysis-card"
 import {
   AnalyseAnotherCard,
@@ -1609,6 +1611,7 @@ export function AnalysisResults({
   headerActions,
 }: AnalysisResultsProps) {
   const [comparablesData, setComparablesData] = useState<ComparablesLoadedData | null>(null)
+  const [hmoLocalRents, setHmoLocalRents] = useState<RoomRentSummary[] | null>(null)
 
   // ── Deal Package PDF evidence — merged from independent sources ──────
   // Sold/rental comps (PropertyComparables), ARV comps (GdvComparables via
@@ -1851,9 +1854,12 @@ export function AnalysisResults({
         />
       )}
 
+      {/* ── HMO rooms (P3-06): per-room rent, voids, bills, local average ── */}
+      <HmoRoomsCard data={data} results={results} localSummaries={hmoLocalRents} />
+
       {/* ── HMO Room Rents & Area HMO Analysis ──────────────────────── */}
       {data.investmentType === "hmo" && data.postcode && (
-        <HmoComparables postcode={data.postcode} />
+        <HmoComparables postcode={data.postcode} onRoomSummaries={setHmoLocalRents} />
       )}
 
       {/* ── Unified Deal Score Panel ────────────────────────────────── */}

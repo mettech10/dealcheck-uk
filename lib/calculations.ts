@@ -5,6 +5,7 @@ import { calculateDevelopment } from "./developmentCalculations"
 import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
+import { applyHmoRooms, hmoRoomBreakdown } from "./hmoRooms"
 import { flipPersonalTax } from "./flipTax"
 
 export interface SdltOptions {
@@ -221,6 +222,8 @@ export function calculateInvestmentSDLT(
 }
 
 export function calculateAll(data: PropertyFormData): CalculationResults {
+  // P3-06: an itemised HMO room list sets rent, room count and average rate.
+  data = applyHmoRooms(data)
   // ── Property Development (new-build / conversion / refurb) ──────────────
   // Delegates the full cost-stack + finance + RLV + IRR calc to the
   // dedicated engine and stuffs the result onto CalculationResults.development.
@@ -1155,6 +1158,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         hmoLicenceCost: data.hmoLicenceCost || 0,
         hmoLicenceTermYears,
         hmoLicenceAnnualAmortisation: Math.round(hmoLicenceAnnualAmortisation * 100) / 100,
+        hmoLicenceMonthly: Math.round(monthlyHmoLicence * 100) / 100,
+        hmoRoomBreakdown: hmoRoomBreakdown(data),
         // Yield per room: annual room rent / (price share per room) × 100.
         // Useful for benchmarking against HMO market norms (typically 8-15%).
         hmoYieldPerRoom:

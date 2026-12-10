@@ -398,7 +398,60 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "hmoLicenceMonthly": 16.67,
+  "hmoRoomBreakdown": [
+   {
+    "label": "Room 1",
+    "rentPcm": 550,
+    "ensuite": false,
+    "size": "double",
+    "effectiveRentPcm": 528.85,
+    "billsSharePcm": 30,
+    "localAveragePcm": null,
+    "vsLocalPct": null
+   },
+   {
+    "label": "Room 2",
+    "rentPcm": 550,
+    "ensuite": false,
+    "size": "double",
+    "effectiveRentPcm": 528.85,
+    "billsSharePcm": 30,
+    "localAveragePcm": null,
+    "vsLocalPct": null
+   },
+   {
+    "label": "Room 3",
+    "rentPcm": 550,
+    "ensuite": false,
+    "size": "double",
+    "effectiveRentPcm": 528.85,
+    "billsSharePcm": 30,
+    "localAveragePcm": null,
+    "vsLocalPct": null
+   },
+   {
+    "label": "Room 4",
+    "rentPcm": 550,
+    "ensuite": false,
+    "size": "double",
+    "effectiveRentPcm": 528.85,
+    "billsSharePcm": 30,
+    "localAveragePcm": null,
+    "vsLocalPct": null
+   },
+   {
+    "label": "Room 5",
+    "rentPcm": 550,
+    "ensuite": false,
+    "size": "double",
+    "effectiveRentPcm": 528.85,
+    "billsSharePcm": 30,
+    "localAveragePcm": null,
+    "vsLocalPct": null
+   }
+  ]
  },
  "brrMortgage": {
   "arvBasis": "user",
