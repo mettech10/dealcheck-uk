@@ -12,8 +12,13 @@
  * The four tiers (2026-05 rules — Free upgraded to full feature visibility):
  *  - free               → 3 analyses / month, ALL 6 strategies, full results
  *                         page, NO PDF export, NO saved deals
- *  - pay_per_analysis   → £2.99 each (one-time), PDF + save for that deal
- *  - pro                → £19.99 / month recurring, unlimited everything
+ *  - pay_per_analysis   → £4.99 each (one-time), PDF + save for that deal
+ *  - pro                → £24.99 / month recurring, unlimited everything,
+ *                         14-day free trial (card up front, lib/trial.ts)
+ *
+ * Dec 2026: there is no Free plan on sale. "free" stays as the internal
+ * label for a signed-in user with no subscription or credits; it now
+ * allows 0 analyses (legacy users get a 14-day grace, see lib/trial.ts).
  *  - enterprise         → bespoke pricing (mailto: CTA); same frontend
  *                         gating as Pro
  *
@@ -64,7 +69,8 @@ export interface Tier {
   }
 }
 
-/** Free tier — every signed-up user starts here.
+/** Internal "no plan" tier. Not shown on the pricing page (Dec 2026).
+ *  Kept so existing rows and type checks still resolve.
  *
  * 2026-05 policy: Free gets the full feature set visible on results;
  * only PDF export and saved-deal persistence stay paid. The 3/month
@@ -74,12 +80,12 @@ export interface Tier {
 const FREE: Tier = {
   id: "free",
   name: "Free",
-  description: "Full analyser, 3 deals a month",
+  description: "No plan: start the Pro trial or buy one analysis",
   price: "0",
   period: "forever",
-  cta: "Get Started Free",
-  href: "/analyse",
-  freeAnalysesPerMonth: 3,
+  cta: "Start free trial",
+  href: "/signup",
+  freeAnalysesPerMonth: 0,
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
     aiAreaAnalysis: true,
@@ -117,7 +123,7 @@ const PAY_PER_ANALYSIS: Tier = {
   id: "pay_per_analysis",
   name: "Pay Per Analysis",
   description: "One full analysis, no monthly commitment",
-  price: "2.99",
+  price: "4.99",
   period: "per analysis",
   cta: "Buy 1 Analysis",
   badge: "No subscription",
@@ -133,7 +139,12 @@ const PAY_PER_ANALYSIS: Tier = {
     regionalBenchmarks: true,
   },
   features: [
-    { text: "Everything in Free" },
+    { text: "One full deal analysis" },
+    { text: "All 6 strategies (BTL, HMO, BRRRR, Flip, SA, Development)" },
+    { text: "AI area analysis" },
+    { text: "Market comparables with photos" },
+    { text: "SpareRoom room listings (HMO)" },
+    { text: "Sensitivity analysis and 5-year projections" },
     { text: "PDF report export for this analysis" },
     { text: "Save this deal (1 deal per purchase)" },
     { text: "Deal comparison: up to 3 deals" },
@@ -145,9 +156,9 @@ const PRO: Tier = {
   id: "pro",
   name: "Pro",
   description: "Unlimited analyses for serious investors",
-  price: "19.99",
+  price: "24.99",
   period: "per month",
-  cta: "Go Pro",
+  cta: "Start 14-day free trial",
   highlighted: true,
   strategies: ["btl", "hmo", "brr", "flip", "r2sa", "development"],
   unlocks: {
@@ -171,7 +182,7 @@ const PRO: Tier = {
     { text: "Priority support" },
     { text: "Early access to new features" },
   ],
-  footnote: "Billed monthly · cancel anytime",
+  footnote: "14 days free, then billed monthly · cancel anytime",
 }
 
 const ENTERPRISE: Tier = {
@@ -203,7 +214,8 @@ const ENTERPRISE: Tier = {
   footnote: "Quote within 24 hours",
 }
 
-export const TIERS = [FREE, PAY_PER_ANALYSIS, PRO, ENTERPRISE] as const
+/** Plans on sale (pricing page). No Free plan since Dec 2026. */
+export const TIERS = [PAY_PER_ANALYSIS, PRO, ENTERPRISE] as const
 
 export const TIERS_BY_ID: Record<TierId, Tier> = {
   free: FREE,
@@ -225,4 +237,4 @@ export function strategyRequiresUpgrade(tierId: TierId, strategy: string): boole
 }
 
 /** Display label for free-tier monthly cap. */
-export const FREE_MONTHLY_CAP = FREE.freeAnalysesPerMonth ?? 3
+export const FREE_MONTHLY_CAP = FREE.freeAnalysesPerMonth ?? 0

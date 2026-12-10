@@ -102,8 +102,8 @@ export function CreditsCard({
             <div className="flex items-start gap-2 border-l-2 border-warning py-1 pl-4 text-sm text-foreground">
               <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <span>
-                You&apos;ve used all your free analyses this month. Buy a
-                one-off analysis or go Pro for unlimited.
+                No analyses left. Start the 14-day free Pro trial for
+                unlimited analyses, or buy a one-off analysis.
               </span>
             </div>
           </div>

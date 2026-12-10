@@ -4,13 +4,14 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { TIERS_BY_ID, type TierId } from "@/lib/tiers"
 import { checkoutPlan, parseInterval } from "@/lib/pricing"
+import { trialForCheckout } from "@/lib/trial"
 
 /**
  * POST /api/payments/checkout
  *
  * Body: { tier: "pay_per_analysis" | "pro", interval?: "month" | "year" }
  *
- * `interval: "year"` is Pro only: £199.90 a year (lib/pricing.ts).
+ * `interval: "year"` is Pro only: £249.90 a year (lib/pricing.ts).
  *
  * Creates a Stripe checkout session and returns { url } for the client to
  * redirect to. Authenticates via Supabase cookies — anonymous callers
@@ -27,7 +28,7 @@ import { checkoutPlan, parseInterval } from "@/lib/pricing"
  *   NEXT_PUBLIC_SITE_URL                  (default: https://metalyzi.co.uk)
  *   NEXT_PUBLIC_STRIPE_PRICE_PAY_PER_DEAL (recommended)
  *   NEXT_PUBLIC_STRIPE_PRICE_PRO          (recommended)
- *   NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL   (optional; inline £199.90/year price otherwise)
+ *   NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL   (optional; inline £249.90/year price otherwise)
  */
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
@@ -128,11 +129,55 @@ export async function POST(req: Request) {
 
   // ── Build line item ─────────────────────────────────────────────────
   // Prefer the configured price id (lets Stripe reporting tie to the
-  // canonical Product). Fall back to inline price_data with the
-  // canonical amount from lib/tiers.ts so dev/preview environments work
-  // without env config.
-  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = plan.priceId
-    ? { price: plan.priceId, quantity: 1 }
+  // canonical Product), but only if Stripe says it charges exactly the
+  // amount in lib/tiers.ts on the right interval. A stale id (e.g. still
+  // the old £19.99 / £2.99 price after a price change) is ignored, so the
+  // customer is always charged what the site shows.
+  let usePriceId = plan.priceId
+  if (usePriceId) {
+    try {
+      const price = await stripe.prices.retrieve(usePriceId)
+      const amountOk = price.unit_amount === plan.inline.unitAmount && price.currency === "gbp"
+      const intervalOk = plan.inline.recurring
+        ? price.recurring?.interval === plan.inline.recurring.interval
+        : !price.recurring
+      if (!amountOk || !intervalOk || !price.active) {
+        console.warn("[payments/checkout] configured price id does not match the site price; using inline price", {
+          priceId: usePriceId,
+          stripeAmount: price.unit_amount,
+          siteAmount: plan.inline.unitAmount,
+        })
+        usePriceId = undefined
+      }
+    } catch (e) {
+      console.warn("[payments/checkout] could not read configured price id; using inline price", e)
+      usePriceId = undefined
+    }
+  }
+
+  // ── Free trial (Pro only) ───────────────────────────────────────────
+  // 14 days for new users; legacy Free users run to the end of their
+  // no-card window; no second trial for anyone who has subscribed before.
+  let trialData: { trial_period_days?: number; trial_end?: number } = {}
+  if (tierId === "pro") {
+    let hadSubscriptionBefore = false
+    if (customerId) {
+      try {
+        const prior = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 })
+        hadSubscriptionBefore = prior.data.length > 0
+      } catch (e) {
+        // Can't tell: no trial is the safe side for revenue but the
+        // wrong side for a new customer. Assume none and log.
+        console.warn("[payments/checkout] prior subscription lookup failed:", e)
+      }
+    }
+    const trial = trialForCheckout({ userCreatedAt: user.created_at, hadSubscriptionBefore })
+    if (trial.kind === "days") trialData = { trial_period_days: trial.days }
+    if (trial.kind === "until") trialData = { trial_end: Math.floor(trial.end.getTime() / 1000) }
+  }
+
+  const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = usePriceId
+    ? { price: usePriceId, quantity: 1 }
     : {
         price_data: {
           currency: "gbp",
@@ -169,7 +214,10 @@ export async function POST(req: Request) {
         ? {
             subscription_data: {
               metadata: { user_id: userId, tier: tier.id, billing_interval: plan.interval },
+              ...trialData,
             },
+            // Card is always taken up front, trial or not.
+            payment_method_collection: "always" as const,
           }
         : {}),
       // Both PPA and Pro now land on /payment-success — that page
@@ -185,7 +233,7 @@ export async function POST(req: Request) {
           : `${SITE_URL}/payment-success?session_id={CHECKOUT_SESSION_ID}&returnTo=${encodeURIComponent(safeReturn || "/analyse")}`,
       cancel_url: safeReturn
         ? `${SITE_URL}${safeReturn}${safeReturn.includes("?") ? "&" : "?"}payment=cancelled`
-        : `${SITE_URL}/pricing?cancelled=true`,
+        : `${SITE_URL}/?payment=cancelled#pricing`,
       allow_promotion_codes: true,
     })
 

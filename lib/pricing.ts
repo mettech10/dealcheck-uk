@@ -5,7 +5,7 @@
  *
  * Prices live in lib/tiers.ts. Yearly Pro is derived from the monthly
  * price (12 months for the price of ANNUAL_MONTHS_CHARGED), so the two
- * can't drift apart: £19.99 × 10 = £199.90 a year.
+ * can't drift apart: £24.99 × 10 = £249.90 a year.
  */
 
 import { TIERS_BY_ID, type TierId } from "@/lib/tiers"
@@ -63,7 +63,7 @@ export function priceFor(tierId: TierId, interval: BillingInterval = "month"): P
   }
 }
 
-/** Short label for emails, e.g. "£19.99/month" or "£199.90/year". */
+/** Short label for emails, e.g. "£24.99/month" or "£249.90/year". */
 export function priceLabel(tierId: TierId, interval: BillingInterval = "month"): string {
   const q = priceFor(tierId, interval)
   if (!q) return ""
@@ -91,7 +91,7 @@ export interface CheckoutPlan {
  * Stripe plan for a purchase. Returns an error when the combination isn't
  * sold (e.g. yearly pay-per-analysis). A yearly purchase never falls back
  * to the monthly price id: without NEXT_PUBLIC_STRIPE_PRICE_PRO_ANNUAL it
- * uses an inline £199.90/year price.
+ * uses an inline £249.90/year price.
  */
 export function checkoutPlan(
   tierId: TierId,

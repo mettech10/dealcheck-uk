@@ -47,7 +47,7 @@ export async function GET(req: Request) {
 
   const adminEmail = user!.email!
   const fakeSession = `cs_test_DEBUG_${Date.now()}`
-  const amount = kind === "pro" ? 19.99 : 2.99
+  const amount = kind === "pro" ? 24.99 : 4.99
 
   const results: Record<string, { ok: boolean; error?: string }> = {}
 

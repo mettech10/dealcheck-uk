@@ -70,16 +70,15 @@ export default function RefundPolicyPage() {
       </p>
       <ul className="mb-4 list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Free:</strong> £0/month — 1 report per month
+          <strong>Pay Per Analysis:</strong> £4.99 — one analysis, no subscription
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Starter:</strong> £29/month — 5 reports per month
+          <strong>Pro:</strong> £24.99/month or £249.90/year — unlimited
+          analyses. The first 14 days are free; cancel before the trial ends
+          and you will not be charged.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Pro:</strong> £79/month — 20 reports per month
-        </li>
-        <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Unlimited:</strong> £199/month — unlimited reports per month
+          <strong>Enterprise:</strong> custom pricing
         </li>
       </ul>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">

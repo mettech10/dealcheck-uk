@@ -4,7 +4,11 @@ import { useEffect, useState } from "react"
 import { X, Lock, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { openCheckout } from "@/lib/stripe"
-import { FREE_MONTHLY_CAP } from "@/lib/tiers"
+import { FREE_MONTHLY_CAP, TIERS_BY_ID } from "@/lib/tiers"
+import { TRIAL_DAYS } from "@/lib/trial"
+
+const PRO_PRICE = TIERS_BY_ID.pro.price
+const PPA_PRICE = TIERS_BY_ID.pay_per_analysis.price
 
 /**
  * UpgradeModal — shown when a user hits a paywall.
@@ -13,8 +17,8 @@ import { FREE_MONTHLY_CAP } from "@/lib/tiers"
  *   - free_limit_reached → "You've used 3/3 free analyses this month"
  *   - no_credits         → "Out of analysis credits"
  *
- * Both variants offer the same two upgrade paths: PPA (£2.99 one-off)
- * and Pro (£19.99/month). Pro is highlighted as best value.
+ * Both variants offer the same two upgrade paths: PPA (£4.99 one-off)
+ * and Pro (£24.99/month, 14 days free). Pro is highlighted as best value.
  *
  * Driven by parent component state — pass `open`, `reason`, and
  * `onClose`. Stripe redirects happen inside the modal (no parent
@@ -92,20 +96,20 @@ export function UpgradeModal({
   const title = isAnalyseLocked
     ? "Continue analysing this deal"
     : isFreeExhausted
-    ? "Free analyses used"
+    ? "Choose how to continue"
     : isSaveLocked
     ? "Save this deal"
     : isPdfLocked
     ? "Export PDF report"
     : "No credits remaining"
   const message = isAnalyseLocked
-    ? "You've used your free analyses for this month. Choose Pay Per Analysis to run this one deal, or go Pro for unlimited analyses every month."
+    ? `Choose Pay Per Analysis to run this one deal, or start the ${TRIAL_DAYS}-day free Pro trial for unlimited analyses.`
     : isFreeExhausted
-    ? `You've used all ${FREE_MONTHLY_CAP} of your free analyses this month (${freeUsed}/${FREE_MONTHLY_CAP}). Upgrade to continue analysing deals.`
+    ? `Metalyzi no longer has a Free plan. Start the ${TRIAL_DAYS}-day free Pro trial, or pay £${PPA_PRICE} for this one analysis.`
     : isSaveLocked
-    ? "Saving deals to your history is available on Pay Per Analysis (£2.99) or Pro (£19.99/month). The analysis itself stays free — only the saved-deal storage is paid."
+    ? `Saving deals to your history is available on Pay Per Analysis (£${PPA_PRICE}) or Pro (£${PRO_PRICE}/month, ${TRIAL_DAYS} days free).`
     : isPdfLocked
-    ? "PDF report export is available on Pay Per Analysis (£2.99 for this deal) or Pro (£19.99/month, every deal)."
+    ? `PDF report export is available on Pay Per Analysis (£${PPA_PRICE} for this deal) or Pro (£${PRO_PRICE}/month, every deal, ${TRIAL_DAYS} days free).`
     : `You're out of Pay Per Analysis credits. Buy another one, or switch to Pro for unlimited analyses.`
 
   const onBuy = async (tier: "pay_per_analysis" | "pro") => {
@@ -129,7 +133,7 @@ export function UpgradeModal({
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">Pay Per Analysis</div>
               <div className="text-xs text-muted-foreground">
-                £2.99 per deal · no subscription
+                £{PPA_PRICE} per deal · no subscription
               </div>
             </div>
             <Button
@@ -155,7 +159,7 @@ export function UpgradeModal({
             <div className="min-w-0">
               <div className="text-sm font-semibold text-foreground">Pro</div>
               <div className="text-xs text-muted-foreground">
-                £19.99/month · unlimited analyses · cancel anytime
+                {TRIAL_DAYS} days free, then £{PRO_PRICE}/month · unlimited analyses · cancel anytime
               </div>
             </div>
             <Button
@@ -163,7 +167,7 @@ export function UpgradeModal({
               disabled={busy !== null}
               onClick={() => onBuy("pro")}
             >
-              {busy === "pro" ? "…" : "Go Pro →"}
+              {busy === "pro" ? "…" : "Start free trial →"}
             </Button>
           </div>
         </div>

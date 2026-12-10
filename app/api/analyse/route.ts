@@ -311,7 +311,7 @@ export async function POST(req: Request) {
           {
             error:
               usage.reason === "free_limit_reached"
-                ? "You've used all 3 free analyses this month"
+                ? "Start your 14-day free Pro trial or buy a single analysis to continue"
                 : usage.reason === "no_credits"
                   ? "You have no Pay Per Analysis credits left"
                   : "Subscription required",

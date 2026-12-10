@@ -87,7 +87,13 @@ export async function GET(req: Request) {
     )
   }
 
-  if (session.payment_status !== "paid") {
+  // A Pro free trial completes with payment_status "no_payment_required"
+  // (card saved, £0 today). That's a success too.
+  const trialStart =
+    session.mode === "subscription" &&
+    session.status === "complete" &&
+    session.payment_status === "no_payment_required"
+  if (session.payment_status !== "paid" && !trialStart) {
     return NextResponse.json(
       {
         success: false,
@@ -137,6 +143,7 @@ export async function GET(req: Request) {
 
   let issued = false
   let issuedAmount = 0
+  let trialEndsAt: Date | null = null
   if (!alreadyRecorded) {
     if (tier === "pay_per_analysis") {
       // Bind-at-checkout — webhook supports the same; mirror here.
@@ -146,7 +153,7 @@ export async function GET(req: Request) {
       const boundAnalysisId = UUID_RE.test(rawAnalysisId)
         ? rawAnalysisId
         : null
-      const amountPaid = (session.amount_total ?? 299) / 100
+      const amountPaid = (session.amount_total ?? 499) / 100
       try {
         const { error } = await admin.rpc("add_analysis_credits", {
           p_user_id: user.id,
@@ -167,20 +174,37 @@ export async function GET(req: Request) {
       // path minus the Stripe subscription metadata (which the
       // webhook will fill in once it lands; this is the
       // user-visible 'I have Pro now' step).
-      const amountPaid = (session.amount_total ?? 1999) / 100
+      const amountPaid = (session.amount_total ?? 0) / 100
       try {
         const customerId =
           typeof session.customer === "string"
             ? session.customer
             : session.customer?.id ?? null
+        const subId =
+          typeof session.subscription === "string"
+            ? session.subscription
+            : session.subscription?.id ?? null
+        let status: "active" | "trialing" = trialStart ? "trialing" : "active"
+        if (subId) {
+          try {
+            const sub = await stripe.subscriptions.retrieve(subId)
+            if (sub.status === "trialing") {
+              status = "trialing"
+              if (sub.trial_end) trialEndsAt = new Date(sub.trial_end * 1000)
+            }
+          } catch (e) {
+            console.warn("[verify-session] subscription lookup failed:", e)
+          }
+        }
         await admin
           .from("user_subscriptions")
           .upsert(
             {
               user_id: user.id,
               tier: "pro",
-              status: "active",
+              status,
               stripe_customer_id: customerId,
+              ...(subId ? { stripe_subscription_id: subId } : {}),
               updated_at: new Date().toISOString(),
             },
             { onConflict: "user_id" },
@@ -191,7 +215,10 @@ export async function GET(req: Request) {
           amount_gbp: amountPaid,
           tier: "pro",
           status: "succeeded",
-          description: "Pro subscription started (verify-session)",
+          description:
+            status === "trialing"
+              ? "Pro free trial started (verify-session)"
+              : "Pro subscription started (verify-session)",
           event_type: "purchase_stripe",
           credit_delta: 0,
         })
@@ -220,7 +247,7 @@ export async function GET(req: Request) {
             sessionId: session.id,
           })
         } else if (tier === "pro") {
-          await sendSubscriptionWelcomeEmail({ userEmail })
+          await sendSubscriptionWelcomeEmail({ userEmail, trialEndsAt })
         }
       } catch (e) {
         console.warn("[verify-session] user confirmation email failed:", e)

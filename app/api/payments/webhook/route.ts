@@ -11,7 +11,7 @@ import {
 } from "@/lib/paymentEmails"
 import { logAdminActivity } from "@/lib/admin-logs"
 import { markLeadConvertedToPaid } from "@/lib/masterclass-conversion"
-import { parseInterval } from "@/lib/pricing"
+import { parseInterval, priceFor } from "@/lib/pricing"
 
 /**
  * POST /api/payments/webhook
@@ -141,6 +141,12 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       : session.subscription?.id ?? null
 
   if (tier === "pay_per_analysis") {
+    // What the customer actually paid (promo codes, price changes);
+    // falls back to the site price only if Stripe sent no total.
+    const ppaAmount =
+      (session.amount_total ?? 0) > 0
+        ? (session.amount_total as number) / 100
+        : priceFor("pay_per_analysis")!.amountPence / 100
     // Optional bind-at-checkout: when the frontend knew the
     // saved-analysis id at click time it lands here as metadata
     // and the RPC stores it on payment_history.analysis_id
@@ -156,7 +162,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       p_credits: 1,
       p_tier: "pay_per_analysis",
       p_stripe_session_id: session.id,
-      p_amount_gbp: 2.99,
+      p_amount_gbp: ppaAmount,
       p_analysis_id: boundAnalysisId,
     })
     if (error) {
@@ -179,7 +185,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendPaymentConfirmationEmail({
           userEmail: email,
-          amount: 2.99,
+          amount: ppaAmount,
           sessionId: session.id,
         })
       } catch (e) {
@@ -190,7 +196,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendOwnerPaymentNotification({
           kind: "ppa_purchase",
-          amountGbp: 2.99,
+          amountGbp: ppaAmount,
           userEmail: email,
           userId,
           stripeSessionId: session.id,
@@ -206,7 +212,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       userEmail: email ?? null,
       metadata: {
         tier: "pay_per_analysis",
-        amount_gbp: 2.99,
+        amount_gbp: ppaAmount,
         stripe_session_id: session.id,
         bind_analysis_id: boundAnalysisId,
       },
@@ -218,11 +224,17 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
     // Upsert subscription row, fetch live Stripe sub for period dates.
     let periodStart: Date | null = null
     let periodEnd: Date | null = null
+    let subStatus: "active" | "trialing" = "active"
+    let trialEndsAt: Date | null = null
     if (stripeSubId) {
       try {
         const stripe = getStripeClient()
         if (stripe) {
           const sub = await stripe.subscriptions.retrieve(stripeSubId)
+          if (sub.status === "trialing") {
+            subStatus = "trialing"
+            if (sub.trial_end) trialEndsAt = new Date(sub.trial_end * 1000)
+          }
           // Pull period dates from the first item — these live there in
           // recent Stripe API versions, not at the top level.
           const item0 = sub.items?.data?.[0] as
@@ -248,7 +260,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         {
           user_id: userId,
           tier: "pro",
-          status: "active",
+          status: subStatus,
           stripe_customer_id: stripeCustomerId,
           stripe_subscription_id: stripeSubId,
           current_period_start: periodStart?.toISOString() ?? null,
@@ -260,15 +272,18 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       )
     if (error) console.error("[webhook] user_subscriptions upsert (pro) failed:", error)
 
-    // Log the initial charge in payment_history.
+    // Log the start in payment_history. A free trial charges £0 today:
+    // record £0 (never a made-up amount); the first real charge comes
+    // through invoice.payment_succeeded when the trial ends.
     const amountPaid = (session.amount_total ?? 0) / 100
+    const onTrial = subStatus === "trialing" || amountPaid === 0
     await admin.from("payment_history").insert({
       user_id: userId,
       stripe_session_id: session.id,
-      amount_gbp: amountPaid > 0 ? amountPaid : 19.99,
+      amount_gbp: amountPaid,
       tier: "pro",
       status: "succeeded",
-      description: "Pro subscription started",
+      description: onTrial ? "Pro free trial started" : "Pro subscription started",
       // Pro is unlimited, not credit-based — 0 keeps credit audit sums honest.
       credit_delta: 0,
     })
@@ -278,6 +293,7 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
         await sendSubscriptionWelcomeEmail({
           userEmail: email,
           interval: parseInterval(session.metadata?.billing_interval),
+          trialEndsAt,
         })
       } catch (e) {
         console.warn("[webhook] Pro welcome email failed:", e)
@@ -285,7 +301,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       try {
         await sendOwnerPaymentNotification({
           kind: "pro_start",
-          amountGbp: amountPaid > 0 ? amountPaid : 19.99,
+          amountGbp: amountPaid,
+          ...(onTrial ? { note: `Free trial${trialEndsAt ? ` until ${trialEndsAt.toISOString().slice(0, 10)}` : ""}: nothing charged yet.` } : {}),
           userEmail: email,
           userId,
           stripeSessionId: session.id,
@@ -302,7 +319,8 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session) {
       userEmail: email ?? null,
       metadata: {
         tier: "pro",
-        amount_gbp: amountPaid > 0 ? amountPaid : 19.99,
+        amount_gbp: amountPaid,
+        trial: onTrial,
         stripe_session_id: session.id,
         stripe_subscription_id: stripeSubId,
       },
@@ -353,6 +371,11 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
       return
     }
   }
+
+  // £0 invoice = the start of a free trial. Nothing was paid: don't
+  // mark the subscription active or log a payment. The webhook for
+  // checkout.session.completed has already recorded the trial.
+  if ((invoice.amount_paid ?? 0) === 0) return
 
   const line = invoice.lines.data[0]
   const periodEnd = line?.period?.end ? new Date(line.period.end * 1000) : null

@@ -8,15 +8,15 @@
 import { useState } from "react"
 import { SectionHead } from "@/components/landing/features"
 import { TIERS_BY_ID } from "@/lib/tiers"
+import { TRIAL_DAYS } from "@/lib/trial"
 
-const free = TIERS_BY_ID.free
+const pro = TIERS_BY_ID.pro
 const ppa = TIERS_BY_ID.pay_per_analysis
-const perMonth = free.freeAnalysesPerMonth ?? 3
 
 const FAQS: [string, string][] = [
   [
-    "How many deals can I analyse free?",
-    `${perMonth} deal analyses per month on Free, with the full analyser and all 6 strategies. It resets on the 1st of each month, and no card is required.`,
+    "Is there a free trial?",
+    `Yes. Pro is free for ${TRIAL_DAYS} days, with unlimited analyses and all 6 strategies. We take a card when you start; if you cancel before the trial ends you aren't charged, otherwise it's £${pro.price} a month. Prefer not to subscribe? Pay £${ppa.price} for a single analysis.`,
   ],
   ["Which strategies does Metalyzi cover?", "All 6 strategies: BTL, HMO, BRRRR, Flip, SA and Development."],
   [

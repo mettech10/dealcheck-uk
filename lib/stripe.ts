@@ -44,7 +44,7 @@ export async function openCheckout(
 
     if (res.status === 401) {
       // Anonymous → bounce to login, preserve where they were.
-      const target = returnTo || "/pricing"
+      const target = returnTo || "/#pricing"
       window.location.href = `/login?returnTo=${encodeURIComponent(target)}`
       return
     }

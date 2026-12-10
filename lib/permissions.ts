@@ -86,7 +86,7 @@ export function permissionsForTier(tierId: TierId): UserPermissions {
   return {
     tier: "free",
     strategiesAllowed: allStrategies ? "all" : tier.strategies,
-    analysesPerMonth: tier.freeAnalysesPerMonth ?? 3,
+    analysesPerMonth: tier.freeAnalysesPerMonth ?? 0,
     canExportPDF: false,
     canSaveDeals: false,
     savedDealsLimit: 0,

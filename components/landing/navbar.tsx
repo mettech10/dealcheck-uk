@@ -264,8 +264,8 @@ export function Navbar({ user }: NavbarProps) {
               <Link href="/login" className={linkCls}>
                 Log in
               </Link>
-              <Link href="/signup" className={`ml-1 ${ctaCls}`}>
-                Get Started Free
+              <Link href="/#pricing" className={`ml-1 ${ctaCls}`}>
+                Start free trial
               </Link>
             </>
           )}
@@ -373,7 +373,7 @@ export function Navbar({ user }: NavbarProps) {
             ) : (
               <div className="mt-3 flex flex-col gap-3 border-t border-border pt-4">
                 <Button asChild size="lg" className="w-full">
-                  <Link href="/signup">Get Started Free</Link>
+                  <Link href="/#pricing">Start free trial</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="w-full">
                   <Link href="/login">Log in</Link>

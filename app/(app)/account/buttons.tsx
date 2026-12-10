@@ -3,6 +3,8 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { openCheckout } from "@/lib/stripe"
+import { TIERS_BY_ID } from "@/lib/tiers"
+import { TRIAL_DAYS } from "@/lib/trial"
 
 /**
  * Client islands for the otherwise-server-rendered /account page.
@@ -56,14 +58,14 @@ export function BuyUpgradeButtons() {
   return (
     <>
       <Button onClick={() => buy("pro")} disabled={busy !== null}>
-        {busy === "pro" ? "…" : "Upgrade to Pro · £19.99/mo"}
+        {busy === "pro" ? "…" : `Start ${TRIAL_DAYS}-day free trial · then £${TIERS_BY_ID.pro.price}/mo`}
       </Button>
       <Button
         variant="outline"
         onClick={() => buy("pay_per_analysis")}
         disabled={busy !== null}
       >
-        {busy === "pay_per_analysis" ? "…" : "Buy 1 Analysis · £2.99"}
+        {busy === "pay_per_analysis" ? "…" : `Buy 1 Analysis · £${TIERS_BY_ID.pay_per_analysis.price}`}
       </Button>
     </>
   )
