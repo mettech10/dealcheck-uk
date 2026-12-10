@@ -7,6 +7,7 @@
  * lib/landing-sample.ts; everything holds still under reduced motion.
  */
 import Link from "next/link"
+import { Check } from "lucide-react"
 import { SectionHead } from "@/components/landing/features"
 import { useInView } from "@/components/mz/reveal"
 import { ScoreRing } from "@/components/mz/score"
@@ -19,16 +20,23 @@ const clamp = (n: number) => Math.max(4, Math.min(100, n))
 
 const BARS = [
   // Yield and ROI are drawn against a 12% scale; cash flow as the share of rent kept.
-  { label: "Gross yield", value: `${results.grossYield.toFixed(1)}%`, width: clamp((results.grossYield / 12) * 100) },
+  {
+    label: "Gross yield",
+    value: `${results.grossYield.toFixed(1)}%`,
+    width: clamp((results.grossYield / 12) * 100),
+    good: results.grossYield > 0,
+  },
   {
     label: "Monthly cash flow",
     value: gbp(results.monthlyCashFlow),
     width: clamp((results.monthlyCashFlow / Math.max(1, inputs.monthlyRent)) * 100),
+    good: results.monthlyCashFlow >= 0,
   },
   {
     label: "ROI on cash left in",
     value: `${results.cashOnCashReturn.toFixed(1)}%`,
     width: clamp((results.cashOnCashReturn / 12) * 100),
+    good: results.cashOnCashReturn >= 0,
   },
 ]
 
@@ -61,7 +69,7 @@ export function LiveMotion() {
           ref={ref}
           className="wrap grid grid-cols-1 items-center justify-items-start gap-7 min-[901px]:grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)] min-[901px]:gap-10"
         >
-          <ScoreRing score={score.total} size={148} stroke={11} caption="Deal score / 100" tone="band" />
+          <ScoreRing score={score.total} size={148} stroke={11} caption="Deal score / 100" tone="band" accent="var(--cta)" />
 
           <div className="grid w-full gap-[18px]">
             {BARS.map((b, i) => (
@@ -72,7 +80,7 @@ export function LiveMotion() {
                 </div>
                 <div className="h-[9px] overflow-hidden rounded-full bg-band-track">
                   <i
-                    className="block h-full origin-left rounded-full bg-band-foreground transition-transform duration-[1300ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+                    className={`block h-full origin-left rounded-full ${b.good ? "bg-chart-up" : "bg-chart-down"} transition-transform duration-[1300ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none`}
                     style={{
                       width: `${b.width}%`,
                       transform: seen ? "scaleX(1)" : "scaleX(0)",
@@ -87,7 +95,7 @@ export function LiveMotion() {
           <ul className="w-full">
             <li className="flex justify-between gap-3.5 border-b border-band-line py-3 text-sm">
               <span className="flex items-center gap-[9px]">
-                <span className="size-2 flex-none rounded-full bg-band-foreground animate-[mz-pulse_1.8s_ease-in-out_infinite] motion-reduce:animate-none" />
+                <span className="size-2 flex-none rounded-full bg-cta animate-[mz-pulse_1.8s_ease-in-out_infinite] motion-reduce:animate-none" />
                 Analysis running
               </span>
               <b className="font-heading">Live</b>
@@ -102,7 +110,10 @@ export function LiveMotion() {
                   transitionDelay: `${(i + 1) * 120}ms`,
                 }}
               >
-                <span>{f.label}</span>
+                <span className="flex items-center gap-[9px]">
+                  <Check aria-hidden className="size-3.5 flex-none text-cta" strokeWidth={2.5} />
+                  {f.label}
+                </span>
                 <b className="font-heading num whitespace-nowrap">{f.value}</b>
               </li>
             ))}

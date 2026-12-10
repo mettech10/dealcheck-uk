@@ -182,7 +182,7 @@ export function AppRail({
           className={cn("flex min-w-0 items-center gap-2.5", !collapsed && "flex-1")}
         >
           <span className="mz-glass-pill grid size-10 shrink-0 place-items-center rounded-full">
-            <Image src="/logo-mark-ink.png" alt="" width={28} height={28} className="size-7 object-contain dark:hidden" />
+            <Image src="/logo-mark-navy.png" alt="" width={28} height={28} className="size-7 object-contain dark:hidden" />
             <Image src="/logo.png" alt="" width={28} height={28} className="hidden size-7 object-contain dark:block" />
           </span>
           {!collapsed && (

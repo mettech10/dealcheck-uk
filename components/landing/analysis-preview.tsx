@@ -5,6 +5,7 @@
  * sample deal in lib/landing-sample.ts, run through the real engine, so
  * the preview always matches what the analyser would show for those inputs.
  */
+import { useId } from "react"
 import Link from "next/link"
 import { formatCurrency } from "@/lib/calculations"
 import { sampleDeal, SAMPLE_SHORT } from "@/lib/landing-sample"
@@ -33,6 +34,7 @@ const ROWS = [
 
 /** Annual cash flow over the 5-year projection, as a flat area line. */
 function ProjectionLine() {
+  const splitId = `mz-proj-${useId().replace(/[^a-zA-Z0-9]/g, "")}`
   const pts = results.fiveYearProjection.map((y) => y.annualCashFlow)
   const w = 520
   const h = 110
@@ -43,6 +45,9 @@ function ProjectionLine() {
   const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")
   const first = pts[0] ?? 0
   const last = pts[pts.length - 1] ?? 0
+  const zeroAt = Math.min(1, Math.max(0, y(0) / h))
+  // All positive: plain green. Crosses £0: green above, red below.
+  const paint = Math.min(...pts) >= 0 ? "var(--chart-up)" : `url(#${splitId})`
   return (
     <svg
       viewBox={`0 0 ${w} ${h}`}
@@ -50,8 +55,15 @@ function ProjectionLine() {
       aria-label={`Annual cash flow rising from ${gbp(first)} in year 1 to ${gbp(last)} in year ${pts.length}`}
       className="mt-2.5 block h-auto w-full overflow-visible"
     >
-      <path d={`${line} L${w},${h} L0,${h} Z`} style={{ fill: "var(--foreground)", opacity: 0.07 }} />
-      <path d={line} fill="none" style={{ stroke: "var(--foreground)" }} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      {/* Green above £0, red below: a hard split at the zero line, no blend. */}
+      <defs>
+        <linearGradient id={splitId} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={h}>
+          <stop offset={zeroAt} stopColor="var(--chart-up)" />
+          <stop offset={zeroAt} stopColor="var(--chart-down)" />
+        </linearGradient>
+      </defs>
+      <path d={`${line} L${w},${h} L0,${h} Z`} style={{ fill: paint, opacity: 0.08 }} />
+      <path d={line} fill="none" style={{ stroke: paint }} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

@@ -17,7 +17,7 @@
  * Presentation only: every figure comes from the engine's results.
  */
 
-import { useState, type ReactNode } from "react"
+import { useId, useState, type ReactNode } from "react"
 import { useCredits } from "@/lib/useCredits"
 import Link from "next/link"
 import {
@@ -384,6 +384,7 @@ export function FiveYearProjectionCard({
   assumesNoRefinance?: boolean
 }) {
   const [view, setView] = useState<"cashflow" | "equity">("cashflow")
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, "")
   if (!projection || projection.length === 0) return null
 
   const chartData = projection.map((y) => ({
@@ -394,6 +395,50 @@ export function FiveYearProjectionCard({
   }))
 
   const axisTick = { fill: "var(--faint)", fontSize: 11 }
+
+  // Green above £0, red below. A line that crosses £0 gets a hard split
+  // (two flat colours meeting at the zero line, no blend).
+  const series = {
+    "Cumulative cash flow": chartData.map((d) => d["Cumulative cash flow"]),
+    "Annual cash flow": chartData.map((d) => d["Annual cash flow"]),
+    Equity: chartData.map((d) => d.Equity),
+  } as const
+  type SeriesKey = keyof typeof series
+  const splitId = (k: SeriesKey) => `mz-split-${uid}-${k.replace(/\s+/g, "-").toLowerCase()}`
+  const strokeFor = (k: SeriesKey) => {
+    const v = series[k]
+    const min = Math.min(...v)
+    const max = Math.max(...v)
+    if (min >= 0) return "var(--chart-up)"
+    if (max <= 0) return "var(--chart-down)"
+    return `url(#${splitId(k)})`
+  }
+  const zeroOffset = (k: SeriesKey) => {
+    const v = series[k]
+    const min = Math.min(...v)
+    const max = Math.max(...v)
+    return max - min === 0 ? 1 : Math.min(1, Math.max(0, max / (max - min)))
+  }
+  const hasNegative = (k: SeriesKey) => series[k].some((n) => n < 0)
+  const signDot = (props: { cx?: number; cy?: number; value?: number; index?: number }) => (
+    <circle
+      key={props.index}
+      cx={props.cx}
+      cy={props.cy}
+      r={3.5}
+      fill="var(--background)"
+      strokeWidth={2}
+      stroke={(props.value ?? 0) < 0 ? "var(--chart-down)" : "var(--chart-up)"}
+    />
+  )
+  const Swatch = ({ k, dashed }: { k: SeriesKey; dashed?: boolean }) => (
+    <span className="inline-flex" aria-hidden>
+      <i className={`inline-block w-[18px] border-t-[2.5px] border-chart-up ${dashed ? "border-dashed" : ""}`} />
+      {hasNegative(k) && (
+        <i className={`ml-0.5 inline-block w-[10px] border-t-[2.5px] border-chart-down ${dashed ? "border-dashed" : ""}`} />
+      )}
+    </span>
+  )
 
   return (
     <ResultSection
@@ -425,6 +470,14 @@ export function FiveYearProjectionCard({
       <div className="h-60">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              {(Object.keys(series) as SeriesKey[]).map((k) => (
+                <linearGradient key={k} id={splitId(k)} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset={zeroOffset(k)} stopColor="var(--chart-up)" />
+                  <stop offset={zeroOffset(k)} stopColor="var(--chart-down)" />
+                </linearGradient>
+              ))}
+            </defs>
             <CartesianGrid vertical={false} stroke="var(--border)" />
             <XAxis dataKey="name" tick={axisTick} axisLine={false} tickLine={false} />
             <YAxis
@@ -444,16 +497,16 @@ export function FiveYearProjectionCard({
               <Line
                 type="monotone"
                 dataKey="Cumulative cash flow"
-                stroke="var(--foreground)"
+                stroke={strokeFor("Cumulative cash flow")}
                 strokeWidth={2.5}
-                dot={{ r: 3.5, fill: "var(--background)", strokeWidth: 2 }}
+                dot={signDot}
               />
             )}
             {view === "cashflow" && (
               <Line
                 type="monotone"
                 dataKey="Annual cash flow"
-                stroke="var(--faint)"
+                stroke={strokeFor("Annual cash flow")}
                 strokeDasharray="5 5"
                 strokeWidth={2}
                 dot={false}
@@ -463,9 +516,9 @@ export function FiveYearProjectionCard({
               <Line
                 type="monotone"
                 dataKey="Equity"
-                stroke="var(--foreground)"
+                stroke={strokeFor("Equity")}
                 strokeWidth={2.5}
-                dot={{ r: 3.5, fill: "var(--background)", strokeWidth: 2 }}
+                dot={signDot}
               />
             )}
           </LineChart>
@@ -475,17 +528,17 @@ export function FiveYearProjectionCard({
         {view === "cashflow" ? (
           <>
             <span className="inline-flex items-center gap-2">
-              <i className="inline-block w-[18px] border-t-[2.5px] border-foreground" aria-hidden />
+              <Swatch k="Cumulative cash flow" />
               Cumulative cash flow
             </span>
             <span className="inline-flex items-center gap-2">
-              <i className="inline-block w-[18px] border-t-[2.5px] border-dashed border-faint" aria-hidden />
+              <Swatch k="Annual cash flow" dashed />
               Annual cash flow
             </span>
           </>
         ) : (
           <span className="inline-flex items-center gap-2">
-            <i className="inline-block w-[18px] border-t-[2.5px] border-foreground" aria-hidden />
+            <Swatch k="Equity" />
             Equity (value minus the loan)
           </span>
         )}
