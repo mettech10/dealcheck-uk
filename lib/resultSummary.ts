@@ -14,6 +14,7 @@
  * Pure module: no React, no browser APIs.
  */
 
+import { DEFAULT_SALE_COST_PCT } from "@/lib/projection"
 import type { CalculationResults, PropertyFormData } from "./types"
 import type { ScoreResult } from "./dealScoring"
 import { formatCurrency, formatPercent, yieldAfterFinanceOf } from "./calculations"
@@ -78,7 +79,14 @@ export function buildRentalHeadlineMetrics(
 
   const y5 = results.fiveYearProjection[results.fiveYearProjection.length - 1]
   const capital = results.totalCapitalRequired
-  const fiveYrRoi = y5 && capital > 0 ? (y5.totalReturn / capital) * 100 : undefined
+  // Net of selling costs: what the investor would actually walk away with
+  // if they sold at year 5 (equityNet already takes off the assumed agent
+  // and legal fees). Falls back to gross equity only if equityNet is absent.
+  const saleCostPct = DEFAULT_SALE_COST_PCT
+  const netGain = y5
+    ? Math.round((y5.equityNet ?? y5.equity) - capital + y5.cumulativeCashFlow)
+    : 0
+  const fiveYrRoi = y5 && capital > 0 ? (netGain / capital) * 100 : undefined
 
   const rentSub =
     data.investmentType === "hmo" && rooms > 0 && roomRate > 0
@@ -123,7 +131,7 @@ export function buildRentalHeadlineMetrics(
       ? {
           label: "5-Yr ROI",
           value: formatPercent(fiveYrRoi),
-          sub: `${signedGbp(y5!.totalReturn)} gain ÷ ${gbp(capital)} cash in`,
+          sub: `${signedGbp(netGain)} gain after ${saleCostPct}% selling costs ÷ ${gbp(capital)} cash in`,
           positive: fiveYrRoi >= 0,
         }
       : {
