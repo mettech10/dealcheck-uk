@@ -12,7 +12,7 @@ It is **not** the Metusa Property Agent. That one is private: it has the `metusa
 - The page sees only the agent's answer and plain labels such as "Searching the web". Its reasoning, tool inputs and files are filtered out on the server (`lib/support-agent/protocol.ts`).
 - With each message the server adds a labelled note: the page the user is on and the figures from their latest analysis in this tab (strategy, postcode, price, score, yield, cash flow, Article 4), so the agent can explain their result.
 - Long answers carry on past Vercel's 5-minute limit, like the Metusa Agent chat: the page picks the stream back up from the last cursor.
-- Crisp's own bubble is always hidden, because Crisp only offers preset colours. The site's chat button (a teal circle with a navy icon, like the other buttons) takes its place. It opens the assistant when that's on, and Crisp when it's off. Crisp's window opens for "Talk to a person" and the existing "Report an issue" buttons, using Crisp's black preset, the closest to the site's navy. Crisp gets the last question asked (`assistant_last_question`).
+- Crisp's own bubble is always hidden, because Crisp only offers preset colours. The site's chat button takes its place: a dark teal (#0B3D3A) circle with a solid bright-teal speech bubble and three dots. It opens the assistant when that's on, and Crisp when it's off. Crisp's window opens for "Talk to a person" and the existing "Report an issue" buttons, using Crisp's black preset, the closest to the site's navy. Crisp gets the last question asked (`assistant_last_question`).
 - The button moves up while the cookie banner is showing, so it never covers the banner's buttons.
 
 ## Turning it on

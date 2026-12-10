@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { usePathname } from "next/navigation"
-import { ArrowUp, MessageCircle, RotateCcw, Square, X } from "lucide-react"
+import { ArrowUp, RotateCcw, Square, X } from "lucide-react"
 import {
   getLastAnalysisContext,
   handOverToCrisp,
@@ -587,12 +587,27 @@ function Assistant() {
           aria-label={!status.enabled ? "Chat with us" : open ? "Close the Metalyzi assistant" : "Open the Metalyzi assistant"}
           aria-expanded={status.enabled ? open : undefined}
           style={{ bottom: `${20 + bannerOffset}px` }}
-          className={`fixed right-5 z-[60] size-14 items-center justify-center rounded-full bg-cta text-cta-foreground transition-[background-color,transform,bottom] duration-200 hover:bg-cta-hover active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground ${open ? "hidden sm:inline-flex" : "inline-flex"}`}
+          className={`fixed right-5 z-[60] size-14 items-center justify-center rounded-full bg-[#0B3D3A] text-cta transition-[background-color,transform,bottom] duration-200 hover:bg-[#0F4D49] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 dark:ring-1 dark:ring-cta/30 ${open ? "hidden sm:inline-flex" : "inline-flex"}`}
         >
-          {open ? <X className="size-6" aria-hidden /> : <MessageCircle className="size-6" strokeWidth={2.25} aria-hidden />}
+          {open ? <X className="size-6" strokeWidth={2.25} aria-hidden /> : <ChatMark />}
         </button>
       )}
     </>
+  )
+}
+
+/** The chat button's mark: a solid teal speech bubble with three dots. */
+function ChatMark() {
+  return (
+    <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
+      <path
+        d="M6 4.5h16a3.5 3.5 0 0 1 3.5 3.5v9a3.5 3.5 0 0 1-3.5 3.5h-8.2l-5.3 4.1c-.6.5-1.5 0-1.5-.8v-3.3H6A3.5 3.5 0 0 1 2.5 17V8A3.5 3.5 0 0 1 6 4.5Z"
+        fill="currentColor"
+      />
+      <circle cx="9" cy="12.5" r="1.6" fill="#0B3D3A" />
+      <circle cx="14" cy="12.5" r="1.6" fill="#0B3D3A" />
+      <circle cx="19" cy="12.5" r="1.6" fill="#0B3D3A" />
+    </svg>
   )
 }
 
