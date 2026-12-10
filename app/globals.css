@@ -10,6 +10,7 @@
    for things you click (see --cta). The dark theme lives in .dark below
    and is still reachable through the theme toggle. */
 :root {
+  --accent-ink: #0B8F84; /* teal readable as text: hero accent line only */
   --background: #fdfcf8;          /* page: milky white */
   --foreground: #0a1020;          /* ink / navy: all text and the logo */
   --card: #ffffff;                /* cards: pure white, light border */
@@ -75,6 +76,7 @@
 }
 
 .dark {
+  --accent-ink: #2EE9D9;
   --background: oklch(0.12 0.015 260);
   --foreground: oklch(0.95 0.005 260);
   --card: oklch(0.16 0.015 260);
@@ -957,4 +959,20 @@ html[data-rail="collapsed"] {
 }
 .mz-range:focus-visible::-moz-range-thumb {
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 25%, transparent);
+}
+
+/* Serif titles (approved 10 Dec 2026, "option 2"): Newsreader, regular
+   weight, for page and section titles. Unlayered so it beats the
+   font-heading / font-extrabold utilities on those headings. Small titles
+   (text-lg and below) and eyebrow labels stay sans; big numbers keep
+   Plus Jakarta Sans. */
+h1:not(.eyebrow):not(.text-lg):not(.text-base):not(.text-sm),
+h2:not(.eyebrow):not(.text-lg):not(.text-base):not(.text-sm):not(.text-\[15px\]) {
+  font-family: var(--font-serif), Georgia, 'Times New Roman', serif;
+  font-weight: 420;
+  letter-spacing: -0.02em;
+  line-height: 1.06;
+}
+.text-accent-ink {
+  color: var(--accent-ink);
 }
