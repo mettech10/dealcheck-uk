@@ -28,6 +28,7 @@ import {
 import { ThemeToggle } from "@/components/theme-toggle"
 import { LicensingBadge } from "@/components/licensing/licensing-badge"
 import type { LicensingBadgeModel } from "@/lib/licensing/types"
+import { SavedSearchAlerts, type SavedSearchRow } from "@/components/discovery/saved-search-alerts"
 
 const STRATEGIES = ["BTL", "HMO", "BRRRR", "SA", "FLIP"] as const
 const MAX_AREAS = 3
@@ -233,6 +234,11 @@ export default function DiscoveryPage() {
   const [maxBeds, setMaxBeds] = useState("")
   const [recurring, setRecurring] = useState(false)
   const [frequency, setFrequency] = useState("weekly")
+  const [alertsOn, setAlertsOn] = useState(true)
+  const [alertMinYield, setAlertMinYield] = useState("")
+  const [alertMinScore, setAlertMinScore] = useState("")
+  const [savedSearches, setSavedSearches] = useState<SavedSearchRow[]>([])
+  const [alertLimit, setAlertLimit] = useState(1)
 
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -241,13 +247,20 @@ export default function DiscoveryPage() {
   const [filter, setFilter] = useState("ALL")
   const [ran, setRan] = useState(false)
 
-  useEffect(() => {
-    fetch("/api/discovery/search")
+  const loadSearches = useCallback(() => {
+    return fetch("/api/discovery/search")
       .then((r) => r.json())
-      .then((d) => setUsage(d.usage ?? null))
+      .then((d) => {
+        setUsage(d.usage ?? null)
+        setSavedSearches(Array.isArray(d.searches) ? d.searches : [])
+        if (typeof d.alertLimit === "number") setAlertLimit(d.alertLimit)
+      })
       .catch(() => setUsage(null))
-      .finally(() => setLoadingGate(false))
   }, [])
+
+  useEffect(() => {
+    loadSearches().finally(() => setLoadingGate(false))
+  }, [loadSearches])
 
   const addArea = () => {
     const a = areaInput.trim().toUpperCase()
@@ -294,6 +307,9 @@ export default function DiscoveryPage() {
           maxBedrooms: Number(maxBeds) || undefined,
           isRecurring: recurring,
           frequency,
+          alertsEnabled: recurring && alertsOn,
+          alertMinGrossYield: alertMinYield === "" ? undefined : Number(alertMinYield),
+          alertMinScore: alertMinScore === "" ? undefined : Number(alertMinScore),
         }),
       })
       const d = await res.json()
@@ -303,6 +319,7 @@ export default function DiscoveryPage() {
       }
       setInsights(d.insights ?? [])
       setRan(true)
+      if (recurring) void loadSearches()
       if (d.searchId) await loadResults(d.searchId)
     } catch {
       setError("Something went wrong starting the search")
@@ -509,6 +526,36 @@ export default function DiscoveryPage() {
                 </select>
               </label>
 
+              {recurring && (
+                <div className="flex flex-col gap-3 rounded-lg border border-border/60 p-3" data-testid="alert-settings">
+                  <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <input
+                      type="checkbox"
+                      checked={alertsOn}
+                      onChange={(e) => setAlertsOn(e.target.checked)}
+                      disabled={running}
+                      className="size-4 accent-[var(--primary)]"
+                    />
+                    Email me new matches (each listing once)
+                  </label>
+                  {alertsOn && (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-sm">Minimum gross yield (%)</Label>
+                        <Input value={alertMinYield} onChange={(e) => setAlertMinYield(e.target.value)} placeholder="Any" type="number" step="0.1" disabled={running} />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <Label className="text-sm">Minimum deal score</Label>
+                        <Input value={alertMinScore} onChange={(e) => setAlertMinScore(e.target.value)} placeholder="70" type="number" disabled={running} />
+                      </div>
+                      <p className="text-xs text-muted-foreground sm:col-span-2">
+                        Leave both blank to be emailed about listings scoring 70 or more. Listings already on screen now are not emailed.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {error && (
                 <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
                   {error}
@@ -599,6 +646,8 @@ export default function DiscoveryPage() {
                 </p>
               </div>
             )}
+
+            <SavedSearchAlerts searches={savedSearches} limit={alertLimit} onChanged={() => void loadSearches()} />
           </>
         )}
       </main>

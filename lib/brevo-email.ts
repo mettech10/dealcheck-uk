@@ -16,6 +16,8 @@ export async function sendBrevoEmail(
   to: string,
   subject: string,
   htmlContent: string,
+  /** Optional extra headers, e.g. List-Unsubscribe for alert emails. */
+  opts: { headers?: Record<string, string> } = {},
 ): Promise<boolean> {
   const apiKey = process.env.BREVO_API_KEY
   const senderEmail = process.env.BREVO_SENDER_EMAIL ?? "noreply@metalyzi.co.uk"
@@ -40,6 +42,7 @@ export async function sendBrevoEmail(
         to: [{ email: to }],
         subject,
         htmlContent,
+        ...(opts.headers && Object.keys(opts.headers).length ? { headers: opts.headers } : {}),
       }),
     })
 

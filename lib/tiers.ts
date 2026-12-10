@@ -226,3 +226,26 @@ export function strategyRequiresUpgrade(tierId: TierId, strategy: string): boole
 
 /** Display label for free-tier monthly cap. */
 export const FREE_MONTHLY_CAP = FREE.freeAnalysesPerMonth ?? 3
+
+/**
+ * Saved discovery searches that can send email alerts, per tier (P3-09).
+ * Enforced when a search is saved with alerts on and again at dispatch
+ * (oldest first), so a downgrade quietly pauses the newest alerts.
+ *
+ * Discovery itself is still Pro-gated in lib/discovery/gate.ts because
+ * each run spends scraping credits; the free/pay-per-analysis allowance
+ * only takes effect if that gate is opened up.
+ */
+export const SAVED_SEARCH_ALERT_LIMITS: Record<TierId, number> = {
+  free: 1,
+  pay_per_analysis: 1,
+  pro: 10,
+  enterprise: 25,
+}
+
+/** Alert allowance for a raw tier string; unknown tiers get the free limit. */
+export function savedSearchAlertLimit(raw: string | null | undefined): number {
+  const id = (raw ?? "").toLowerCase()
+  if (id === "unlimited") return SAVED_SEARCH_ALERT_LIMITS.enterprise
+  return SAVED_SEARCH_ALERT_LIMITS[id as TierId] ?? SAVED_SEARCH_ALERT_LIMITS.free
+}

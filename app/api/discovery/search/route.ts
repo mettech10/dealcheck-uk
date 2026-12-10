@@ -16,6 +16,9 @@ import {
   DISCOVERY_MAX_AREAS,
   DISCOVERY_MONTHLY_LIMIT,
 } from "@/lib/discovery/gate"
+import { savedSearchAlertLimit } from "@/lib/tiers"
+import { baselineSavedSearch } from "@/lib/discovery/alertStore"
+import { countActiveAlerts, parseAlertThresholds } from "@/lib/discovery/alertRoutes"
 
 export const runtime = "nodejs"
 export const maxDuration = 300
@@ -38,6 +41,7 @@ export async function GET() {
   const gate = await checkDiscoveryAccess(user.id)
   return NextResponse.json({
     searches: data ?? [],
+    alertLimit: savedSearchAlertLimit(gate.tier),
     usage: {
       used: await getDiscoveryUsage(user.id),
       limit: DISCOVERY_MONTHLY_LIMIT,
@@ -114,7 +118,31 @@ export async function POST(request: Request) {
     return Number.isFinite(n) && n > 0 ? n : null
   }
 
+  // ── Saved-search alerts: thresholds + per-tier limit ─────────────────
+  const isRecurring = Boolean(body.isRecurring)
+  const alertsOn = isRecurring && body.alertsEnabled !== false
+  const thresholds = parseAlertThresholds(body)
+  if ("error" in thresholds) {
+    return NextResponse.json({ error: thresholds.error }, { status: 400 })
+  }
+
   const admin = createAdminClient()
+  if (alertsOn) {
+    const limit = savedSearchAlertLimit(gate.tier)
+    const active = await countActiveAlerts(admin, user.id)
+    if (active >= limit) {
+      return NextResponse.json(
+        {
+          error: `Your plan includes ${limit} saved search alert${limit === 1 ? "" : "s"}. Turn one off or untick "Email me new matches".`,
+          code: "alert_limit",
+          limit,
+          active,
+        },
+        { status: 403 },
+      )
+    }
+  }
+
   const { data: search, error } = await admin
     .from("discovery_searches")
     .insert({
@@ -126,8 +154,11 @@ export async function POST(request: Request) {
       max_price: numOrNull(body.maxPrice),
       min_bedrooms: numOrNull(body.minBedrooms),
       max_bedrooms: numOrNull(body.maxBedrooms),
-      is_recurring: Boolean(body.isRecurring),
-      frequency: body.isRecurring ? String(body.frequency ?? "weekly") : null,
+      is_recurring: isRecurring,
+      frequency: isRecurring ? String(body.frequency ?? "weekly") : null,
+      alert_enabled: alertsOn,
+      alert_min_gross_yield: thresholds.minGrossYield,
+      alert_min_score: thresholds.minScore,
       status: "active",
     })
     .select()
@@ -149,6 +180,12 @@ export async function POST(request: Request) {
   const agent = new DiscoveryAgent()
   try {
     const result = await agent.runSearch(searchId)
+    // The user sees these results now, so they aren't "new" for alerts.
+    if (alertsOn) {
+      await baselineSavedSearch(searchId, admin).catch((err) =>
+        console.warn("[discovery/search] alert baseline failed:", err),
+      )
+    }
     return NextResponse.json({
       searchId,
       status: "complete",

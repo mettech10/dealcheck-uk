@@ -8,7 +8,10 @@
  *   3. Persist Tier 1 signals for ALL listings (failures included, so
  *      thresholds can be tuned against real data)
  *   4. Tier 2 deep analysis on the top TIER2_CAP survivors only (2s apart)
- *   5. Email the user if anything strong was found
+ *   5. One-off searches: email the user if anything strong was found.
+ *      Saved (recurring) searches are emailed by the saved-search alert
+ *      dispatcher instead (lib/discovery/alerts.ts), which applies the
+ *      user's thresholds and never emails the same listing twice.
  *
  * Extends BaseAgent so runs land in agent_run_log alongside the
  * self-learning agents, and execute() lets the daily dispatcher pick up
@@ -27,6 +30,10 @@ import { ingestListings, type CanonicalListing } from "@/lib/discovery/ingest"
 import { sendBrevoEmail, baseTemplate } from "@/lib/brevo-email"
 import { randomUUID } from "crypto"
 import { verdictFromScore } from "@/lib/score-bands"
+import { runSavedSearchAlerts, alertUnsubscribeSecret } from "@/lib/discovery/alerts"
+import { supabaseAlertStore } from "@/lib/discovery/alertStore"
+import { supabaseEventSink } from "@/lib/events"
+import { savedSearchAlertLimit } from "@/lib/tiers"
 
 /** Hard cap on Tier 2 analyses per run — non-negotiable cost control. */
 export const TIER2_CAP = 15
@@ -252,7 +259,7 @@ export class DiscoveryAgent extends BaseAgent {
     for (const d of strongDeals) {
       insights.push(`Strong ${d.strategy} deal: ${d.address} — score ${d.score}`)
     }
-    if (strongDeals.length > 0 && search.user_id) {
+    if (strongDeals.length > 0 && search.user_id && !search.is_recurring) {
       await this.notifyUser(search.user_id, search.search_name, strongDeals).catch(
         (err) => console.warn("[Discovery] notify failed:", err),
       )
@@ -365,11 +372,31 @@ export class DiscoveryAgent extends BaseAgent {
       }
     }
 
+    // Saved-search alerts run after the re-runs so they see fresh results.
+    try {
+      const alerts = await runSavedSearchAlerts({
+        store: supabaseAlertStore(this.supabase),
+        sendEmail: (to, subject, html, opts) => sendBrevoEmail(to, subject, baseTemplate(html), opts),
+        events: supabaseEventSink,
+        tierLimit: savedSearchAlertLimit,
+        unsubscribeSecret: alertUnsubscribeSecret(),
+        siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.metalyzi.co.uk",
+      })
+      insights.push(
+        alerts.ok
+          ? `Alerts: ${alerts.emailsSent} email(s), ${alerts.listingsAlerted} listing(s), ${alerts.baselined} baselined`
+          : `Alerts not sent: ${alerts.error}`,
+      )
+    } catch (err) {
+      console.warn("[Discovery] saved-search alerts failed:", err)
+      insights.push("Saved-search alerts failed — see logs")
+    }
+
     return {
       itemsProcessed: due.length,
       insights: due.length
         ? [`${due.length} recurring search(es) run`, ...insights]
-        : ["No recurring searches due"],
+        : ["No recurring searches due", ...insights],
     }
   }
 }
