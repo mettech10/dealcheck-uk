@@ -12,7 +12,7 @@ export function Footer() {
         <div className="flex flex-col gap-8 sm:flex-row sm:gap-16">
           <div className="max-w-[300px]">
             <div className="flex items-center gap-2.5">
-              <Image src="/logo-mark-navy.png" alt="" width={24} height={24} className="size-6 object-contain dark:hidden" />
+              <Image src="/logo-mark-ink.png" alt="" width={24} height={24} className="size-6 object-contain dark:hidden" />
               <Image src="/logo.png" alt="" width={24} height={24} className="hidden size-6 object-contain dark:block" />
               <span className="font-heading text-[15px] font-extrabold tracking-[-0.03em] text-foreground">Metalyzi</span>
             </div>

@@ -33,7 +33,7 @@ export default function VerificationSuccessPage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-mark-navy.png"
+              src="/logo-mark-ink.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -58,7 +58,7 @@ export default function VerificationSuccessPage() {
           {/* Logo */}
           <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-xl bg-quiet">
             <Image
-              src="/logo-mark-navy.png"
+              src="/logo-mark-ink.png"
               alt="Metalyzi Logo"
               width={48}
               height={48}

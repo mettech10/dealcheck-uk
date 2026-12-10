@@ -18,16 +18,13 @@ export function ThemeToggle() {
   useEffect(() => setMounted(true), [])
 
   // Reserve the same footprint before mount so the navbar doesn't shift.
+  // One quiet icon button, the same weight as the text links beside it.
   if (!mounted) {
-    return (
-      <span
-        aria-hidden
-        className="inline-flex h-8 w-[64px] rounded-full bg-quiet dark:border dark:border-border/60 dark:bg-card"
-      />
-    )
+    return <span aria-hidden className="inline-flex size-9" />
   }
 
   const isDark = (theme === "system" ? resolvedTheme : theme) === "dark"
+  const Icon = isDark ? Sun : Moon
 
   return (
     <button
@@ -35,24 +32,9 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-      className="inline-flex items-center gap-0.5 rounded-full bg-quiet p-0.5 transition-colors hover:bg-quiet-hover dark:border dark:border-border/60 dark:bg-card dark:hover:border-primary/50"
+      className="inline-flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-quiet hover:text-foreground dark:hover:bg-card"
     >
-      {/* Sun segment — active in light mode */}
-      <span
-        className={`flex size-7 items-center justify-center rounded-full transition-colors ${
-          !isDark ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-        }`}
-      >
-        <Sun className="size-3.5" />
-      </span>
-      {/* Moon segment — active in dark mode */}
-      <span
-        className={`flex size-7 items-center justify-center rounded-full transition-colors ${
-          isDark ? "bg-primary text-primary-foreground" : "text-muted-foreground"
-        }`}
-      >
-        <Moon className="size-3.5" />
-      </span>
+      <Icon className="size-4" strokeWidth={1.75} />
     </button>
   )
 }

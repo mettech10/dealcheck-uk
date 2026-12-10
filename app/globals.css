@@ -5,48 +5,48 @@
 
 /* Metalyzi light theme (default). Approved 9 Dec 2026: calm, exact, warm.
    Space does the grouping: no cards, no shadows, no gradients. One left
-   edge. Text, the logo and dark bands are exactly #081430. Teal is only
+   edge. Text, the logo and dark bands are exactly #05060b (near-black). Teal is only
    for things you click (see --cta). The dark theme lives in .dark below
    and is still reachable through the theme toggle. */
 :root {
   --background: #fdfcf8;          /* page: milky white */
-  --foreground: #081430;          /* ink / navy: all text, bands, logo */
-  --card: #fdfcf8;                /* cards sit flat on the page */
-  --card-foreground: #081430;
+  --foreground: #05060b;          /* ink: near-black, all text, bands, logo */
+  --card: #ffffff;                /* cards: pure white, light border */
+  --card-foreground: #05060b;
   --popover: #ffffff;
-  --popover-foreground: #081430;
-  --primary: #081430;             /* navy: active states, bars, accents */
+  --popover-foreground: #05060b;
+  --primary: #05060b;             /* ink: active states, bars, accents */
   --primary-foreground: #ffffff;
   --secondary: #eaeae6;           /* quiet button */
-  --secondary-foreground: #081430;
+  --secondary-foreground: #05060b;
   --muted: #edede9;               /* tracks, empty bars */
   --muted-foreground: #5f5f5b;    /* body copy, labels */
   --accent: #eaeae6;
-  --accent-foreground: #081430;
+  --accent-foreground: #05060b;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --border: #e8e6e0;              /* hairline */
   --input: #cfcfc8;               /* input underline */
-  --ring: #081430;
-  --chart-1: #081430;
+  --ring: #05060b;
+  --chart-1: #05060b;
   --chart-2: #4a5878;
   --chart-3: #9a9a95;
   --chart-4: #c4c4bd;
   --chart-5: #6e6e69;
   --radius: 1.25rem;              /* 20px soft surfaces */
   --sidebar: #fdfcf8;
-  --sidebar-foreground: #081430;
-  --sidebar-primary: #081430;
+  --sidebar-foreground: #05060b;
+  --sidebar-primary: #05060b;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eaeae6;
-  --sidebar-accent-foreground: #081430;
+  --sidebar-accent-foreground: #05060b;
   --sidebar-border: #e8e6e0;
-  --sidebar-ring: #081430;
+  --sidebar-ring: #05060b;
 
   /* Custom tokens */
   --surface: #ffffff;             /* product mock, white wells */
   --surface-2: #fafaf8;           /* side panel, input fill */
-  --surface-foreground: #081430;
+  --surface-foreground: #05060b;
   --faint: #6e6e69;               /* quietest text, AA on the page */
   --track: #e4e4de;
   --quiet: #eaeae6;               /* quiet button */
@@ -54,7 +54,7 @@
   --cta: #2ee9d9;                 /* teal: only for things you click */
   --cta-hover: #5ff0e2;
   --cta-foreground: #04211f;
-  --band: #081430;                /* full-width dark bands */
+  --band: #05060b;                /* full-width dark bands */
   --band-foreground: #ffffff;
   --band-muted: #9ba7b4;          /* on-dark secondary text */
   --band-line: rgba(255, 255, 255, 0.1);
@@ -65,7 +65,7 @@
   --success: #146c43;
   --warning: #9a5b00;
   --brand-teal: #2ee9d9;
-  --brand-navy: #081430;
+  --brand-navy: #05060b;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -132,7 +132,7 @@
 
 @theme inline {
   --font-sans: var(--font-inter), Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-heading: var(--font-display), 'Inter Tight', var(--font-inter), system-ui, sans-serif;
+  --font-heading: var(--font-display), 'Plus Jakarta Sans', var(--font-inter), system-ui, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --color-background: var(--background);
@@ -188,7 +188,7 @@
   --color-band-muted: var(--band-muted);
   --color-band-line: var(--band-line);
   --color-band-track: var(--band-track);
-  --color-navy: #081430;
+  --color-navy: #05060b;
 }
 
 @layer base {
@@ -204,7 +204,8 @@
   h2,
   h3 {
     font-family: var(--font-heading);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
+    line-height: 1.02;
   }
   table {
     font-variant-numeric: tabular-nums;
@@ -841,14 +842,14 @@ html[data-rail="collapsed"] {
   /* Clear frosted glass: no colour of its own, just a faint grey tint so
      the open page's tab (page colour) stands out from it. */
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 45%),
-    rgba(8, 20, 48, 0.075);
+    rgba(5, 6, 11, 0.075);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.9),
     inset 0 0 0 1px rgba(255, 255, 255, 0.6),
-    0 0 0 1px rgba(8, 20, 48, 0.07),
-    0 10px 30px -12px rgba(8, 20, 48, 0.12);
+    0 0 0 1px rgba(5, 6, 11, 0.07),
+    0 10px 30px -12px rgba(5, 6, 11, 0.12);
 }
 .dark .mz-rail-panel {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);

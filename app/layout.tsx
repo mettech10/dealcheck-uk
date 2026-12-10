@@ -10,11 +10,11 @@ import BetaBanner from '@/components/BetaBanner'
 import { ReferralCapture } from '@/components/referral-capture'
 import { AppShellProvider } from '@/components/app-shell-context'
 import { SpeedInsights } from '@vercel/speed-insights/next'
-import { Inter, Inter_Tight } from 'next/font/google'
+import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
 import './globals.css'
 
-// Two fonts: Inter Tight for headings and numbers, Inter for body text.
-const display = Inter_Tight({
+// Two fonts: Plus Jakarta Sans for headings and numbers, Inter for body text.
+const display = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['600', '700', '800'],
   variable: '--font-display',
