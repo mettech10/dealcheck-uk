@@ -6,7 +6,7 @@
  * a Supabase JS client in the browser. Returns 401 for anonymous.
  *
  * Currently consumed by:
- *   - components/CrispChat.tsx (to set Crisp identity)
+ *   - nothing at the moment (Crisp, its first user, was removed)
  *
  * Intentionally returns only non-sensitive identity fields. Do NOT
  * extend this to leak tokens, role, payment data etc.

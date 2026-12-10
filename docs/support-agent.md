@@ -1,6 +1,20 @@
-# Metalyzi assistant (Kimi agent on the chat icon)
+# Metalyzi chat: the assistant and the team
 
-The chat icon at the bottom right opens the Metalyzi assistant: a Kimi agent that answers questions about a user's analysis and how Metalyzi works. "Talk to a person" hands over to Crisp.
+The chat button at the bottom right opens a panel in Metalyzi's own style (Crisp was removed on 10 Dec 2026):
+
+- **The Metalyzi assistant**, when it's switched on: a Kimi agent that answers questions about a user's analysis and how Metalyzi works.
+- **Metalyzi support**: a live chat with the Metusa team. "Talk to a person" in the assistant switches to it. When the assistant is off, the button opens it directly. The "Report an issue" buttons open it too, with the deal details filled in.
+
+## The chat with the team
+
+- Messages are saved in `support_threads` and `support_messages` (migration `20261210_support_chat.sql`), in the Supabase project Metalyzi shares with Metusa Studio.
+- Signed-in users chat as themselves. Visitors who aren't signed in give an email address (and optionally a name). A random key in an HttpOnly cookie (`mz_support`, 180 days) keeps their chat on that browser, and only its hash is stored.
+- Limits: 20 messages per chat per 10 minutes, 3 new visitor chats per address per hour, and 200 new chats a day across the site. A hidden form field catches simple bots.
+- The team reads and replies in **Metusa Studio, Inbox → Chats**. Studio members can read chats and add replies. Nobody else can read the tables.
+- While the chat is open, the panel checks for replies every 5 seconds. A dot on the button shows a waiting reply (it checks once a minute, and only for people who have chatted).
+- Studio's worker emails a reply to the user if they haven't seen it within a few minutes, and emails the team when a new message arrives.
+
+## The assistant
 
 It is **not** the Metusa Property Agent. That one is private: it has the `metusa-brain` memory, makes files and works for Precious. The public chat refuses to run if it's pointed at that agent.
 
@@ -12,7 +26,7 @@ It is **not** the Metusa Property Agent. That one is private: it has the `metusa
 - The page sees only the agent's answer and plain labels such as "Searching the web". Its reasoning, tool inputs and files are filtered out on the server (`lib/support-agent/protocol.ts`).
 - With each message the server adds a labelled note: the page the user is on and the figures from their latest analysis in this tab (strategy, postcode, price, score, yield, cash flow, Article 4), so the agent can explain their result.
 - Long answers carry on past Vercel's 5-minute limit, like the Metusa Agent chat: the page picks the stream back up from the last cursor.
-- Crisp's own bubble is always hidden, because Crisp only offers preset colours. The site's chat button (a teal circle with a navy icon, like the other buttons) takes its place. It opens the assistant when that's on, and Crisp when it's off. Crisp's window opens for "Talk to a person" and the existing "Report an issue" buttons, using Crisp's black preset, the closest to the site's navy. Crisp gets the last question asked (`assistant_last_question`).
+- "Talk to a person" switches to the chat with the team and puts the last question asked into the message box.
 - The button moves up while the cookie banner is showing, so it never covers the banner's buttons.
 
 ## Turning it on
@@ -31,7 +45,7 @@ It is **not** the Metusa Property Agent. That one is private: it has the `metusa
    - Optional: `SUPPORT_AGENT_DAILY_LIMIT`, `SUPPORT_AGENT_GLOBAL_DAILY_LIMIT`
 4. Redeploy. `NEXT_PUBLIC_SUPPORT_AGENT` is built into the page, so it needs a fresh build.
 
-If `NEXT_PUBLIC_SUPPORT_AGENT` isn't `on`, the site's chat button opens Crisp. If it is `on` but the server settings are missing, the button also opens Crisp.
+If `NEXT_PUBLIC_SUPPORT_AGENT` isn't `on`, or the server settings are missing, the chat button opens the chat with the team.
 
 To switch it off, remove `NEXT_PUBLIC_SUPPORT_AGENT` and redeploy.
 

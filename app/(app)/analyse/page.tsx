@@ -23,7 +23,7 @@ import { CreditGateBanner } from "@/components/analyse/credit-gate-banner"
 import { CreditsPill } from "@/components/landing/credits-pill"
 import { notifyCreditsChanged } from "@/lib/useCredits"
 import { ThemeToggle } from "@/components/theme-toggle"
-import { sendAnalysisContextToCrisp, openSupportChat } from "@/lib/crisp-context"
+import { setAnalysisContext, openSupportChat } from "@/lib/support-context"
 import { AnalysisLoadingOverlay } from "@/components/AnalysisLoadingOverlay"
 import {
   LoadingTrackerProvider,
@@ -1281,10 +1281,8 @@ function AnalysePage() {
       body: JSON.stringify({ ts: Date.now() }),
     }).catch(() => {})
 
-    // Push the completed analysis into the Crisp session so an
-    // agent opening the chat sees what the user was looking at.
-    // Wrapped helper swallows all errors — must not affect the
-    // analysis flow if Crisp isn't loaded.
+    // Keep the completed analysis for the Metalyzi assistant, so it can
+    // explain the result the user is looking at.
     {
       const scoreMatch =
         aiText.match(/SCORE:\s*(\d+)/i) || aiText.match(/⭐ SCORE:\s*(\d+)/i)
@@ -1292,7 +1290,7 @@ function AnalysePage() {
       const article4Status =
         (backendData as { article4?: { status?: string | null } } | null)
           ?.article4?.status ?? null
-      sendAnalysisContextToCrisp({
+      setAnalysisContext({
         strategy: formData.investmentType ?? null,
         address: formData.address ?? null,
         postcode: formData.postcode ?? null,
