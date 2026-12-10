@@ -5,49 +5,49 @@
 
 /* Metalyzi light theme (default). Approved 9 Dec 2026: calm, exact, warm.
    Space does the grouping: no cards, no shadows, no gradients. One left
-   edge. Text and the logo are navy #081430; dark boxes (bands, dark
+   edge. Text and the logo are very dark navy #0a1020; dark boxes (bands, dark
    buttons, active pills) are near-black #05060b. Teal is only
    for things you click (see --cta). The dark theme lives in .dark below
    and is still reachable through the theme toggle. */
 :root {
   --background: #fdfcf8;          /* page: milky white */
-  --foreground: #081430;          /* ink / navy: all text and the logo */
+  --foreground: #0a1020;          /* ink / navy: all text and the logo */
   --card: #ffffff;                /* cards: pure white, light border */
-  --card-foreground: #081430;
+  --card-foreground: #0a1020;
   --popover: #ffffff;
-  --popover-foreground: #081430;
+  --popover-foreground: #0a1020;
   --primary: #05060b;             /* near-black: dark buttons, active pills, bars */
   --primary-foreground: #ffffff;
   --secondary: #eaeae6;           /* quiet button */
-  --secondary-foreground: #081430;
+  --secondary-foreground: #0a1020;
   --muted: #edede9;               /* tracks, empty bars */
   --muted-foreground: #5f5f5b;    /* body copy, labels */
   --accent: #eaeae6;
-  --accent-foreground: #081430;
+  --accent-foreground: #0a1020;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
   --border: #e8e6e0;              /* hairline */
   --input: #cfcfc8;               /* input underline */
-  --ring: #081430;
-  --chart-1: #081430;
+  --ring: #0a1020;
+  --chart-1: #0a1020;
   --chart-2: #4a5878;
   --chart-3: #9a9a95;
   --chart-4: #c4c4bd;
   --chart-5: #6e6e69;
   --radius: 1.25rem;              /* 20px soft surfaces */
   --sidebar: #fdfcf8;
-  --sidebar-foreground: #081430;
+  --sidebar-foreground: #0a1020;
   --sidebar-primary: #05060b;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eaeae6;
-  --sidebar-accent-foreground: #081430;
+  --sidebar-accent-foreground: #0a1020;
   --sidebar-border: #e8e6e0;
-  --sidebar-ring: #081430;
+  --sidebar-ring: #0a1020;
 
   /* Custom tokens */
   --surface: #ffffff;             /* product mock, white wells */
   --surface-2: #fafaf8;           /* side panel, input fill */
-  --surface-foreground: #081430;
+  --surface-foreground: #0a1020;
   --faint: #6e6e69;               /* quietest text, AA on the page */
   --track: #e4e4de;
   --quiet: #eaeae6;               /* quiet button */
@@ -70,7 +70,7 @@
   --chart-down: #ef4444;          /* negative / costs */
   --live: #22c55e;                /* "Live now" dot */
   --brand-teal: #2ee9d9;
-  --brand-navy: #081430;
+  --brand-navy: #0a1020;
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -196,7 +196,7 @@
   --color-band-muted: var(--band-muted);
   --color-band-line: var(--band-line);
   --color-band-track: var(--band-track);
-  --color-navy: #081430;
+  --color-navy: #0a1020;
 }
 
 @layer base {
@@ -903,4 +903,58 @@ html[data-rail="collapsed"] {
 .mz-rail-active::after {
   top: 100%;
   background: radial-gradient(circle at 0 100%, transparent 15.5px, var(--background) 16px);
+}
+
+/* SDLT widget slider: dark fill up to the thumb, quiet track after it,
+   white thumb. --pct is set inline from the price. */
+.mz-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mz-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--primary) var(--pct, 0%), var(--quiet) var(--pct, 0%));
+}
+.mz-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--quiet);
+}
+.mz-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.mz-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin-top: -10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.mz-range::-moz-range-thumb {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.18);
+}
+.mz-range:focus-visible {
+  outline: none;
+}
+.mz-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 25%, transparent);
+}
+.mz-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--ring) 25%, transparent);
 }

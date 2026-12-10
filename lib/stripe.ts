@@ -20,8 +20,12 @@
  */
 
 import type { TierId } from "@/lib/tiers"
+import type { BillingInterval } from "@/lib/pricing"
 
-export async function openCheckout(tier: Extract<TierId, "pay_per_analysis" | "pro">) {
+export async function openCheckout(
+  tier: Extract<TierId, "pay_per_analysis" | "pro">,
+  interval: BillingInterval = "month",
+) {
   try {
     // Capture the page the user came from so the success_url can carry
     // it back. If Supabase ever bounces the user through /login on the
@@ -35,7 +39,7 @@ export async function openCheckout(tier: Extract<TierId, "pay_per_analysis" | "p
     const res = await fetch("/api/payments/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tier, returnTo }),
+      body: JSON.stringify({ tier, returnTo, ...(interval === "year" ? { interval } : {}) }),
     })
 
     if (res.status === 401) {

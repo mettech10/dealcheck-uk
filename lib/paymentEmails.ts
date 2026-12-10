@@ -18,6 +18,7 @@
  */
 
 import { sendBrevoEmail, baseTemplate, logoBlock } from "@/lib/brevo-email"
+import { priceLabel, type BillingInterval } from "@/lib/pricing"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
 
@@ -107,6 +108,8 @@ export async function sendPaymentConfirmationEmail(params: {
 
 export async function sendSubscriptionWelcomeEmail(params: {
   userEmail: string
+  /** Billing interval from checkout metadata; defaults to monthly. */
+  interval?: BillingInterval
 }): Promise<boolean> {
   const html = baseTemplate(`
     ${logoBlock()}
@@ -135,7 +138,7 @@ export async function sendSubscriptionWelcomeEmail(params: {
     ${primaryCta("Start Analysing →", `${SITE_URL}/analyse`)}
 
     <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
-      £19.99/month · cancel anytime from your account settings.
+      ${priceLabel("pro", params.interval ?? "month")} · cancel anytime from your account settings.
     </p>
   `)
   return sendBrevoEmail(params.userEmail, "🎉 Welcome to Metalyzi Pro", html)
