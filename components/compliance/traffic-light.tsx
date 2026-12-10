@@ -8,19 +8,19 @@ const META: Record<
   green: {
     label: "Compliant",
     dot: "bg-emerald-500",
-    text: "text-emerald-700 dark:text-emerald-400",
+    text: "text-success",
     ring: "ring-emerald-500/30",
   },
   amber: {
     label: "Due soon / check",
     dot: "bg-amber-500",
-    text: "text-amber-700 dark:text-amber-400",
+    text: "text-warning",
     ring: "ring-amber-500/30",
   },
   red: {
     label: "Overdue / missing",
     dot: "bg-red-500",
-    text: "text-red-700 dark:text-red-400",
+    text: "text-destructive",
     ring: "ring-red-500/30",
   },
   na: {

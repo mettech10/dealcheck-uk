@@ -191,12 +191,12 @@ export function CsvImportDialog({
                 : ""}
             </p>
             {preview.alreadyImportedFile ? (
-              <p className="text-xs text-amber-800 dark:text-amber-200">
+              <p className="text-xs text-warning dark:text-foreground">
                 This file was already imported. Flask will skip matching rows (file sha256 + row
                 fingerprint).
               </p>
             ) : (preview.alreadyImportedCount ?? 0) > 0 ? (
-              <p className="text-xs text-amber-800 dark:text-amber-200">
+              <p className="text-xs text-warning dark:text-foreground">
                 {countNoun(preview.alreadyImportedCount ?? 0, "row")} already imported — they will be
                 skipped on commit.
               </p>

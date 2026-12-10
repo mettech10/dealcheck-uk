@@ -182,9 +182,9 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
   }
 
   return (
-    <div className="space-y-6 print-flip-root">
+    <div className="space-y-16 print-flip-root print:space-y-6">
       {/* ── Download report button (hidden in print) ──────────────── */}
-      <div className="flex items-center justify-between gap-3 no-print">
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
           <h2 className="text-lg font-semibold">Flip Deal Report</h2>
           <p className="text-xs text-muted-foreground">
@@ -211,7 +211,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
             {new Date().toLocaleDateString("en-GB")}
           </p>
         </div>
-        <div className="rounded-md border p-3">
+        <div className="min-w-0 border-t border-border pt-3">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide">
             Executive Summary
           </h2>
@@ -454,7 +454,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-md border">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 <SectionRow title="Phase 1 — Acquisition" />
@@ -551,7 +551,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-3 md:grid-cols-3">
-            <div className="rounded-md border bg-card p-3">
+            <div className="min-w-0 border-t border-border pt-3">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
                 Purchase vs ARV
               </div>
@@ -564,7 +564,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
                 {formatCurrency(data.purchasePrice)} of {formatCurrency(arvOverride)}
               </div>
             </div>
-            <div className="rounded-md border bg-card p-3">
+            <div className="min-w-0 border-t border-border pt-3">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
                 Simple MAO
               </div>
@@ -577,7 +577,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
                 ARV × 70% − refurb
               </div>
             </div>
-            <div className="rounded-md border bg-card p-3">
+            <div className="min-w-0 border-t border-border pt-3">
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
                 Strict MAO
               </div>
@@ -593,12 +593,12 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
           </div>
 
           <div
-            className={`rounded-md border p-3 text-sm ${
+            className={`border-l-2 py-1 pl-3 text-sm ${
               passesStrict
-                ? "border-green-500/30 bg-green-500/5"
+                ? "border-success"
                 : passesSimple
-                  ? "border-amber-500/30 bg-amber-500/5"
-                  : "border-red-500/30 bg-red-500/5"
+                  ? "border-warning"
+                  : "border-destructive"
             }`}
           >
             {passesStrict ? (
@@ -795,7 +795,7 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
           />
 
           {sensitivityDirty && (
-            <div className="flex items-center justify-between rounded-md border border-primary/30 bg-primary/5 p-3 text-sm">
+            <div className="flex items-center justify-between border-y border-foreground py-3 text-sm">
               <span className="text-muted-foreground">
                 Live recalc — sliders feeding every card above
               </span>
@@ -988,7 +988,7 @@ function HeadlineTile({
           ? "text-amber-600 dark:text-amber-400"
           : "text-foreground"
   return (
-    <div className="rounded-md border bg-card p-3">
+    <div className="min-w-0 border-t border-border pt-3">
       <div className="text-xs uppercase tracking-wide text-muted-foreground">
         {label}
       </div>
@@ -1016,8 +1016,8 @@ function JourneyStep({
       <div
         className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${
           positive
-            ? "bg-green-500/15 text-green-600"
-            : "bg-muted text-muted-foreground"
+            ? "bg-primary text-primary-foreground"
+            : "bg-quiet text-foreground"
         }`}
       >
         {icon}
@@ -1046,10 +1046,10 @@ function SectionRow({
   highlight?: boolean
 }) {
   return (
-    <tr className={highlight ? "bg-primary/10" : "bg-muted/40"}>
+    <tr className={highlight ? "border-b border-foreground" : "border-b border-border"}>
       <td
         colSpan={2}
-        className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide"
+        className="pb-2 pt-5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
       >
         {title}
       </td>
@@ -1069,13 +1069,13 @@ function Row({
   sub?: string
 }) {
   return (
-    <tr className="border-t">
-      <td className="px-3 py-2">
+    <tr className="border-t border-border">
+      <td className="py-3 pr-3">
         <div className={bold ? "font-medium" : ""}>{label}</div>
         {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
       </td>
       <td
-        className={`px-3 py-2 text-right tabular-nums ${bold ? "font-semibold" : ""}`}
+        className={`py-3 text-right tabular-nums ${bold ? "font-semibold" : ""}`}
       >
         {formatCurrency(value)}
       </td>
@@ -1096,7 +1096,7 @@ function ComparisonTile({
 }) {
   return (
     <div
-      className={`rounded-md border p-4 ${highlight ? "border-primary/40 bg-primary/5" : ""}`}
+      className={`rounded-[20px] border p-5 ${highlight ? "border-foreground" : "border-border"}`}
     >
       <div className="mb-2 text-sm font-medium">{title}</div>
       <div className="space-y-1 text-sm">

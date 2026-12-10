@@ -89,7 +89,7 @@ export default function SdltCalculatorPage() {
       {/* ── Header ──────────────────────────────────────────── */}
       <div className="flex flex-col gap-3">
         <div className="flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-quiet text-primary">
             <Calculator className="size-6" />
           </div>
           <div className="flex flex-col gap-1">
@@ -100,7 +100,7 @@ export default function SdltCalculatorPage() {
               Stamp Duty Land Tax for England &amp; Northern Ireland
             </p>
             <Badge variant="outline" className="mt-1 w-fit gap-1 text-xs">
-              <CheckCircle2 className="size-3 text-emerald-500" />
+              <CheckCircle2 className="size-3 text-success" />
               Updated for April 2025 rates
             </Badge>
           </div>
@@ -146,7 +146,7 @@ export default function SdltCalculatorPage() {
                     key={opt.v}
                     className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors ${
                       buyerType === opt.v
-                        ? "border-primary/60 bg-primary/5"
+                        ? "border-foreground "
                         : "border-border/40 hover:border-border/80"
                     }`}
                   >
@@ -175,7 +175,7 @@ export default function SdltCalculatorPage() {
                     key={opt.v}
                     className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors ${
                       rateType === opt.v
-                        ? "border-primary/60 bg-primary/5"
+                        ? "border-foreground "
                         : "border-border/40 hover:border-border/80"
                     }`}
                   >
@@ -196,7 +196,7 @@ export default function SdltCalculatorPage() {
         </Card>
 
         {/* ── Result ────────────────────────────────────────── */}
-        <Card className="border-primary/40 bg-primary/5">
+        <Card className="border-foreground">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">SDLT Breakdown</CardTitle>
             <CardDescription>
@@ -251,7 +251,7 @@ export default function SdltCalculatorPage() {
               <Button onClick={copyResult} variant="outline" className="flex-1 gap-2">
                 {copied ? (
                   <>
-                    <CheckCircle2 className="size-4 text-emerald-500" />
+                    <CheckCircle2 className="size-4 text-success" />
                     Copied
                   </>
                 ) : (
@@ -367,7 +367,7 @@ function CompareTile({
     <div
       className={`flex flex-col gap-1 rounded-lg border px-3 py-2.5 ${
         highlight
-          ? "border-primary/60 bg-primary/5"
+          ? "border-foreground "
           : "border-border/40 bg-background/40"
       }`}
     >

@@ -51,7 +51,7 @@ export default function WaitlistPage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -83,7 +83,7 @@ export default function WaitlistPage() {
             <>
               {/* Header */}
               <div className="mb-8 text-center">
-                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-primary/10">
+                <div className="mx-auto mb-4 flex size-16 items-center justify-center rounded-2xl bg-quiet">
                   <Mail className="size-8 text-primary" />
                 </div>
                 <h1 className="text-3xl font-bold tracking-tight text-foreground">
@@ -159,7 +159,7 @@ export default function WaitlistPage() {
           ) : (
             /* Success State */
             <div className="text-center">
-              <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-primary/10">
+              <div className="mx-auto mb-6 flex size-20 items-center justify-center rounded-full bg-quiet">
                 <CheckCircle className="size-10 text-primary" />
               </div>
               <h1 className="text-2xl font-bold tracking-tight text-foreground">

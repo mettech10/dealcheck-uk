@@ -102,7 +102,7 @@ export function IncorporationCalculator() {
   return (
     <section className="flex flex-col gap-4" aria-labelledby="incorporation-heading">
       <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-quiet text-primary">
           <Building2 className="size-5" />
         </div>
         <div>

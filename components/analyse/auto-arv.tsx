@@ -179,7 +179,7 @@ export function AutoArvButton({
 
   if (errorMsg) {
     return (
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-xs">
+      <div className="border-l-2 border-warning py-1 pl-3 text-xs">
         <div className="flex items-start gap-2">
           <Calculator className="mt-0.5 size-4 shrink-0 text-amber-500" />
           <div className="flex flex-col gap-1">
@@ -208,7 +208,7 @@ export function AutoArvButton({
       : 0
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-primary/20 bg-primary/5 p-3">
+    <div className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Sparkles className="size-3.5 text-primary" />
@@ -293,7 +293,7 @@ export function AutoArvButton({
       {compsOpen && e.comparables.length > 0 && (
         <div className="overflow-x-auto rounded border border-border/50">
           <table className="w-full text-[11px]">
-            <thead className="bg-muted/30 text-muted-foreground">
+            <thead className="bg-surface-2 text-muted-foreground">
               <tr>
                 <th className="px-2 py-1.5 text-left font-medium">Address</th>
                 <th className="px-2 py-1.5 text-left font-medium">Date</th>

@@ -51,7 +51,7 @@ export function LenderCheckCard({ data, results }: { data: PropertyFormData; res
       </CardHeader>
       <CardContent className="flex flex-col gap-1.5 text-sm">
         {fails && (
-          <p className="mb-1 rounded-md bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-300">
+          <p className="mb-1 border-l-2 border-warning py-1 pl-3 text-xs text-warning">
             At the stressed rate the rent doesn&apos;t cover the interest by {Math.round(c.requiredIcr * 100)}%, so a
             lender is unlikely to lend {gbp(c.loan)}. The maximum by ICR is {gbp(c.maxLoanIcr)}.
           </p>

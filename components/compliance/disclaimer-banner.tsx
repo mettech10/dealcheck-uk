@@ -8,8 +8,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
  */
 export function ComplianceDisclaimerBanner({ compact = false }: { compact?: boolean }) {
   return (
-    <Alert className="border-amber-500/40 bg-amber-500/5 text-foreground">
-      <Scale className="text-amber-600 dark:text-amber-400" />
+    <Alert className="border-warning text-foreground">
+      <Scale className="text-warning" />
       <AlertTitle className="text-foreground">Not legal advice</AlertTitle>
       <AlertDescription>
         {compact ? (
@@ -32,7 +32,7 @@ export function ComplianceDisclaimerBanner({ compact = false }: { compact?: bool
               to let.
             </p>
             <p className="flex items-start gap-1.5">
-              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" />
               <span>
                 Always verify obligations with your solicitor, letting agent, or
                 local authority. Licensing rows track certificates only.{" "}

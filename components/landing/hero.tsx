@@ -1,187 +1,58 @@
-"use client"
-
 import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { ArrowRight, Sparkles } from "lucide-react"
-import { motion } from "framer-motion"
-import { HeroText, PulseElement } from "@/components/animations"
 import { AnalysisSequence } from "@/components/landing/analysis-sequence"
-import { useEffect, useState } from "react"
+import { TIERS } from "@/lib/tiers"
 
-/** Format a deal count for display — floor to nearest 10 with "+" suffix */
-function formatDealCount(n: number): string {
-  const floored = Math.max(10, Math.floor(n / 10) * 10)
-  return floored.toLocaleString() + "+"
-}
+const FREE_PER_MONTH = TIERS.find((t) => t.id === "free")?.freeAnalysesPerMonth ?? 3
 
-function AnimatedCounter({ target }: { target: string }) {
-  // Simple fade-in for the formatted string
-  return <>{target}</>
-}
-
+/**
+ * Hero: left aligned, the headline is the loudest thing on the page.
+ * The proof row only states facts about the product (strategies covered,
+ * the SDLT rates used, the free allowance from lib/tiers.ts).
+ */
 export function Hero() {
-  const [dealCount, setDealCount] = useState("...")
-
-  useEffect(() => {
-    fetch("/api/stats/deal-count")
-      .then((r) => r.json())
-      .then((d) => setDealCount(formatDealCount(d.count ?? 10)))
-      .catch(() => setDealCount("10+"))
-  }, [])
-
   return (
-    <section className="relative overflow-hidden">
-      {/* Grid background — dark mode only (light mode is plain white) */}
-      <div
-        className="pointer-events-none absolute inset-0 hidden dark:block"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, oklch(0.25 0.02 260 / 0.3) 1px, transparent 1px), linear-gradient(to bottom, oklch(0.25 0.02 260 / 0.3) 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
-        }}
-      />
-      {/* Radial glow — dark mode only */}
-      <div className="pointer-events-none absolute inset-0 hidden bg-[radial-gradient(ellipse_at_center,oklch(0.75_0.15_190_/_0.08)_0%,transparent_70%)] dark:block" />
-      {/* Light-mode glow — navy wash top-left, teal top-right, giving the
-          hero the same depth the dark theme gets from its radial glow. */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_420px_at_20%_-60px,rgba(10,31,78,0.09),transparent_65%),radial-gradient(760px_360px_at_85%_-30px,rgba(13,148,136,0.08),transparent_60%)] dark:hidden" />
-
-      <div className="relative mx-auto flex max-w-7xl flex-col items-center px-6 pb-24 pt-20 text-center md:pb-32 md:pt-28">
-        {/* Animated Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: -30, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    <header className="wrap pb-2 pt-12 md:pt-[72px]">
+      <p className="text-sm font-semibold text-muted-foreground">
+        <b className="font-bold text-foreground">Live now</b> · AI-powered property analysis
+      </p>
+      <h1 className="mt-[18px] max-w-[820px] text-[clamp(46px,7.6vw,80px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground">
+        Know Your Numbers
+        <span className="block">Before You Invest</span>
+      </h1>
+      <p className="mt-[22px] max-w-[600px] text-[17.5px] leading-[1.65] text-muted-foreground">
+        Analyse any UK property deal in seconds. Get instant SDLT calculations,
+        rental yield, cash flow projections, and AI-powered investment insights
+        that help you make smarter decisions.
+      </p>
+      <div className="mt-[30px] flex flex-wrap gap-3">
+        <Link
+          href="/analyse"
+          className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-cta px-[26px] text-[15px] font-bold text-cta-foreground transition-[background-color,transform] duration-200 hover:bg-cta-hover active:scale-[0.98] motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground"
         >
-          <Badge
-            variant="outline"
-            className="mb-6 gap-1.5 border-primary/30 bg-primary/5 px-3 py-1 text-primary"
-          >
-            <motion.div
-              animate={{ rotate: [0, 15, -15, 0] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            >
-              <Sparkles className="size-3" />
-            </motion.div>
-            AI-Powered Property Analysis
-          </Badge>
-        </motion.div>
-
-        {/* Animated Headline */}
-        <h1 className="max-w-4xl text-balance text-4xl font-bold tracking-tight text-foreground md:text-6xl lg:text-7xl">
-          <HeroText text="Know Your Numbers" delay={0.4} />
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 1.2, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-2"
-          >
-            Before You Invest
-          </motion.div>
-        </h1>
-
-        {/* Animated Subtitle */}
-        <motion.p
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.6, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground md:text-xl"
+          Get Started Free <span className="mz-arrow" aria-hidden>→</span>
+        </Link>
+        <a
+          href="#sdlt"
+          className="inline-flex min-h-[52px] items-center rounded-full bg-quiet px-[26px] text-[15px] font-semibold text-foreground transition-[background-color,transform] duration-200 hover:bg-quiet-hover active:scale-[0.98] motion-reduce:active:scale-100"
         >
-          Analyse any UK property deal in seconds. Get instant SDLT calculations,
-          rental yield, cash flow projections, and AI-powered investment insights
-          that help you make smarter decisions.
-        </motion.p>
-
-        {/* Animated Buttons */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 2, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-10 flex flex-col items-center gap-4 sm:flex-row"
-        >
-          <PulseElement>
-            <Button asChild size="xl">
-              <Link href="/analyse">
-                Analyse a Deal
-                <motion.span
-                  animate={{ x: [0, 5, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  <ArrowRight className="size-4 ml-2" />
-                </motion.span>
-              </Link>
-            </Button>
-          </PulseElement>
-          
-          <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-            <Button asChild variant="outline" size="lg">
-              <a href="#features">See How It Works</a>
-            </Button>
-          </motion.div>
-        </motion.div>
-
-        {/* Product sequence — paste URL → extract → analyse → result */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 2.2, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-16 w-full"
-        >
-          <AnalysisSequence />
-        </motion.div>
-
-        {/* Animated Stats Bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 60 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 2.4, ease: [0.22, 1, 0.36, 1] }}
-          className="mt-20 grid w-full max-w-3xl grid-cols-1 gap-8 rounded-xl border border-border/50 bg-card/50 px-8 py-6 backdrop-blur-sm sm:grid-cols-3"
-        >
-          {[
-            { value: <AnimatedCounter target={dealCount} />, label: "Deals Analysed" },
-            { value: "98%", label: "Calculation Accuracy" },
-            { value: "4+ hrs", label: "Saved Per Deal" },
-          ].map((stat, i) => (
-            <motion.div
-              key={i}
-              className="flex flex-col items-center gap-1"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: 2.6 + i * 0.2 }}
-              whileHover={{ scale: 1.05, y: -5 }}
-            >
-              <span className="text-2xl font-bold text-foreground md:text-3xl">
-                {stat.value}
-              </span>
-              <span className="text-sm text-muted-foreground">{stat.label}</span>
-            </motion.div>
-          ))}
-        </motion.div>
-
-        {/* Scroll indicator */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 3.5 }}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2"
-        >
-          <motion.div
-            animate={{ y: [0, 10, 0] }}
-            transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className="flex flex-col items-center gap-2"
-          >
-            <span className="text-xs text-muted-foreground">Scroll to explore</span>
-            <motion.div className="h-8 w-5 rounded-full border-2 border-border flex justify-center pt-2">
-              <motion.div
-                animate={{ y: [0, 8, 0], opacity: [1, 0.3, 1] }}
-                transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
-                className="h-1.5 w-1.5 rounded-full bg-primary"
-              />
-            </motion.div>
-          </motion.div>
-        </motion.div>
+          Try it: calculate your SDLT
+        </a>
       </div>
-    </section>
+      <div className="mt-7 flex flex-wrap gap-x-7 gap-y-2 text-sm text-muted-foreground">
+        <span>
+          <b className="font-heading text-foreground">6</b> Strategies
+        </span>
+        <span>
+          <b className="font-heading text-foreground">Apr 2025</b> SDLT rates
+        </span>
+        <span>
+          <b className="font-heading text-foreground">{FREE_PER_MONTH}</b> Free analyses a month
+        </span>
+      </div>
+
+      <div className="mt-12">
+        <AnalysisSequence />
+      </div>
+    </header>
   )
 }

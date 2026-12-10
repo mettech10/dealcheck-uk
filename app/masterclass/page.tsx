@@ -152,7 +152,7 @@ export default function MasterclassPage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -188,13 +188,13 @@ export default function MasterclassPage() {
             </h1>
             <p className="mb-8 max-w-xl text-lg text-muted-foreground">
               The complete playbook for finding, analysing and packaging
-              profitable UK property deals — used by professional sourcers.
+              profitable UK property deals.
             </p>
 
             <ul className="mb-8 space-y-3">
               {VALUE_BULLETS.map((bullet) => (
                 <li key={bullet} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-teal-500/15">
+                  <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-quiet">
                     <Check className="size-3.5 text-teal-600 dark:text-teal-400" />
                   </span>
                   <span className="text-sm text-foreground lg:text-base">{bullet}</span>
@@ -202,17 +202,13 @@ export default function MasterclassPage() {
               ))}
             </ul>
 
-            <p className="text-sm text-muted-foreground">
-              Join <span className="font-semibold text-foreground">200+</span>{" "}
-              UK investors who&apos;ve downloaded the guide
-            </p>
           </div>
 
           {/* Right — cover + form card (40%) */}
           <div className="lg:col-span-2">
             {/* PDF cover thumbnail */}
             <div className="mx-auto mb-6 w-48 rotate-1 rounded-lg border border-border shadow-xl">
-              <div className="flex aspect-[210/297] flex-col justify-between rounded-lg bg-[#0a1628] p-5">
+              <div className="flex aspect-[210/297] flex-col justify-between rounded-lg bg-band p-5">
                 <div>
                   <BookOpen className="mb-3 size-6 text-teal-400" />
                   <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-teal-400">
@@ -233,7 +229,7 @@ export default function MasterclassPage() {
 
             {unlocked ? (
               /* State 2 — download unlocked */
-              <div className="rounded-xl border border-border bg-card p-6 shadow-lg">
+              <div className="rounded-[20px] border border-border bg-card p-6">
                 <div className="mb-4 flex items-center gap-2">
                   <CheckCircle2 className="size-5 text-teal-500" />
                   <h2 className="text-lg font-bold text-foreground">
@@ -248,7 +244,7 @@ export default function MasterclassPage() {
                 <Button
                   onClick={handleDownload}
                   size="lg"
-                  className="mb-6 w-full bg-teal-500 text-base font-semibold text-[#0a1628] hover:bg-teal-400"
+                  className="mb-6 w-full text-base"
                 >
                   <Download className="size-4" />
                   Download the PDF
@@ -256,7 +252,7 @@ export default function MasterclassPage() {
 
                 <div className="border-t border-border pt-5">
                   <div className="mb-2 flex items-center gap-2">
-                    <Lightbulb className="size-4 text-amber-500" />
+                    <Lightbulb className="size-4 text-warning" />
                     <p className="text-sm font-semibold text-foreground">
                       While you&apos;re here...
                     </p>
@@ -268,7 +264,7 @@ export default function MasterclassPage() {
                   <Button
                     asChild
                     size="lg"
-                    className="w-full bg-[#0a1f4e] text-base font-semibold text-white hover:bg-[#132a5e]"
+                    className="w-full bg-primary text-base text-primary-foreground hover:bg-primary/90"
                   >
                     <Link href="/analyse?utm_source=masterclass_landing">
                       Try Metalyzi Free
@@ -284,7 +280,7 @@ export default function MasterclassPage() {
               /* State 1 — lead capture form */
               <form
                 onSubmit={handleSubmit}
-                className="rounded-xl border border-border bg-card p-6 shadow-lg"
+                className="rounded-[20px] border border-border bg-card p-6"
               >
                 <h2 className="mb-5 text-lg font-bold text-foreground">
                   Get your free copy
@@ -348,7 +344,7 @@ export default function MasterclassPage() {
                   </div>
 
                   {error && (
-                    <p className="text-sm text-red-500" role="alert">
+                    <p className="text-sm text-destructive" role="alert">
                       {error}
                     </p>
                   )}
@@ -357,7 +353,7 @@ export default function MasterclassPage() {
                     type="submit"
                     size="lg"
                     disabled={isLoading}
-                    className="w-full bg-teal-500 text-base font-semibold text-[#0a1628] hover:bg-teal-400"
+                    className="w-full text-base"
                   >
                     {isLoading ? (
                       <Loader2 className="size-4 animate-spin" />

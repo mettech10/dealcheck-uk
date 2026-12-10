@@ -85,7 +85,7 @@ export function ConnectClient({
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi"
               width={28}
               height={28}
@@ -100,14 +100,14 @@ export function ConnectClient({
             />
             <span className="text-sm font-semibold text-foreground">Metalyzi</span>
           </Link>
-          <span className="rounded-full border border-teal-500/40 bg-teal-500/10 px-2.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-teal-700 dark:text-teal-300">
+          <span className="rounded-full bg-quiet px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
             Closed beta
           </span>
         </div>
       </header>
 
       <main className="flex flex-1 items-center justify-center px-6 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
+        <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8">
           <p className="mb-2 text-xs font-medium uppercase tracking-wider text-teal-700 dark:text-teal-300">
             Deal Screener
           </p>

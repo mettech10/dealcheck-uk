@@ -13,9 +13,9 @@
 import crypto from "crypto"
 import { sendBrevoEmail } from "@/lib/brevo-email"
 
-const NAVY = "#0a1628"
-const NAVY2 = "#0a1f4e"
-const TEAL = "#2dd4bf"
+const INK = "#081430"
+const TEAL = "#2EE9D9"
+const ON_TEAL = "#04211F"
 
 function siteUrl(): string {
   return process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
@@ -56,15 +56,15 @@ export function unsubscribeUrl(email: string): string {
 // ─── Template ────────────────────────────────────────────────────────────────
 
 function ctaButton(href: string, label: string, variant: "teal" | "navy" = "teal"): string {
-  const bg = variant === "teal" ? TEAL : NAVY2
-  const color = variant === "teal" ? NAVY : "#ffffff"
-  const border = variant === "teal" ? "" : "border:1px solid #1e3a6e;"
+  const bg = variant === "teal" ? TEAL : INK
+  const color = variant === "teal" ? ON_TEAL : "#ffffff"
+  const border = ""
   return `
     <table cellpadding="0" cellspacing="0" style="margin:16px 0;">
       <tr>
         <td>
           <a href="${href}"
-             style="display:inline-block;background:${bg};color:${color};${border}padding:14px 28px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:15px;">
+             style="display:inline-block;background:${bg};color:${color};${border}padding:14px 28px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:15px;">
             ${label}
           </a>
         </td>
@@ -84,34 +84,34 @@ export function masterclassTemplate(content: string, email: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Metalyzi</title>
 </head>
-<body style="margin:0;padding:0;background:#060d1a;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#060d1a;padding:40px 16px;">
+<body style="margin:0;padding:0;background:#F4F4F2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#F4F4F2;padding:40px 16px;">
     <tr>
       <td align="center">
-        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${NAVY};border-radius:12px;border:1px solid #1e3a6e;overflow:hidden;">
+        <table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:20px;border:1px solid #E2E1DB;overflow:hidden;">
           <tr>
             <td style="padding:40px;">
               <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
                 <tr>
                   <td align="center">
-                    <img src="${siteUrl()}/logo.png" alt="Metalyzi" width="44" height="44" style="display:block;border-radius:10px;border:0;" />
-                    <div style="margin-top:8px;font-size:18px;font-weight:700;color:#ffffff;letter-spacing:-0.5px;">Metalyzi</div>
+                    <img src="${siteUrl()}/logo-mark-navy.png" alt="Metalyzi" width="44" height="44" style="display:block;border-radius:10px;border:0;" />
+                    <div style="margin-top:8px;font-size:18px;font-weight:700;color:#081430;letter-spacing:-0.5px;">Metalyzi</div>
                   </td>
                 </tr>
               </table>
               ${content}
-              <p style="color:#9ca3af;font-size:13px;margin-top:28px;line-height:1.6;">
+              <p style="color:#5F5F5B;font-size:13px;margin-top:28px;line-height:1.6;">
                 Good sourcing,<br/>
                 The Metalyzi Team
               </p>
             </td>
           </tr>
           <tr>
-            <td style="padding:20px 40px 28px;border-top:1px solid #1e3a6e;">
-              <p style="margin:0;font-size:12px;color:#64748b;line-height:1.7;text-align:center;">
+            <td style="padding:20px 40px 28px;border-top:1px solid #E2E1DB;">
+              <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.7;text-align:center;">
                 You're receiving this because you downloaded the UK Deal Sourcing
                 Masterclass from Metalyzi.<br/>
-                <a href="${unsubscribeUrl(email)}" style="color:#94a3b8;">Unsubscribe</a>
+                <a href="${unsubscribeUrl(email)}" style="color:#5F5F5B;">Unsubscribe</a>
                 &nbsp;·&nbsp; © 2026 Metalyzi. All rights reserved.
               </p>
             </td>
@@ -136,23 +136,23 @@ export function sendMasterclassWelcomeEmail(
   // Light strategy-aware nudge so even the delivery email feels personal.
   const strategyLine =
     strategy === "HMO"
-      ? `<p style="color:#cbd5e1;font-size:15px;line-height:1.7;">P.S. Since you're focused on HMOs — don't skip the Article 4 section. It's the check that catches most first-time HMO buyers out.</p>`
+      ? `<p style="color:#5F5F5B;font-size:15px;line-height:1.7;">P.S. Since you're focused on HMOs — don't skip the Article 4 section. It's the check that catches most first-time HMO buyers out.</p>`
       : strategy === "BRRRR"
-        ? `<p style="color:#cbd5e1;font-size:15px;line-height:1.7;">P.S. Since you're focused on BRRRR — the refinance numbers chapter shows exactly how much capital you can expect to pull back out.</p>`
+        ? `<p style="color:#5F5F5B;font-size:15px;line-height:1.7;">P.S. Since you're focused on BRRRR — the refinance numbers chapter shows exactly how much capital you can expect to pull back out.</p>`
         : ""
 
   const content = `
-    <h2 style="color:${TEAL};margin:0 0 16px;font-size:22px;">Your Masterclass 📘</h2>
-    <p style="color:#ffffff;font-size:15px;line-height:1.7;">${greeting}</p>
-    <p style="color:#cbd5e1;font-size:15px;line-height:1.7;">
+    <h2 style="color:${INK};margin:0 0 16px;font-size:22px;">Your Masterclass 📘</h2>
+    <p style="color:#081430;font-size:15px;line-height:1.7;">${greeting}</p>
+    <p style="color:#5F5F5B;font-size:15px;line-height:1.7;">
       Thanks for downloading The UK Deal Sourcing Masterclass. Here's your copy:
     </p>
     ${ctaButton(`${siteUrl()}/downloads/masterclass.pdf`, "⬇ Download the Masterclass")}
-    <p style="color:#cbd5e1;font-size:15px;line-height:1.7;">
+    <p style="color:#5F5F5B;font-size:15px;line-height:1.7;">
       The guide walks you through analysing deals manually — every formula,
       every check.
     </p>
-    <p style="color:#cbd5e1;font-size:15px;line-height:1.7;">
+    <p style="color:#5F5F5B;font-size:15px;line-height:1.7;">
       When you're ready to do it faster, Metalyzi runs the whole analysis in
       about 60 seconds. It's free to start:
     </p>
@@ -181,9 +181,9 @@ interface NurtureLead {
 }
 
 const p = (text: string) =>
-  `<p style="color:#cbd5e1;font-size:15px;line-height:1.7;">${text}</p>`
+  `<p style="color:#5F5F5B;font-size:15px;line-height:1.7;">${text}</p>`
 const h = (text: string) =>
-  `<h2 style="color:${TEAL};margin:0 0 16px;font-size:21px;">${text}</h2>`
+  `<h2 style="color:${INK};margin:0 0 16px;font-size:21px;">${text}</h2>`
 
 function analyseCta(campaign: string, label = "Run a free analysis →"): string {
   return ctaButton(

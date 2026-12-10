@@ -3,8 +3,9 @@
 import { useState } from "react"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Check, ChevronDown, ChevronUp, Lock } from "lucide-react"
+import { ChevronDown, ChevronUp, Lock } from "lucide-react"
+import { Reveal } from "@/components/mz/reveal"
+import { SectionHead } from "@/components/landing/features"
 import { openStripeCheckout } from "@/lib/stripe"
 import { TIERS } from "@/lib/tiers"
 
@@ -26,64 +27,54 @@ const COLLAPSED_FEATURES = 5
  */
 export function Pricing() {
   return (
-    <section id="pricing" className="pt-24 pb-12 md:pt-32 md:pb-16">
-      <div className="mx-auto max-w-7xl px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-balance text-3xl font-bold tracking-tight text-foreground md:text-4xl">
-            Simple, Transparent Pricing
-          </h2>
-          <p className="mt-4 text-pretty text-lg leading-relaxed text-muted-foreground">
-            Start free. Pay when you need a one-off. Subscribe when you go all-in.
-          </p>
-        </div>
+    <section id="pricing" className="scroll-mt-20 pb-2 pt-[88px]" aria-labelledby="pricing-h">
+      <div className="wrap">
+        <SectionHead
+          id="pricing-h"
+          title={
+            <>
+              Simple, Transparent
+              <br />
+              Pricing
+            </>
+          }
+          body="Start free. Pay when you need a one-off. Subscribe when you go all-in."
+        />
+        <p className="-mt-6 mb-10 text-[13.5px] text-muted-foreground">
+          Payments processed securely by Stripe. Pro subscriptions cancellable anytime.
+        </p>
 
-        <div className="mt-16 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {/* Plans in the open; Pro is marked by a thin navy line. The
+            negative margin lines the plan text up with the page edge. */}
+        <div className="grid grid-cols-1 items-stretch gap-x-3.5 gap-y-9 min-[561px]:grid-cols-2 min-[1021px]:-mx-[23px] min-[1021px]:grid-cols-4">
           {TIERS.map((tier) => (
             <PricingCard key={tier.id} tier={tier} />
           ))}
         </div>
-
-        <p className="mt-8 text-center text-xs text-muted-foreground">
-          Payments processed securely by{" "}
-          <span className="font-medium text-foreground">Stripe</span>. Pro subscriptions cancellable anytime.
-        </p>
       </div>
     </section>
   )
 }
 
 function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
+  const label = tier.highlighted ? "Recommended" : tier.badge
   return (
-    <div
-      className={`relative flex flex-col rounded-xl border p-6 ${
-        tier.highlighted
-          ? "border-primary/50 bg-primary/5 shadow-[0_0_30px_oklch(0.75_0.15_190_/_0.1)]"
-          : "border-border/50 bg-card"
+    <Reveal
+      className={`flex min-w-0 flex-col rounded-[20px] border p-[22px] ${
+        tier.highlighted ? "border-foreground" : "border-transparent"
       }`}
     >
-      {tier.highlighted && (
-        <Badge className="absolute -top-3 left-1/2 -translate-x-1/2">
-          Most Popular
-        </Badge>
-      )}
-      {tier.badge && !tier.highlighted && (
-        <Badge variant="outline" className="absolute -top-3 left-1/2 -translate-x-1/2 bg-card">
-          {tier.badge}
-        </Badge>
-      )}
+      {label && <span className="mb-2.5 block text-xs font-bold text-foreground">{label}</span>}
+      <h3 className="text-[17px] font-bold leading-tight text-foreground">{tier.name}</h3>
+      <p className="mt-1.5 text-[14.5px] leading-[1.65] text-muted-foreground">{tier.description}</p>
 
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-foreground">{tier.name}</h3>
-        <p className="mt-1 text-sm text-muted-foreground">{tier.description}</p>
-      </div>
-
-      <div className="mb-6 min-h-[58px]">
+      <div className="font-heading num mb-0.5 mt-3 text-[38px] font-extrabold leading-[1.15] tracking-[-0.04em] text-foreground">
         {tier.priceLabel ? (
-          <span className="text-3xl font-bold text-foreground">{tier.priceLabel}</span>
+          tier.priceLabel
         ) : (
           <>
-            <span className="text-3xl font-bold text-foreground">£{tier.price}</span>
-            <span className="text-sm text-muted-foreground">/{tier.period}</span>
+            £{tier.price}{" "}
+            <small className="text-[15px] font-semibold tracking-normal">/{tier.period}</small>
           </>
         )}
       </div>
@@ -93,11 +84,9 @@ function PricingCard({ tier }: { tier: (typeof TIERS)[number] }) {
       <PricingCta tier={tier} />
 
       {tier.footnote && (
-        <p className="mt-3 text-center text-[11px] text-muted-foreground/70">
-          {tier.footnote}
-        </p>
+        <p className="mt-3 text-[12.5px] leading-[1.65] text-muted-foreground">{tier.footnote}</p>
       )}
-    </div>
+    </Reveal>
   )
 }
 
@@ -120,24 +109,16 @@ function FeatureList({
   const hiddenCount = features.length - COLLAPSED_FEATURES
 
   return (
-    <div className="mb-8 flex flex-1 flex-col">
-      <ul className="flex flex-col gap-3">
+    <div className="my-5 flex flex-1 flex-col">
+      <ul className="grid gap-2.5 text-sm">
         {visible.map((feature) => (
-          <li key={feature.text} className="flex items-start gap-2.5 text-sm">
+          <li key={feature.text} className="flex text-foreground">
             {feature.locked ? (
-              <Lock className="mt-0.5 size-4 shrink-0 text-muted-foreground/50" />
+              <Lock className="mr-2.5 mt-0.5 size-3.5 shrink-0 text-faint" aria-label="Not included" />
             ) : (
-              <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+              <span aria-hidden className="mr-[9px] flex-none font-extrabold">✓</span>
             )}
-            <span
-              className={
-                feature.locked
-                  ? "text-muted-foreground/60"
-                  : "text-muted-foreground"
-              }
-            >
-              {feature.text}
-            </span>
+            <span className={feature.locked ? "text-faint" : undefined}>{feature.text}</span>
           </li>
         ))}
       </ul>
@@ -145,7 +126,7 @@ function FeatureList({
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="mt-3 inline-flex items-center gap-1 self-start text-xs font-medium text-primary hover:underline"
+          className="mt-3 inline-flex min-h-8 items-center gap-1 self-start text-[13px] font-semibold text-foreground underline underline-offset-[3px]"
           aria-expanded={expanded}
         >
           {expanded ? (
@@ -169,11 +150,7 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
   // Free tier — direct nav to analyse
   if (tier.id === "free") {
     return (
-      <Button
-        asChild
-        variant={tier.highlighted ? "default" : "outline"}
-        className="w-full"
-      >
+      <Button asChild size="xl" className="mt-auto w-full">
         <Link href={tier.href ?? "/analyse"}>{tier.cta}</Link>
       </Button>
     )
@@ -182,11 +159,7 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
   // Enterprise — mailto: contact (no Stripe)
   if (tier.id === "enterprise") {
     return (
-      <Button
-        asChild
-        variant={tier.highlighted ? "default" : "outline"}
-        className="w-full"
-      >
+      <Button asChild size="xl" className="mt-auto w-full">
         <a
           href={`mailto:contact@metalyzi.co.uk?subject=${encodeURIComponent("Enterprise Enquiry — Metalyzi")}`}
         >
@@ -207,8 +180,8 @@ function PricingCta({ tier }: { tier: (typeof TIERS)[number] }) {
 
   return (
     <Button
-      variant={tier.highlighted ? "default" : "outline"}
-      className="w-full"
+      size="xl"
+      className="mt-auto w-full"
       onClick={() => {
         if (!priceId) {
           console.warn(

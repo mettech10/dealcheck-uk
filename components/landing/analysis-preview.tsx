@@ -1,219 +1,166 @@
 /**
- * Hero product preview — a stylised Metalyzi analysis result.
+ * Hero product preview: the result scene of the home page loop.
  *
- * Same card as the /v2 concept, rebuilt on the app's own design tokens so it
- * works in BOTH themes: accents use --primary (teal in dark, navy in light),
- * surfaces use card/border/muted-foreground. Pure CSS + SVG — no screenshot —
- * so it stays crisp at any size and follows the theme automatically.
- *
- * The figures are illustrative sample output, deliberately realistic.
+ * Flat white surface, space does the grouping. Every figure comes from the
+ * sample deal in lib/landing-sample.ts, run through the real engine, so
+ * the preview always matches what the analyser would show for those inputs.
  */
-import { Sparkles, TrendingUp, Wallet, PieChart, Receipt } from "lucide-react"
-import { calculateSDLT, formatCurrency } from "@/lib/calculations"
+import Link from "next/link"
+import { formatCurrency } from "@/lib/calculations"
+import { sampleDeal, SAMPLE_SHORT } from "@/lib/landing-sample"
 
-const SAMPLE_PRICE = 215000
+const { inputs, results, score } = sampleDeal()
 
-const METRICS = [
-  { icon: TrendingUp, label: "Gross yield", value: "7.4%", note: "+1.2% vs area", accent: true },
-  { icon: Wallet, label: "Monthly cashflow", value: "£412", note: "after all costs", accent: true },
-  { icon: PieChart, label: "Cash-on-cash ROI", value: "11.2%", note: "year one", accent: true },
-  { icon: Receipt, label: "SDLT payable", value: formatCurrency(calculateSDLT(SAMPLE_PRICE, "additional").total), note: "incl. 5% surcharge", accent: false },
+const gbp = (n: number) => formatCurrency(Math.round(n))
+const pct = (n: number) => `${n.toFixed(1)}%`
+
+const TILES = [
+  { label: "Gross yield", value: pct(results.grossYield), sub: "On asking price" },
+  { label: "Cash left in", value: gbp(results.moneyLeftInDeal ?? 0), sub: "After refinance" },
+  {
+    label: "Monthly cash flow",
+    value: gbp(results.monthlyCashFlow),
+    sub: `At ${inputs.refinanceLTV ?? 75}% LTV`,
+  },
 ]
 
-/** 5-year projected cashflow — smooth area chart. */
-const POINTS = [22, 34, 30, 46, 52, 49, 63, 71, 68, 82]
+const ROWS = [
+  { label: "Purchase + costs", value: gbp(results.brrrrAcquisitionCost ?? results.totalPurchaseCost) },
+  { label: "End value (GDV)", value: gbp(inputs.arv ?? 0) },
+  { label: "Rent (pcm)", value: gbp(inputs.monthlyRent) },
+  { label: "ROI on cash left in", value: pct(results.cashOnCashReturn) },
+]
 
-function Sparkline() {
-  const w = 560
-  const h = 132
-  const max = 92
-  const step = w / (POINTS.length - 1)
-  const coords = POINTS.map((p, i) => [i * step, h - (p / max) * h] as const)
-  const line = coords
-    .map(([x, y], i) => `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`)
-    .join(" ")
-  const area = `${line} L${w},${h} L0,${h} Z`
-  const last = coords[coords.length - 1]
-
+/** Annual cash flow over the 5-year projection, as a flat area line. */
+function ProjectionLine() {
+  const pts = results.fiveYearProjection.map((y) => y.annualCashFlow)
+  const w = 520
+  const h = 110
+  const max = Math.max(...pts, 1) * 1.15
+  const min = Math.min(0, ...pts)
+  const x = (i: number) => (i / Math.max(1, pts.length - 1)) * w
+  const y = (v: number) => h - 8 - ((v - min) / (max - min)) * (h - 16)
+  const line = pts.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ")
+  const first = pts[0] ?? 0
+  const last = pts[pts.length - 1] ?? 0
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="h-[132px] w-full" preserveAspectRatio="none">
-      <defs>
-        {/* CSS vars via style so they resolve in both themes */}
-        <linearGradient id="mz-fill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" style={{ stopColor: "var(--primary)", stopOpacity: 0.3 }} />
-          <stop offset="100%" style={{ stopColor: "var(--primary)", stopOpacity: 0 }} />
-        </linearGradient>
-      </defs>
-      <path d={area} fill="url(#mz-fill)" />
-      <path
-        d={line}
-        fill="none"
-        style={{ stroke: "var(--primary)" }}
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <circle cx={last[0] - 1} cy={last[1]} r="3.5" style={{ fill: "var(--primary)" }} />
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      role="img"
+      aria-label={`Annual cash flow rising from ${gbp(first)} in year 1 to ${gbp(last)} in year ${pts.length}`}
+      className="mt-2.5 block h-auto w-full overflow-visible"
+    >
+      <path d={`${line} L${w},${h} L0,${h} Z`} style={{ fill: "var(--foreground)", opacity: 0.07 }} />
+      <path d={line} fill="none" style={{ stroke: "var(--foreground)" }} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
 
-function ScoreRing({ score = 84 }: { score?: number }) {
-  const r = 46
-  const circumference = 2 * Math.PI * r
-  const filled = (score / 100) * circumference
-  return (
-    <div className="relative grid place-items-center">
-      <svg width="116" height="116" viewBox="0 0 116 116" className="-rotate-90">
-        <circle
-          cx="58"
-          cy="58"
-          r={r}
-          fill="none"
-          className="stroke-border"
-          strokeWidth="7"
-          opacity="0.6"
-        />
-        <circle
-          cx="58"
-          cy="58"
-          r={r}
-          fill="none"
-          style={{ stroke: "var(--primary)" }}
-          strokeWidth="7"
-          strokeLinecap="round"
-          strokeDasharray={`${filled} ${circumference}`}
-        />
-      </svg>
-      <div className="absolute text-center">
-        <div className="text-[1.75rem] font-semibold leading-none tracking-tight text-foreground">
-          {score}
-        </div>
-        <div className="mt-1 text-[0.6875rem] text-muted-foreground">Deal score</div>
-      </div>
-    </div>
-  )
-}
-
-/**
- * Shared window chrome. Extracted so the animated hero sequence
- * (analysis-sequence.tsx) can keep ONE persistent browser frame while the
- * body swaps between scenes — cutting whole cards looks like a slideshow,
- * holding the frame looks like a real session.
- */
-export function PreviewChrome({ url = "metalyzi.co.uk/analyse" }: { url?: string }) {
-  return (
-    <div className="flex items-center gap-3 border-b border-border/50 px-4 py-3">
-      <div className="flex gap-1.5">
-        <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-        <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-        <span className="size-2.5 rounded-full bg-muted-foreground/25" />
-      </div>
-      <div className="mx-auto hidden min-w-[260px] items-center justify-center rounded-md border border-border/50 bg-background/50 px-3 py-1 text-xs text-muted-foreground sm:flex">
-        {url}
-      </div>
-    </div>
-  )
-}
-
-/** The result body on its own — the final scene of the hero sequence. */
+/** The result body on its own: the final scene of the hero sequence. */
 export function AnalysisPreviewBody() {
   return (
-    <div className="p-5 md:p-7">
-      {/* Address row */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Analysis complete
+    <div className="grid grid-cols-1 md:grid-cols-[1.15fr_0.85fr]">
+      <div className="min-w-0 p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="text-[19px] font-bold leading-tight tracking-[-0.02em] text-foreground">{SAMPLE_SHORT}</h3>
+            <p className="mt-1 text-[13px] text-muted-foreground">
+              BRRRR · Asking {gbp(inputs.purchasePrice)} · SDLT {gbp(results.sdltAmount)} · Refurb{" "}
+              {gbp(inputs.refurbishmentBudget)}
+            </p>
           </div>
-          <div className="mt-1.5 text-base font-semibold tracking-tight text-foreground">
-            14 Beresford Road, Manchester M13
+          <span className="whitespace-nowrap pt-1 text-xs font-bold text-foreground">Sample deal</span>
+        </div>
+
+        <div className="mt-[18px] flex flex-wrap gap-3">
+          {TILES.map((t) => (
+            <div key={t.label} className="min-w-[130px] flex-[1_1_130px] rounded-[20px] bg-background p-4">
+              <small className="block text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                {t.label}
+              </small>
+              <strong className="font-heading num mt-1 block text-[22px] font-extrabold text-foreground">{t.value}</strong>
+              <em className="text-xs font-medium not-italic text-muted-foreground">{t.sub}</em>
+            </div>
+          ))}
+        </div>
+
+        <div className="mt-3 rounded-[20px] bg-background p-4">
+          <div className="flex justify-between gap-3 text-[13px] font-semibold text-foreground">
+            <span>Cash flow projection</span>
+            <span className="text-muted-foreground">5-year projections</span>
           </div>
-          <div className="mt-1 text-sm text-muted-foreground">
-            3 bed terraced · {formatCurrency(SAMPLE_PRICE)} asking · HMO strategy
-          </div>
-        </div>
-        <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">
-          Strong buy
-        </span>
-      </div>
-
-      {/* Metrics + score */}
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_auto]">
-        <div className="grid grid-cols-2 gap-3">
-          {METRICS.map((m) => {
-            const Icon = m.icon
-            return (
-              <div
-                key={m.label}
-                className="rounded-lg border border-border/50 bg-background/40 p-3.5"
-              >
-                <div className="flex items-center gap-2">
-                  <Icon className="size-3.5 text-primary" strokeWidth={1.5} />
-                  <span className="text-xs text-muted-foreground">{m.label}</span>
-                </div>
-                <div className="mt-2 text-[1.375rem] font-semibold tracking-tight text-foreground">
-                  {m.value}
-                </div>
-                <div
-                  className={`mt-0.5 text-[0.6875rem] ${
-                    m.accent ? "text-primary" : "text-muted-foreground"
-                  }`}
-                >
-                  {m.note}
-                </div>
-              </div>
-            )
-          })}
-        </div>
-
-        <div className="grid place-items-center rounded-lg border border-border/50 bg-background/40 px-8 py-6">
-          <ScoreRing />
+          <ProjectionLine />
         </div>
       </div>
 
-      {/* Chart */}
-      <div className="mt-4 overflow-hidden rounded-lg border border-border/50 bg-background/40 p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <span className="text-sm font-medium text-foreground">5-year cashflow projection</span>
-          <span className="text-xs text-muted-foreground">incl. 3% rent growth</span>
+      <aside className="min-w-0 bg-surface-2 p-6">
+        <h3 className="text-base font-bold text-foreground">Deal score</h3>
+        <div className="font-heading num mt-1.5 text-[42px] font-extrabold leading-[1.15] tracking-[-0.04em] text-foreground">
+          {score.total}
+          <span className="text-lg tracking-normal text-muted-foreground">/100</span>
         </div>
-        <Sparkline />
-      </div>
-
-      {/* AI insight */}
-      <div className="mt-4 flex items-start gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/25 bg-primary/10">
-          <Sparkles className="size-3.5 text-primary" strokeWidth={1.5} />
-        </span>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          <span className="text-foreground">AI insight — </span>
-          Yield sits 1.2% above the M13 median and cashflow stays positive at 6.5% interest.
-          Check Article 4 status before committing to an HMO conversion.
-        </p>
-      </div>
+        <div className="mb-1.5 mt-3.5 h-2 overflow-hidden rounded-full bg-muted">
+          <i className="mz-bar block h-full rounded-full bg-foreground" style={{ width: `${score.total}%` }} />
+        </div>
+        <p className="text-[12.5px] text-muted-foreground">{score.label}</p>
+        <div className="mt-2">
+          {ROWS.map((r, i) => (
+            <div
+              key={r.label}
+              className={`flex justify-between gap-2.5 py-[13px] text-sm ${i < ROWS.length - 1 ? "border-b border-border" : ""}`}
+            >
+              <span className="text-muted-foreground">{r.label}</span>
+              <b className="font-heading num text-foreground">{r.value}</b>
+            </div>
+          ))}
+        </div>
+        <Link
+          href="/analyse"
+          className="mt-[18px] flex min-h-[46px] w-full items-center justify-center rounded-full bg-quiet text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
+        >
+          Get your report
+        </Link>
+      </aside>
     </div>
   )
 }
 
-/** Soft glow pooled beneath the panel — depth without a hard shadow. */
-export function PreviewGlow() {
+/** Browser chrome for the mock: three dots and the address. */
+export function PreviewChrome({ url = "metalyzi.co.uk/analyse" }: { url?: string }) {
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute -inset-x-10 -bottom-10 top-10 -z-10 blur-3xl"
-      style={{
-        background:
-          "radial-gradient(60% 60% at 50% 40%, color-mix(in oklab, var(--primary) 18%, transparent), transparent 70%)",
-      }}
-    />
+    <div className="flex items-center gap-[7px] py-[13px] pl-6 pr-4" aria-hidden>
+      <i className="block size-[11px] rounded-full bg-[#D8D8D2] dark:bg-muted-foreground/25" />
+      <i className="block size-[11px] rounded-full bg-[#D8D8D2] dark:bg-muted-foreground/25" />
+      <i className="block size-[11px] rounded-full bg-[#D8D8D2] dark:bg-muted-foreground/25" />
+      <span className="ml-2.5 max-w-[340px] flex-1 rounded-full bg-background px-3.5 py-1.5 text-center text-xs text-muted-foreground">
+        {url}
+      </span>
+    </div>
   )
 }
 
+/** Kept for the previous API: the flat design has no glow. */
+export function PreviewGlow() {
+  return null
+}
+
+/** Assumptions behind the sample, written from the inputs themselves. */
+export function SampleNote({ className = "" }: { className?: string }) {
+  return (
+    <p className={`text-[13.5px] leading-relaxed text-faint ${className}`}>
+      Sample analysis, not a real listing. Figures come from the analyser and assume{" "}
+      {gbp(inputs.legalFees + inputs.surveyCosts)} legal and survey fees, refinance at{" "}
+      {inputs.refinanceLTV ?? 75}% of a {gbp(inputs.arv ?? 0)} end value, {inputs.refinanceRate ?? inputs.interestRate}%
+      {" "}interest-only, {inputs.managementFeePercent}% management and {inputs.voidWeeks} void weeks a year.
+    </p>
+  )
+}
+
+/** Static version, shown under reduced motion. */
 export function AnalysisPreview() {
   return (
-    <div className="relative mx-auto w-full max-w-5xl text-left">
-      <PreviewGlow />
-      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/60 backdrop-blur-sm">
+    <div className="w-full text-left">
+      <div className="bg-surface">
         <PreviewChrome />
         <AnalysisPreviewBody />
       </div>

@@ -29,8 +29,8 @@ export const PDF_PAGE = {
 }
 
 export const COMPANY = {
-  name: "Metusa Property Ltd",
-  companyNo: "15651934",
+  name: "Metusa Ltd",
+  companyNo: "16700888",
   address: "9D Worrall Street, Salford, Manchester, M5 4TZ",
   email: "contact@metalyzi.co.uk",
   site: "metalyzi.co.uk",

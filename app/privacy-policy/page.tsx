@@ -14,7 +14,7 @@ export default function PrivacyPolicyPage() {
       </p>
 
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        This privacy policy explains how Metusa Property Ltd, trading as
+        This privacy policy explains how Metusa Ltd, trading as
         Metalyzi, collects, uses, stores, and shares your personal data when you
         use our website and services. We are committed to protecting your privacy
         and handling your data in accordance with the UK General Data Protection
@@ -26,12 +26,12 @@ export default function PrivacyPolicyPage() {
         1. Who We Are
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        Metalyzi is a trading name of Metusa Property Ltd, a company registered
-        in England and Wales under company number 15651934. Our registered
+        Metalyzi is a trading name of Metusa Ltd, a company registered
+        in England and Wales under company number 16700888. Our registered
         address is 9D Worrall Street, Salford, Manchester, M5 4TZ.
       </p>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        For the purposes of the UK GDPR, Metusa Property Ltd is the data
+        For the purposes of the UK GDPR, Metusa Ltd is the data
         controller responsible for your personal data. If you have any questions
         about how we process your data, you can contact our Data Protection
         Officer at{" "}
@@ -561,7 +561,7 @@ export default function PrivacyPolicyPage() {
       </p>
       <ul className="mb-4 list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company:</strong> Metusa Property Ltd, trading as Metalyzi
+          <strong>Company:</strong> Metusa Ltd, trading as Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong>Address:</strong> 9D Worrall Street, Salford, Manchester, M5

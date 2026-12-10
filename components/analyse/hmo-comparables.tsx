@@ -278,7 +278,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
 
   if (error) {
     return (
-      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+      <div className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
         {error}
       </div>
     )
@@ -304,11 +304,11 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
             {roomSummaries.map((room) => (
               <div
                 key={room.roomType}
-                className="rounded-xl border border-border/50 bg-card p-4 flex flex-col gap-2"
+                className="flex min-w-0 flex-col gap-2 border-t border-border pt-3"
               >
                 <div className="flex items-center justify-between">
                   <span className="text-sm font-medium text-foreground">{room.roomType}</span>
-                  <span className="text-[10px] rounded bg-primary/10 text-primary px-1.5 py-0.5">
+                  <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-foreground">
                     {room.count} data points
                   </span>
                 </div>
@@ -364,7 +364,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
           </div>
 
           {manualSearch ? (
-            <div className="rounded-xl border border-border/50 bg-card p-5 flex flex-col gap-3">
+            <div className="flex flex-col gap-3 rounded-[20px] border border-border p-5">
               <p className="text-sm text-muted-foreground leading-relaxed">
                 No automated room listing data available for{" "}
                 <span className="font-medium text-foreground">{searchArea || postcode.split(" ")[0]}</span>.
@@ -374,7 +374,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
                 <button
                   type="button"
                   onClick={() => setRetryNonce((n) => n + 1)}
-                  className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
                 >
                   <RotateCcw className="size-4" />
                   Try again
@@ -383,7 +383,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
                   href={manualSearch.searchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 transition-colors px-4 py-2.5 text-sm font-medium"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
                 >
                   Search SpareRoom <ExternalLink className="size-4" />
                 </a>
@@ -392,7 +392,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
                     href={manualSearch.openrentUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 rounded-lg border border-border/50 bg-muted/50 text-foreground hover:bg-muted transition-colors px-4 py-2.5 text-sm font-medium"
+                    className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
                   >
                     Search OpenRent <ExternalLink className="size-4" />
                   </a>
@@ -407,7 +407,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
               <button
                 type="button"
                 onClick={() => setRetryNonce((n) => n + 1)}
-                className="inline-flex items-center gap-2 rounded-lg border border-primary/40 bg-primary/10 px-4 py-2.5 text-sm font-medium text-primary transition-colors hover:bg-primary/15"
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
               >
                 <RotateCcw className="size-4" />
                 Try again
@@ -415,9 +415,9 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
             </div>
           ) : (
             <>
-              <div className="flex flex-col divide-y divide-border/50 rounded-xl border border-border/50 overflow-hidden">
+              <div className="flex flex-col divide-y divide-border border-y border-border">
                 {listings.map((lst, i) => (
-                  <div key={i} className="flex items-start gap-3 px-4 py-3 bg-card hover:bg-muted/30 transition-colors">
+                  <div key={i} className="flex items-start gap-3 py-3 transition-colors hover:bg-surface-2">
                     {lst.image_url && (
                       <div className="shrink-0 w-16 h-12 rounded overflow-hidden bg-muted">
                         <img src={lst.image_url} alt="" className="w-full h-full object-cover" loading="lazy" />
@@ -429,10 +429,10 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
                         <span>{lst.postcode || lst.address}</span>
                         {lst.distance_km != null && <span>{lst.distance_km}km away</span>}
                         {lst.room_type && lst.room_type !== "Unknown" && (
-                          <span className="text-[10px] rounded bg-primary/10 text-primary px-1.5 py-0.5">{lst.room_type}</span>
+                          <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-foreground">{lst.room_type}</span>
                         )}
                         {lst.bills_included === "Yes" && (
-                          <span className="text-[10px] rounded bg-emerald-500/10 text-emerald-600 px-1.5 py-0.5">Bills incl.</span>
+                          <span className="rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-success">Bills incl.</span>
                         )}
                       </div>
                     </div>
@@ -458,7 +458,7 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
 
       {/* ── Area HMO Analysis ──────────────────────────────────────────── */}
       {(analysis || loadingAnalysis) && (
-        <div className="flex flex-col gap-4 rounded-xl border border-border/50 bg-card p-5">
+        <div className="flex flex-col gap-4 rounded-[20px] border border-border p-5">
           <div className="flex items-center gap-3 flex-wrap">
             <h3 className="text-base font-semibold text-foreground">Area HMO Analysis</h3>
             {loadingAnalysis && !analysis && (
@@ -472,11 +472,11 @@ export function HmoComparables({ postcode }: HmoComparablesProps) {
           {analysis && (
             <div className="flex flex-col gap-3 text-sm">
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg bg-muted/50 px-3 py-2">
+                <div className="border-t border-border pt-2">
                   <p className="text-xs text-muted-foreground mb-0.5">Typical Rent Range</p>
                   <p className="font-medium text-foreground">{analysis.rentRange}</p>
                 </div>
-                <div className="rounded-lg bg-muted/50 px-3 py-2">
+                <div className="border-t border-border pt-2">
                   <p className="text-xs text-muted-foreground mb-0.5">Room Types Available</p>
                   <p className="font-medium text-foreground">{analysis.roomTypes}</p>
                 </div>

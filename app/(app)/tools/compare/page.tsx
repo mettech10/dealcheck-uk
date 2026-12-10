@@ -380,7 +380,7 @@ function ComparisonResults({ deals, isPro }: { deals: SavedDealFull[]; isPro: bo
       </Card>
 
       {/* Verdict card */}
-      <Card className="border-primary/40 bg-primary/5">
+      <Card className="border-foreground">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg">
             <Trophy className="size-5 text-primary" />
@@ -395,8 +395,8 @@ function ComparisonResults({ deals, isPro }: { deals: SavedDealFull[]; isPro: bo
 
           {/* Critical flag warnings across deals */}
           {deals.some((d) => d.scoreResult.criticalFlags.length > 0) && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs">
-              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600" />
+            <div className="flex items-start gap-2 border-l-2 border-warning py-1 pl-4 text-xs">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
               <div>
                 {deals.map((d, i) =>
                   d.scoreResult.criticalFlags.length > 0 ? (
@@ -430,7 +430,7 @@ function ComparisonResults({ deals, isPro }: { deals: SavedDealFull[]; isPro: bo
             </Button>
           ) : (
             <div className="flex items-center gap-2 rounded-md border border-border/40 bg-background/60 p-3 text-xs text-muted-foreground">
-              <Sparkles className="size-3.5 text-amber-500" />
+              <Sparkles className="size-3.5 text-warning" />
               <span>
                 <Link href="/account" className="text-primary hover:underline font-semibold">
                   Upgrade to Pro
@@ -484,7 +484,7 @@ function Row<T>({
               const vb = Number(String(get(deals[b])).replace(/[£,%+]/g, ""))
               return lowerIsBetter ? va - vb : vb - va
             })
-            if (sorted[sorted.length - 1] === i) cls = "text-red-600 dark:text-red-400"
+            if (sorted[sorted.length - 1] === i) cls = "text-destructive dark:text-red-400"
           }
         }
         return (

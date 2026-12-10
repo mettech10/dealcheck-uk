@@ -109,52 +109,51 @@ export function Navbar({ user }: NavbarProps) {
     return () => document.removeEventListener("keydown", onEscape)
   }, [])
 
+  const linkCls =
+    "flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+  const ctaCls =
+    "inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-cta px-5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover dark:bg-primary dark:text-primary-foreground"
+
   return (
     <header
-      className={`sticky top-0 overflow-visible border-b border-border/50 bg-background/80 backdrop-blur-xl ${
+      className={`sticky top-0 overflow-visible bg-[rgba(244,244,242,0.92)] backdrop-blur-[12px] dark:border-b dark:border-border/50 dark:bg-background/80 ${
         toolsOpen || accountOpen ? "z-[200]" : "z-50"
       }`}
     >
-      <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between overflow-visible px-6">
-        <Link href="/" className="flex items-center gap-2.5">
+      <nav
+        aria-label="Main"
+        className="mx-auto flex max-w-[1120px] items-center gap-2 overflow-visible px-6 py-3.5"
+      >
+        <Link href="/" className="mr-auto flex items-center gap-2.5" aria-label="Metalyzi home">
           {/* Navy logo in light mode, original teal logo in dark mode */}
           <Image
-            src="/logo-navy.png"
-            alt="Metalyzi Logo"
-            width={32}
-            height={32}
-            className="rounded-lg object-contain dark:hidden"
+            src="/logo-mark-navy.png"
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 object-contain dark:hidden"
           />
           <Image
             src="/logo.png"
-            alt="Metalyzi Logo"
-            width={32}
-            height={32}
-            className="hidden rounded-lg object-contain dark:block"
+            alt=""
+            width={28}
+            height={28}
+            className="hidden size-7 object-contain dark:block"
           />
-          <span className="text-lg font-semibold tracking-tight text-foreground">
+          <span className="font-heading text-[17px] font-extrabold tracking-[-0.03em] text-foreground">
             Metalyzi
           </span>
         </Link>
 
         {/* Desktop nav */}
-        <div className="hidden items-center gap-8 md:flex">
-          <a
-            href="/#features"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+        <div className="hidden items-center gap-1 md:flex">
+          <a href="/#features" className={linkCls}>
             Features
           </a>
-          <a
-            href="/#how-it-works"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
-            How It Works
+          <a href="/#how-it-works" className={linkCls}>
+            How it works
           </a>
-          <a
-            href="/#pricing"
-            className="text-sm text-muted-foreground transition-colors hover:text-foreground"
-          >
+          <a href="/#pricing" className={linkCls}>
             Pricing
           </a>
 
@@ -173,8 +172,8 @@ export function Navbar({ user }: NavbarProps) {
               aria-expanded={toolsOpen}
               aria-haspopup="menu"
               aria-controls="tools-menu"
-              className={`flex items-center gap-1 py-2 text-sm transition-colors hover:text-foreground ${
-                isToolsActive || toolsOpen ? "text-primary font-semibold" : "text-muted-foreground"
+              className={`flex min-h-11 items-center gap-1 px-3 text-sm transition-colors hover:text-foreground ${
+                isToolsActive || toolsOpen ? "font-bold text-foreground" : "font-medium text-muted-foreground"
               }`}
             >
               Tools
@@ -191,20 +190,16 @@ export function Navbar({ user }: NavbarProps) {
                 ref={dropdownRef}
                 role="menu"
                 data-testid="tools-menu"
-                className="absolute left-1/2 top-full z-[1000] w-[220px] max-h-[min(70vh,28rem)] -translate-x-1/2 overflow-y-auto overflow-x-visible pt-2 animate-tools-dropdown"
+                className="absolute left-1/2 top-full z-[1000] w-[240px] max-h-[min(70vh,28rem)] -translate-x-1/2 overflow-y-auto overflow-x-visible pt-2 animate-tools-dropdown"
               >
-                <div className="rounded-xl border border-border/60 bg-background p-2 shadow-2xl">
-                  <div
-                    aria-hidden
-                    className="absolute top-0.5 left-1/2 size-3 -translate-x-1/2 rotate-45 border-l border-t border-border/60 bg-background"
-                  />
+                <div className="rounded-[20px] border border-border bg-popover p-2 dark:rounded-xl dark:shadow-2xl">
                   {TOOLS.map((t) => (
                     <Link
                       key={t.href}
                       href={t.href}
                       role="menuitem"
                       onClick={() => setToolsOpen(false)}
-                      className="block rounded-lg px-3 py-2.5 text-sm text-foreground transition-colors hover:bg-muted/60"
+                      className="block rounded-full px-3.5 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-quiet"
                     >
                       {t.name}
                     </Link>
@@ -213,25 +208,15 @@ export function Navbar({ user }: NavbarProps) {
               </div>
             )}
           </div>
-
-          {/* Account link removed — the user pill on the right is now
-              the entry point for account / billing via a popover.    */}
         </div>
 
         {/* Desktop auth area */}
-        <div className="hidden items-center gap-3 md:flex">
-          {/* Theme toggle — sits to the left of the account / login control */}
+        <div className="ml-2 hidden items-center gap-2 md:flex">
+          {/* Theme toggle kept for now; ask Precious before removing it. */}
           <ThemeToggle />
           {user ? (
             <>
-              <Button asChild size="default">
-                <Link href="/analyse">Analyse a Deal</Link>
-              </Button>
-
-              {/* ── Credits pill ────────────────────────────────────
-                  Always-visible balance / Pro / free counter.
-                  Fetches /api/user/credits on mount; renders
-                  nothing while loading so the row doesn't shift. */}
+              {/* Credits pill: always-visible balance / Pro / free counter. */}
               <CreditsPill />
 
               {/* ── User pill → Account popover ────────────────────── */}
@@ -242,14 +227,12 @@ export function Navbar({ user }: NavbarProps) {
                   onClick={() => setAccountOpen((v) => !v)}
                   aria-expanded={accountOpen}
                   aria-haspopup="dialog"
-                  className={`flex items-center gap-2 rounded-md border bg-card px-3 py-1.5 transition-colors hover:border-primary/60 ${
-                    accountOpen ? "border-primary/60" : "border-border/50"
+                  className={`flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-medium transition-colors hover:text-foreground ${
+                    accountOpen ? "text-foreground" : "text-muted-foreground"
                   }`}
                 >
-                  <div className="flex size-6 items-center justify-center rounded-full bg-primary/20">
-                    <User className="size-3 text-primary" />
-                  </div>
-                  <span className="max-w-[120px] truncate text-xs text-muted-foreground">
+                  <User className="size-4" />
+                  <span className="max-w-[120px] truncate">
                     {user.name || user.email}
                   </span>
                 </button>
@@ -266,28 +249,38 @@ export function Navbar({ user }: NavbarProps) {
               </div>
 
               <form action={signOut}>
-                <Button variant="ghost" size="sm" type="submit">
-                  <LogOut className="size-3.5" />
+                <Button variant="ghost" size="icon" type="submit" className="size-11">
+                  <LogOut className="size-4" />
                   <span className="sr-only">Sign out</span>
                 </Button>
               </form>
+
+              <Link href="/analyse" className={`ml-1 ${ctaCls}`}>
+                Analyse a deal
+              </Link>
             </>
           ) : (
-            <Button asChild size="default" variant="outline">
-              <Link href="/login">
-                <User className="size-4" />
-                Log In / Sign Up
+            <>
+              <Link href="/login" className={linkCls}>
+                Log in
               </Link>
-            </Button>
+              <Link href="/signup" className={`ml-1 ${ctaCls}`}>
+                Get Started Free
+              </Link>
+            </>
           )}
         </div>
 
-        {/* Mobile toggle */}
+        {/* Mobile: the CTA stays visible, the rest folds into the menu */}
+        <Link href={user ? "/analyse" : "/signup"} className={`${ctaCls} px-4 md:hidden`}>
+          {user ? "Analyse" : "Get started"}
+        </Link>
         <button
           type="button"
-          className="text-foreground md:hidden"
+          className="inline-flex size-11 items-center justify-center text-foreground md:hidden"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle menu"
+          aria-expanded={mobileOpen}
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
@@ -295,30 +288,29 @@ export function Navbar({ user }: NavbarProps) {
 
       {/* Mobile menu */}
       {mobileOpen && (
-        <div className="border-t border-border/50 bg-background px-6 py-4 md:hidden">
-          <div className="flex flex-col gap-4">
-            {/* Theme toggle at the top of the mobile menu */}
-            <div className="flex items-center justify-between">
+        <div className="border-t border-border bg-background px-6 py-4 md:hidden">
+          <div className="flex flex-col gap-1">
+            <div className="flex min-h-11 items-center justify-between">
               <span className="text-sm text-muted-foreground">Appearance</span>
               <ThemeToggle />
             </div>
             <a
               href="/#features"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="flex min-h-11 items-center text-[15px] font-medium text-foreground"
               onClick={() => setMobileOpen(false)}
             >
               Features
             </a>
             <a
               href="/#how-it-works"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="flex min-h-11 items-center text-[15px] font-medium text-foreground"
               onClick={() => setMobileOpen(false)}
             >
-              How It Works
+              How it works
             </a>
             <a
               href="/#pricing"
-              className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+              className="flex min-h-11 items-center text-[15px] font-medium text-foreground"
               onClick={() => setMobileOpen(false)}
             >
               Pricing
@@ -330,8 +322,8 @@ export function Navbar({ user }: NavbarProps) {
                 type="button"
                 onClick={() => setMobileToolsOpen((v) => !v)}
                 aria-expanded={mobileToolsOpen}
-                className={`flex w-full items-center justify-between py-1 text-sm transition-colors hover:text-foreground ${
-                  isToolsActive ? "text-primary font-semibold" : "text-muted-foreground"
+                className={`flex min-h-11 w-full items-center justify-between text-[15px] text-foreground ${
+                  isToolsActive ? "font-bold" : "font-medium"
                 }`}
               >
                 <span>Tools</span>
@@ -342,7 +334,7 @@ export function Navbar({ user }: NavbarProps) {
                 />
               </button>
               {mobileToolsOpen && (
-                <div className="mt-2 flex flex-col border-l border-border/40 pl-4">
+                <div className="mb-2 flex flex-col border-l border-border pl-4">
                   {TOOLS.map((t) => (
                     <Link
                       key={t.href}
@@ -351,7 +343,7 @@ export function Navbar({ user }: NavbarProps) {
                         setMobileToolsOpen(false)
                         setMobileOpen(false)
                       }}
-                      className="rounded-md py-2 text-sm text-foreground/85 transition-colors hover:text-foreground"
+                      className="flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       {t.name}
                     </Link>
@@ -360,44 +352,33 @@ export function Navbar({ user }: NavbarProps) {
               )}
             </div>
 
-            {/* Mobile Account link removed; identity + tier shown in
-                the auth block below alongside the sign-out button. */}
-
             {user ? (
-              <>
+              <div className="mt-3 flex flex-col gap-3 border-t border-border pt-4">
                 <MobileAccountCard user={user} />
                 <Button
                   asChild
-                  size="default"
+                  size="lg"
                   className="w-full"
                   onClick={() => setMobileOpen(false)}
                 >
-                  <Link href="/analyse">Analyse a Deal</Link>
+                  <Link href="/analyse">Analyse a deal</Link>
                 </Button>
                 <form action={signOut}>
-                  <Button
-                    variant="outline"
-                    size="default"
-                    className="w-full"
-                    type="submit"
-                  >
+                  <Button variant="outline" size="lg" className="w-full" type="submit">
                     <LogOut className="size-4" />
-                    Sign Out
+                    Sign out
                   </Button>
                 </form>
-              </>
+              </div>
             ) : (
-              <Button
-                asChild
-                size="default"
-                variant="outline"
-                className="w-full"
-              >
-                <Link href="/login">
-                  <User className="size-4" />
-                  Log In / Sign Up
-                </Link>
-              </Button>
+              <div className="mt-3 flex flex-col gap-3 border-t border-border pt-4">
+                <Button asChild size="lg" className="w-full">
+                  <Link href="/signup">Get Started Free</Link>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="w-full">
+                  <Link href="/login">Log in</Link>
+                </Button>
+              </div>
             )}
           </div>
         </div>
@@ -423,20 +404,20 @@ function AccountPopover({
 }) {
   const tier = tierMeta(tierId)
   const toneClass: Record<typeof tier.tone, string> = {
-    teal:  "border-primary/30 bg-primary/10 text-primary",
-    amber: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    muted: "border-border/50 bg-muted/40 text-muted-foreground",
+    teal:  "border-foreground text-foreground",
+    amber: "border-foreground text-foreground",
+    muted: "border-border text-muted-foreground",
   }
   return (
     <div
       ref={popoverRef}
       role="dialog"
       aria-label="Account"
-      className="absolute right-0 top-full z-[1000] mt-2 w-[280px] animate-tools-account-pop rounded-xl border border-border/60 bg-background p-4 shadow-2xl"
+      className="absolute right-0 top-full z-[1000] mt-2 w-[280px] animate-tools-account-pop rounded-[20px] border border-border bg-popover p-5 dark:rounded-xl dark:shadow-2xl"
     >
       <div className="flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-full bg-primary/15">
-          <User className="size-4 text-primary" />
+        <div className="flex size-10 items-center justify-center rounded-full bg-quiet">
+          <User className="size-4 text-foreground" />
         </div>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold text-foreground">
@@ -448,7 +429,7 @@ function AccountPopover({
         </div>
       </div>
 
-      <div className="mt-3 flex items-center justify-between rounded-lg border border-border/40 bg-card/40 px-3 py-2">
+      <div className="mt-4 flex items-center justify-between border-y border-border py-2.5">
         <span className="text-xs uppercase tracking-wide text-muted-foreground">
           Plan
         </span>
@@ -466,7 +447,7 @@ function AccountPopover({
       <Link
         href="/account"
         onClick={onClose}
-        className="mt-3 block rounded-md border border-border/40 bg-background/60 px-3 py-2 text-center text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+        className="mt-4 flex min-h-11 items-center justify-center rounded-full bg-quiet px-4 text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
       >
         Manage Account
       </Link>
@@ -490,14 +471,14 @@ function MobileAccountCard({
   }, [])
   const tier = tierMeta(tierId)
   const toneClass: Record<typeof tier.tone, string> = {
-    teal:  "border-primary/30 bg-primary/10 text-primary",
-    amber: "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-    muted: "border-border/50 bg-muted/40 text-muted-foreground",
+    teal:  "border-foreground text-foreground",
+    amber: "border-foreground text-foreground",
+    muted: "border-border text-muted-foreground",
   }
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border/50 bg-card/40 p-3">
+    <div className="flex flex-col gap-2">
       <div className="flex items-center gap-2 text-sm">
-        <User className="size-3.5 text-primary" />
+        <User className="size-3.5 text-foreground" />
         <span className="truncate text-foreground">
           {user.name || user.email}
         </span>
@@ -512,7 +493,7 @@ function MobileAccountCard({
       </div>
       <Link
         href="/account"
-        className="text-center text-xs text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-foreground"
+        className="flex min-h-11 items-center text-sm font-semibold text-foreground underline underline-offset-[3px]"
       >
         Manage Account
       </Link>

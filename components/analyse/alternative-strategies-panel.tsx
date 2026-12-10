@@ -57,7 +57,7 @@ export function AlternativeStrategiesPanel({
         </p>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-[20px] border border-border p-5 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <label htmlFor="strategy-switch" className="text-sm font-medium text-foreground">
             Strategy
@@ -94,7 +94,7 @@ export function AlternativeStrategiesPanel({
           <button
             type="button"
             onClick={() => onSwitch(best.strategy)}
-            className="inline-flex items-center gap-1 self-start rounded-md border border-primary/40 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/10 sm:self-auto"
+            className="inline-flex min-h-10 items-center gap-1 self-start rounded-full bg-quiet px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-quiet-hover sm:self-auto"
           >
             {best.label} looks stronger ({best.primaryMetric!.toFixed(1)}% est.{" "}
             {best.primaryMetricLabel ?? "yield"}) — switch →

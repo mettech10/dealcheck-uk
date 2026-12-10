@@ -32,7 +32,7 @@ export default function VerifiedPage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -65,7 +65,7 @@ export default function VerifiedPage() {
               semantics by swapping Mail → CheckCircle2 in the
               same teal tint, rather than switching to a green
               that breaks brand consistency. */}
-          <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-primary/10">
+          <div className="mx-auto mb-6 flex size-16 items-center justify-center rounded-full bg-quiet">
             <CheckCircle2 className="size-8 text-primary" />
           </div>
 

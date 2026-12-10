@@ -15,8 +15,8 @@ export default function CookiePolicyPage() {
       </p>
 
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        This Cookie Policy explains how Metusa Property Ltd, trading as Metalyzi
-        (company number 15651934, registered in England and Wales), uses cookies
+        This Cookie Policy explains how Metusa Ltd, trading as Metalyzi
+        (company number 16700888, registered in England and Wales), uses cookies
         and similar technologies when you visit our website at{" "}
         <a
           href="https://www.metalyzi.co.uk"
@@ -245,10 +245,10 @@ export default function CookiePolicyPage() {
       </p>
       <ul className="mb-4 list-none pl-0">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company:</strong> Metusa Property Ltd, trading as Metalyzi
+          <strong>Company:</strong> Metusa Ltd, trading as Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company number:</strong> 15651934 (registered in England and
+          <strong>Company number:</strong> 16700888 (registered in England and
           Wales)
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">

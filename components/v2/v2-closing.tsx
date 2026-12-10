@@ -125,7 +125,7 @@ export function V2Footer() {
           className="flex flex-col items-center justify-between gap-3 pt-6 text-[0.75rem] sm:flex-row"
           style={{ color: "var(--v2-text-dim)" }}
         >
-          <p>© {new Date().getFullYear()} Metalyzi. A Metusa Property Ltd product.</p>
+          <p>© {new Date().getFullYear()} Metalyzi. A Metusa Ltd product.</p>
           <p>Figures are estimates, not financial advice. Always do your own due diligence.</p>
         </div>
       </div>

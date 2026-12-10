@@ -27,13 +27,13 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
  *  summaries, etc. Matches the dark theme of brevo-email.ts. */
 function infoBlock(headline: string, items: string[]): string {
   return `
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;background:#0f1c1a;border:1px solid #2dd4bf33;border-radius:8px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;background:#FAFAF8;border:1px solid #E2E1DB;border-radius:14px;">
       <tr>
         <td style="padding:18px 20px;">
-          <p style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#2dd4bf;">
+          <p style="margin:0 0 10px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:#081430;">
             ${headline}
           </p>
-          <ul style="margin:0;padding:0 0 0 18px;color:#a0aec0;font-size:14px;line-height:1.7;">
+          <ul style="margin:0;padding:0 0 0 18px;color:#5F5F5B;font-size:14px;line-height:1.7;">
             ${items.map((i) => `<li style="margin-bottom:4px;">${i}</li>`).join("")}
           </ul>
         </td>
@@ -42,14 +42,14 @@ function infoBlock(headline: string, items: string[]): string {
 }
 
 /** Primary CTA button — teal/black, matches site brand. */
-function primaryCta(label: string, url: string, color: string = "#2dd4bf"): string {
+function primaryCta(label: string, url: string, color: string = "#2EE9D9"): string {
   return `
     <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:24px;">
       <tr>
         <td align="center">
           <a href="${url}"
              class="cta-button"
-             style="display:inline-block;background:${color};color:#0a1628;font-size:15px;font-weight:700;padding:14px 36px;border-radius:8px;text-decoration:none;letter-spacing:.2px;">
+             style="display:inline-block;background:${color};color:#04211F;font-size:15px;font-weight:700;padding:14px 36px;border-radius:999px;text-decoration:none;letter-spacing:.2px;">
             ${label}
           </a>
         </td>
@@ -61,7 +61,7 @@ function primaryCta(label: string, url: string, color: string = "#2dd4bf"): stri
 function referenceLine(sessionId?: string): string {
   if (!sessionId) return ""
   return `
-    <p style="margin:0;font-size:11px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:11px;color:#6E6E69;line-height:1.6;text-align:center;">
       Reference: ${sessionId.slice(0, 24)}…
     </p>`
 }
@@ -76,11 +76,11 @@ export async function sendPaymentConfirmationEmail(params: {
   const html = baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       ✅ Your analysis credit is ready
     </h1>
-    <p style="margin:0 0 24px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
-      Thanks for your purchase. We've added <strong style="color:#ffffff;">£${params.amount.toFixed(2)}</strong>
+    <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
+      Thanks for your purchase. We've added <strong style="color:#081430;">£${params.amount.toFixed(2)}</strong>
       worth of analysis credit to your account — enough for one full deal report.
     </p>
 
@@ -95,7 +95,7 @@ export async function sendPaymentConfirmationEmail(params: {
 
     ${primaryCta("Analyse a Deal Now →", `${SITE_URL}/analyse`)}
 
-    <p style="margin:0 0 8px;font-size:13px;color:#9ca3af;line-height:1.6;text-align:center;">
+    <p style="margin:0 0 8px;font-size:13px;color:#5F5F5B;line-height:1.6;text-align:center;">
       No subscription — just pay when you analyse.
     </p>
     ${referenceLine(params.sessionId)}
@@ -111,10 +111,10 @@ export async function sendSubscriptionWelcomeEmail(params: {
   const html = baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       🚀 Welcome to Metalyzi Pro
     </h1>
-    <p style="margin:0 0 24px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       Your Pro subscription is active. You now have unlimited access to
       every feature Metalyzi offers.
     </p>
@@ -134,7 +134,7 @@ export async function sendSubscriptionWelcomeEmail(params: {
 
     ${primaryCta("Start Analysing →", `${SITE_URL}/analyse`)}
 
-    <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       £19.99/month · cancel anytime from your account settings.
     </p>
   `)
@@ -157,22 +157,22 @@ export async function sendRenewalConfirmationEmail(params: {
   const html = baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       Subscription renewed
     </h1>
-    <p style="margin:0 0 24px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       Your Metalyzi Pro subscription has been renewed — your unlimited
       access continues without interruption.
     </p>
 
-    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;background:#1a1a2e;border-radius:8px;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px;background:#FAFAF8;border:1px solid #E2E1DB;border-radius:14px;">
       <tr>
         <td style="padding:18px 20px;">
-          <p style="margin:0 0 6px;font-size:13px;color:#9ca3af;">
-            Amount charged: <strong style="color:#ffffff;">£${params.amount.toFixed(2)}</strong>
+          <p style="margin:0 0 6px;font-size:13px;color:#5F5F5B;">
+            Amount charged: <strong style="color:#081430;">£${params.amount.toFixed(2)}</strong>
           </p>
-          <p style="margin:0;font-size:13px;color:#9ca3af;">
-            Next renewal: <strong style="color:#ffffff;">${nextDate}</strong>
+          <p style="margin:0;font-size:13px;color:#5F5F5B;">
+            Next renewal: <strong style="color:#081430;">${nextDate}</strong>
           </p>
         </td>
       </tr>
@@ -180,7 +180,7 @@ export async function sendRenewalConfirmationEmail(params: {
 
     ${primaryCta("Manage Subscription →", `${SITE_URL}/account`)}
 
-    <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       Cancel or update payment method from your account page anytime.
     </p>
   `)
@@ -199,22 +199,22 @@ export async function sendPaymentFailedEmail(params: {
   const html = baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#f59e0b;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#9a5b00;line-height:1.3;text-align:center;">
       ⚠ Payment failed
     </h1>
-    <p style="margin:0 0 18px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 18px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       We weren't able to take payment for your Metalyzi Pro subscription.
       Your access may be paused if this isn't resolved soon.
     </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 24px;font-size:14px;color:#5F5F5B;line-height:1.7;text-align:center;">
       The most common causes are an expired card, insufficient funds, or
       a bank fraud check. Updating your payment method usually fixes it.
     </p>
 
     ${primaryCta("Update Payment Method →", `${SITE_URL}/account`, "#f59e0b")}
 
-    <p style="margin:0;font-size:13px;color:#9ca3af;line-height:1.6;text-align:center;">
-      Need help? Reply to this email or contact <a href="mailto:contact@metalyzi.co.uk" style="color:#2dd4bf;text-decoration:none;">contact@metalyzi.co.uk</a>.
+    <p style="margin:0;font-size:13px;color:#5F5F5B;line-height:1.6;text-align:center;">
+      Need help? Reply to this email or contact <a href="mailto:contact@metalyzi.co.uk" style="color:#081430;text-decoration:underline;">contact@metalyzi.co.uk</a>.
     </p>
   `)
   return sendBrevoEmail(params.userEmail, "⚠ Action Required — Metalyzi Payment Failed", html)
@@ -228,22 +228,22 @@ export async function sendCancellationEmail(params: {
   const html = baseTemplate(`
     ${logoBlock()}
 
-    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#ffffff;line-height:1.3;text-align:center;">
+    <h1 style="margin:0 0 12px;font-size:22px;font-weight:700;color:#081430;line-height:1.3;text-align:center;">
       Subscription cancelled
     </h1>
-    <p style="margin:0 0 18px;font-size:15px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 18px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       Your Metalyzi Pro subscription has been cancelled. You'll keep Pro
       access until the end of your current billing period — after that,
       you'll move back to the Free tier (3 analyses/month).
     </p>
-    <p style="margin:0 0 24px;font-size:14px;color:#9ca3af;line-height:1.7;text-align:center;">
+    <p style="margin:0 0 24px;font-size:14px;color:#5F5F5B;line-height:1.7;text-align:center;">
       We'd love to hear what didn't work for you — hit reply to let us
       know. Your feedback genuinely helps us improve.
     </p>
 
     ${primaryCta("Reactivate Pro →", `${SITE_URL}/pricing`)}
 
-    <p style="margin:0;font-size:12px;color:#4b5563;line-height:1.6;text-align:center;">
+    <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       You can resubscribe any time from the pricing page.
     </p>
   `)

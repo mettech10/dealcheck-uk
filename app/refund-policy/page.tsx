@@ -18,7 +18,7 @@ export default function RefundPolicyPage() {
         1. Overview
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        Metusa Property Ltd, trading as Metalyzi (company number 15651934,
+        Metusa Ltd, trading as Metalyzi (company number 16700888,
         registered in England and Wales), is committed to fair and transparent
         refund practices. This policy explains when and how you can request a
         refund for purchases made through our platform at{" "}
@@ -234,10 +234,10 @@ export default function RefundPolicyPage() {
       </p>
       <ul className="mb-4 list-none pl-0">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company:</strong> Metusa Property Ltd, trading as Metalyzi
+          <strong>Company:</strong> Metusa Ltd, trading as Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company Number:</strong> 15651934 (registered in England and
+          <strong>Company Number:</strong> 16700888 (registered in England and
           Wales)
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">

@@ -94,14 +94,14 @@ export function AIRefurbEstimator({
             )}
           </p>
         </div>
-        <span className="shrink-0 rounded-md border border-border/50 bg-muted/40 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        <span className="shrink-0 rounded-full bg-quiet px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
           {analysis.conditionConfidence} confidence
         </span>
       </CardHeader>
 
       <CardContent className="flex flex-col gap-0 p-0">
         {/* ── Condition detected ────────────────────────────────────── */}
-        <div className="border-b border-border/40 bg-muted/20 px-6 py-4">
+        <div className="border-b border-border px-6 py-4">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
             Condition detected from photos
           </p>
@@ -125,7 +125,7 @@ export function AIRefurbEstimator({
               {analysis.redFlags.map((flag, i) => (
                 <div
                   key={i}
-                  className="flex gap-3 rounded-lg border border-border/40 bg-muted/20 p-3"
+                  className="flex gap-3 border-b border-border py-3"
                 >
                   <span
                     className={`mt-1.5 size-2 shrink-0 rounded-full ${
@@ -156,7 +156,7 @@ export function AIRefurbEstimator({
           <span className="text-sm font-semibold text-foreground">
             Room-by-room breakdown
           </span>
-          <div className="flex rounded-lg border border-border/50 bg-muted/30 p-0.5">
+          <div className="flex gap-0.5 rounded-full bg-quiet p-[3px]">
             {(
               [
                 ["essential", "Essential only"],
@@ -261,7 +261,7 @@ export function AIRefurbEstimator({
         </div>
 
         {/* ── Totals + recommendation ───────────────────────────────── */}
-        <div className="border-t border-border/40 bg-muted/20 px-6 py-5">
+        <div className="border-t border-border px-6 py-5">
           <div className="mb-4 grid grid-cols-3 gap-4 text-center">
             {[
               { label: "Conservative", value: totals.low },
@@ -285,7 +285,7 @@ export function AIRefurbEstimator({
             ))}
           </div>
 
-          <div className="rounded-lg border border-border/40 bg-card/60 px-4 py-3">
+          <div className="border-t border-foreground pt-3">
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               Strategy recommendation
             </p>

@@ -17,9 +17,9 @@ export default function DisclaimerPage() {
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         This disclaimer applies to all services, content, analysis, and
         information provided by{" "}
-        <strong className="text-foreground">Metusa Property Ltd</strong>,
+        <strong className="text-foreground">Metusa Ltd</strong>,
         trading as <strong className="text-foreground">Metalyzi</strong>{" "}
-        (company number 15651934, registered in England and Wales), whose
+        (company number 16700888, registered in England and Wales), whose
         registered address is 9D Worrall Street, Salford, Manchester, M5 4TZ
         (&quot;we&quot;, &quot;us&quot;, &quot;our&quot;, or
         &quot;Metalyzi&quot;). By using our website at{" "}
@@ -60,7 +60,7 @@ export default function DisclaimerPage() {
         2. Not Financial Advice
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        Metusa Property Ltd is{" "}
+        Metusa Ltd is{" "}
         <strong className="text-foreground">not</strong> authorised or regulated
         by the Financial Conduct Authority (FCA). We do not hold any FCA
         permissions, and we are not listed on the FCA Register.
@@ -326,7 +326,7 @@ export default function DisclaimerPage() {
         9. Limitation of Liability
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        To the fullest extent permitted by law, Metusa Property Ltd, its
+        To the fullest extent permitted by law, Metusa Ltd, its
         directors, officers, employees, agents, and affiliates shall not be
         liable for any direct, indirect, incidental, consequential, special, or
         exemplary damages arising out of or in connection with your use of, or
@@ -367,11 +367,10 @@ export default function DisclaimerPage() {
       </p>
       <ul className="mb-4 ml-6 list-none">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">Company:</strong> Metusa Property
-          Ltd, trading as Metalyzi
+          <strong className="text-foreground">Company:</strong> Metusa Ltd, trading as Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">Company Number:</strong> 15651934
+          <strong className="text-foreground">Company Number:</strong> 16700888
           (registered in England and Wales)
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">

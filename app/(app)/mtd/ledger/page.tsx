@@ -314,7 +314,7 @@ function LedgerInner() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="text-red-600 hover:text-red-700"
+                          className="text-destructive hover:text-destructive/80"
                           onClick={() => void remove(e.id)}
                         >
                           <Trash2 className="size-3.5" />

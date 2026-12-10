@@ -230,11 +230,12 @@ export function StrategySwitcher({
   ]
 
   return (
-    <div id="strategy-switcher" className="flex scroll-mt-20 flex-col gap-2 rounded-xl border border-border/50 bg-card p-4 print:hidden">
-      <span className="text-xs font-medium text-muted-foreground">Analysing as:</span>
+    <div id="strategy-switcher" className="flex scroll-mt-20 flex-col gap-2 pt-2 print:hidden">
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5">
+      <span className="eyebrow" id="strategy-switcher-label">Strategy</span>
 
       {/* Pill toggle — horizontal scroll on mobile, wraps on desktop */}
-      <div className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      <div role="group" aria-labelledby="strategy-switcher-label" className="flex gap-1 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {STRATEGY_ORDER.map((s) => {
           const meta = STRATEGY_META[s]
           const isCurrent = s === current
@@ -246,12 +247,13 @@ export function StrategySwitcher({
               disabled={isDev || isSwitching}
               title={isDev ? "Use the full form for development schemes" : undefined}
               onClick={() => openModal(s)}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              aria-pressed={isCurrent}
+              className={`inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors duration-200 ${
                 isCurrent
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "bg-primary text-primary-foreground"
                   : isDev
-                  ? "cursor-not-allowed border-border/40 text-muted-foreground/40"
-                  : "border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                  ? "cursor-not-allowed text-muted-foreground/50"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {meta.label}
@@ -259,10 +261,11 @@ export function StrategySwitcher({
           )
         })}
       </div>
+      </div>
 
-      <p className="text-xs text-muted-foreground">
-        Currently: <span className="font-medium text-foreground">{STRATEGY_META[current].fullName}</span>
-        {" — pick another to re-analyse this property."}
+      <p className="text-[13px] text-muted-foreground">
+        Analysing as <span className="font-semibold text-foreground">{STRATEGY_META[current].fullName}</span>.
+        {" Pick another to re-analyse this property."}
       </p>
 
       {/* Back breadcrumb */}
@@ -270,7 +273,7 @@ export function StrategySwitcher({
         <button
           type="button"
           onClick={onBack}
-          className="w-fit text-xs font-medium text-primary hover:underline"
+          className="w-fit text-[13px] font-semibold text-foreground underline underline-offset-[3px]"
         >
           ← Back to {STRATEGY_META[backStrategy].label} analysis
         </button>
@@ -279,12 +282,12 @@ export function StrategySwitcher({
       {/* ── Mini-form modal ── full-screen on mobile, centred on desktop ── */}
       {target && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4">
-          <div className="flex max-h-[100dvh] w-full flex-col overflow-y-auto rounded-t-2xl bg-card p-6 shadow-xl sm:max-h-[90vh] sm:max-w-md sm:rounded-2xl">
+          <div className="flex max-h-[100dvh] w-full flex-col overflow-y-auto rounded-t-[20px] bg-popover p-6 sm:max-h-[90vh] sm:max-w-md sm:rounded-[20px]">
             <div className="mb-3 flex items-start justify-between gap-2">
-              <h3 className="text-lg font-semibold text-foreground">
+              <h3 className="font-heading text-xl font-extrabold tracking-[-0.02em] text-foreground">
                 Switch to {STRATEGY_META[target].fullName} Analysis
               </h3>
-              <button type="button" onClick={closeModal} className="text-muted-foreground hover:text-foreground">
+              <button type="button" onClick={closeModal} aria-label="Close" className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-quiet hover:text-foreground">
                 <X className="size-5" />
               </button>
             </div>
@@ -297,7 +300,7 @@ export function StrategySwitcher({
               {STRATEGY_FIELDS[target].map((f) => (
                 <label key={f.key as string} className="flex flex-col gap-1">
                   <span className="text-sm font-medium text-foreground">{f.label}</span>
-                  <div className="flex items-center gap-1 rounded-lg border border-border/60 bg-background px-3 py-2 focus-within:border-primary">
+                  <div className="flex items-center gap-1 border-b border-input py-2 focus-within:border-foreground">
                     {f.prefix && <span className="text-sm text-muted-foreground">{f.prefix}</span>}
                     <input
                       type="number"
@@ -326,7 +329,7 @@ export function StrategySwitcher({
                           setInputs((prev) => ({ ...prev, [f.key as string]: f.estimate!.value(data) }))
                           if (f.key === "arv") setArvSource("assumed")
                         }}
-                        className="font-medium text-primary hover:underline"
+                        className="font-semibold text-foreground underline underline-offset-[3px]"
                       >
                         Use estimate ({f.estimate.note})
                       </button>
@@ -345,7 +348,7 @@ export function StrategySwitcher({
             </div>
 
             {/* Reassurance — carried-over base data */}
-            <div className="mt-4 rounded-lg border border-border/40 bg-muted/30 p-3">
+            <div className="mt-5 border-t border-border pt-3">
               <p className="mb-1.5 text-xs font-medium text-muted-foreground">Everything else carried over:</p>
               <ul className="flex flex-col gap-1">
                 {reassurance.map(([k, v]) => (
@@ -362,14 +365,14 @@ export function StrategySwitcher({
                 type="button"
                 onClick={submit}
                 disabled={isSwitching}
-                className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
+                className="min-h-12 flex-1 rounded-full bg-cta px-[22px] text-sm font-bold text-cta-foreground transition-colors hover:bg-cta-hover disabled:opacity-60"
               >
                 Analyse as {STRATEGY_META[target].label} →
               </button>
               <button
                 type="button"
                 onClick={closeModal}
-                className="rounded-lg border border-border/60 px-4 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+                className="min-h-12 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
               >
                 Cancel
               </button>

@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2.5">
             <Image
-              src="/logo-navy.png"
+              src="/logo-mark-navy.png"
               alt="Metalyzi Logo"
               width={28}
               height={28}
@@ -86,9 +86,9 @@ export default function ResetPasswordPage() {
         <div className="w-full max-w-md">
           {/* Header */}
           <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-primary/10">
+            <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-xl bg-quiet">
               <Image
-                src="/logo-navy.png"
+                src="/logo-mark-navy.png"
                 alt="Metalyzi Logo"
                 width={40}
                 height={40}
@@ -112,7 +112,7 @@ export default function ResetPasswordPage() {
 
           {success ? (
             <div className="rounded-lg border border-border/50 bg-card px-6 py-5 text-center">
-              <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-primary/10">
+              <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-quiet">
                 <CheckCircle2 className="size-5 text-primary" />
               </div>
               <p className="mb-4 text-sm font-medium text-foreground">

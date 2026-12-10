@@ -48,7 +48,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
         aria-label="Open tools menu"
         aria-expanded={open}
         data-app-menu
-        className="fixed left-3 top-3 z-30 inline-flex size-9 items-center justify-center rounded-md border border-border/60 bg-background/95 text-foreground shadow-sm backdrop-blur lg:hidden print:hidden"
+        className="fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-quiet text-foreground backdrop-blur lg:hidden print:hidden dark:size-9 dark:rounded-md dark:border dark:border-border/60 dark:bg-background/95"
       >
         <Menu className="size-4" />
       </button>

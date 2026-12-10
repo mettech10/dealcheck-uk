@@ -12,7 +12,7 @@ export const metadata = {
 export default function UnsubscribedPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-6">
-      <div className="w-full max-w-md rounded-xl border border-border bg-card p-8 text-center shadow-lg">
+      <div className="w-full max-w-md rounded-[20px] border border-border bg-card p-8 text-center">
         <CheckCircle2 className="mx-auto mb-4 size-10 text-teal-500" />
         <h1 className="mb-2 text-xl font-bold text-foreground">
           You&apos;re unsubscribed

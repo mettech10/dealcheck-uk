@@ -368,7 +368,7 @@ export function PersonalVsLtdCalculator({
 
       <header className="flex flex-col gap-3">
         <div className="flex items-start gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-quiet text-primary">
             <Scale className="size-6" />
           </div>
           <div className="flex flex-col gap-1">
@@ -381,7 +381,7 @@ export function PersonalVsLtdCalculator({
             </p>
             <div className="mt-1 flex flex-wrap gap-1.5">
               <Badge variant="outline" className="w-fit gap-1 text-xs">
-                <CheckCircle2 className="size-3 text-emerald-500" />
+                <CheckCircle2 className="size-3 text-success" />
                 {LTD_CO_RATES_LABEL} England &amp; NI rates
               </Badge>
               <Badge variant="outline" className="w-fit text-xs">
@@ -535,7 +535,7 @@ export function PersonalVsLtdCalculator({
                       key={opt.v}
                       className={`flex cursor-pointer items-center gap-3 rounded-md border p-3 text-sm transition-colors ${
                         fields.region === opt.v
-                          ? "border-primary/60 bg-primary/5"
+                          ? "border-foreground "
                           : "border-border/40 hover:border-border/80"
                       }`}
                     >
@@ -901,7 +901,7 @@ function DisclaimerWall({
       aria-labelledby="ltd-co-disclaimer-title"
       aria-modal="true"
     >
-      <Card className="relative z-[10051] w-full max-w-2xl border-primary/40 shadow-xl">
+      <Card className="relative z-[10051] w-full max-w-2xl border-foreground shadow-xl">
         <CardHeader>
           <CardTitle id="ltd-co-disclaimer-title" className="text-lg">
             Before you use this calculator

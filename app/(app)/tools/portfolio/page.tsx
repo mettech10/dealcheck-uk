@@ -221,8 +221,8 @@ export default function PortfolioPage() {
 
       {/* ── Upgrade prompt (when cap hit) ──────────────────── */}
       {upgradePrompt && (
-        <div className="flex items-start gap-3 rounded-lg border border-amber-500/40 bg-amber-500/5 p-4">
-          <Sparkles className="mt-0.5 size-5 text-amber-500" />
+        <div className="flex items-start gap-3 border-l-2 border-warning py-1 pl-4">
+          <Sparkles className="mt-0.5 size-5 text-warning" />
           <div className="flex-1">
             <div className="font-semibold text-foreground">Free limit reached</div>
             <div className="text-sm text-muted-foreground">{upgradePrompt}</div>
@@ -313,7 +313,7 @@ function StatTile({
   colour?: "emerald" | "red"
 }) {
   const colourClass = colour === "emerald" ? "text-emerald-600 dark:text-emerald-400"
-    : colour === "red" ? "text-red-600 dark:text-red-400"
+    : colour === "red" ? "text-destructive dark:text-red-400"
     : "text-foreground"
   return (
     <Card className="flex flex-col gap-1 p-4">
@@ -352,7 +352,7 @@ function PropertyCard({
             </CardDescription>
           </div>
           {p.strategy && (
-            <span className="inline-flex items-center rounded-full border border-primary/30 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+            <span className="inline-flex items-center rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold text-primary">
               {p.strategy}
             </span>
           )}
@@ -384,7 +384,7 @@ function PropertyCard({
           <div className="text-xs text-muted-foreground">
             Purchased {new Date(p.purchase_date).toLocaleDateString("en-GB", { month: "short", year: "numeric" })} · {formatCurrency(p.purchase_price)}
             {m.equityGain !== 0 && (
-              <span className={m.equityGain > 0 ? " text-emerald-600 dark:text-emerald-400" : " text-red-600 dark:text-red-400"}>
+              <span className={m.equityGain > 0 ? " text-emerald-600 dark:text-emerald-400" : " text-destructive dark:text-red-400"}>
                 {" "}· {m.equityGain > 0 ? "+" : ""}{formatCurrency(m.equityGain)} ({formatPct(m.equityGainPct, 1)})
               </span>
             )}
@@ -407,7 +407,7 @@ function PropertyCard({
           <Button size="sm" variant="ghost" asChild>
             <Link href={`/analyse?postcode=${encodeURIComponent(p.postcode || "")}`}>Analyse Again</Link>
           </Button>
-          <Button size="sm" variant="ghost" onClick={onRemove} className="ml-auto gap-1.5 text-red-600 hover:text-red-700">
+          <Button size="sm" variant="ghost" onClick={onRemove} className="ml-auto gap-1.5 text-destructive hover:text-destructive/80">
             <Trash2 className="size-3.5" />
             Remove
           </Button>
@@ -420,7 +420,7 @@ function PropertyCard({
 function KV({ k, v, tone }: { k: string; v: string; tone?: "good" | "bad" }) {
   const colour =
     tone === "good" ? "text-emerald-600 dark:text-emerald-400 font-semibold"
-    : tone === "bad" ? "text-red-600 dark:text-red-400 font-semibold"
+    : tone === "bad" ? "text-destructive dark:text-red-400 font-semibold"
     : "text-foreground font-medium"
   return (
     <div className="flex items-baseline justify-between">
@@ -624,7 +624,7 @@ function PropertyModal({
           </Tabs>
 
           {/* Live preview */}
-          <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-primary/30 bg-primary/5 p-3 text-xs sm:grid-cols-4">
+          <div className="mt-4 grid grid-cols-2 gap-2 border-l-2 border-foreground py-1 pl-3 text-xs sm:grid-cols-4">
             <Preview label="Cashflow" value={`${preview.monthlyCashflow >= 0 ? "+" : ""}${formatCurrency(preview.monthlyCashflow)}/mo`} />
             <Preview label="Gross yield on cost" value={formatPct(preview.grossYieldOnCost)} />
             <Preview label="Gross yield on value" value={formatPct(preview.grossYieldOnValue)} />

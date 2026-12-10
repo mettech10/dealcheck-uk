@@ -206,8 +206,8 @@ export default async function AccountPage() {
           )}
 
           {status === "past_due" && (
-            <div className="flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-              <AlertCircle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+            <div className="flex items-start gap-2 border-l-2 border-warning py-1 pl-4 text-sm">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-warning" />
               <span className="text-foreground">
                 Your last payment failed. Update your payment method to keep your Pro access.
               </span>
@@ -370,7 +370,7 @@ function CreditHistoryRow({ entry }: { entry: HistoryEntry }) {
       </div>
       <div className="flex flex-col items-end gap-1 text-right">
         {isPro ? (
-          <span className="inline-flex items-center rounded-full bg-primary/20 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+          <span className="inline-flex items-center rounded-full bg-quiet px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
             Pro
           </span>
         ) : delta !== 0 ? (
@@ -422,10 +422,10 @@ function Pill({
   tone: "green" | "amber" | "muted" | "primary"
 }) {
   const styles: Record<typeof tone, string> = {
-    green: "bg-emerald-500/10 text-emerald-500 border-emerald-500/30",
-    amber: "bg-amber-500/10 text-amber-500 border-amber-500/30",
+    green: "bg-emerald-500/10 text-success border-emerald-500/30",
+    amber: " text-warning border-warning",
     muted: "bg-muted text-muted-foreground border-border",
-    primary: "bg-primary/10 text-primary border-primary/30",
+    primary: "bg-quiet text-primary border-primary/30",
   }
   return (
     <span

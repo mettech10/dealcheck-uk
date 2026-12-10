@@ -83,11 +83,11 @@ const money = (n: number | null | undefined) =>
 function Article4Chip({ status }: { status: string }) {
   const map: Record<string, { cls: string; label: string }> = {
     active: {
-      cls: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/30",
+      cls: "bg-red-500/10 text-destructive dark:text-red-400 border-red-500/30",
       label: "⚠ Article 4 in force",
     },
     proposed: {
-      cls: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30",
+      cls: " text-warning border-warning",
       label: "Article 4 proposed",
     },
     none: {
@@ -156,7 +156,7 @@ function ResultCard({
 
       {analysed ? (
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="rounded-md bg-primary/10 px-2 py-0.5 font-semibold text-primary">
+          <span className="rounded-full bg-quiet px-2 py-0.5 font-semibold text-foreground">
             Best as {r.best_strategy}
           </span>
           {alsoStrong.map(([k, v]) => (
@@ -195,7 +195,7 @@ function ResultCard({
       </div>
 
       {s?.missingData && s.missingData.length > 0 && (
-        <p className="flex items-start gap-1.5 text-[11px] text-amber-700 dark:text-amber-400">
+        <p className="flex items-start gap-1.5 text-[11px] text-warning">
           <AlertTriangle className="mt-0.5 size-3 shrink-0" />
           Limited area data — no {s.missingData.join(", ")}. Verify before offering.
         </p>
@@ -381,7 +381,7 @@ export default function DiscoveryPage() {
           </div>
         ) : !usage.allowed && usage.reason === "tier" ? (
           /* ── Pro upgrade prompt — no builder rendered at all ── */
-          <div className="rounded-xl border border-primary/30 bg-primary/5 p-6 text-center">
+          <div className="rounded-[20px] border border-border p-6 text-center">
             <Sparkles className="mx-auto mb-3 size-8 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">
               Deal Discovery is a Pro feature
@@ -418,7 +418,7 @@ export default function DiscoveryPage() {
                   {areas.map((a) => (
                     <span
                       key={a}
-                      className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary"
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-quiet px-3 text-xs font-semibold text-foreground"
                     >
                       {a}
                       <button type="button" onClick={() => setAreas(areas.filter((x) => x !== a))}>
@@ -569,7 +569,7 @@ export default function DiscoveryPage() {
                       onClick={() => setFilter(f)}
                       className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                         filter === f
-                          ? "border-primary bg-primary/10 text-primary"
+                          ? "border-primary bg-quiet text-primary"
                           : "border-border/60 text-muted-foreground hover:text-foreground"
                       }`}
                     >

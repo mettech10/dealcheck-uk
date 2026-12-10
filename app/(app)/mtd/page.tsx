@@ -149,7 +149,7 @@ function OverviewBody() {
             </div>
             <div className="flex flex-col gap-1.5">
               <Label>Accounting basis</Label>
-              <div className="rounded-md border border-border/50 bg-muted/30 px-3 py-2 text-sm capitalize">
+              <div className="rounded-full bg-quiet px-3 py-1.5 text-sm font-semibold capitalize">
                 {business.basis}
               </div>
             </div>
@@ -181,7 +181,7 @@ function OverviewBody() {
               {properties.map((p) => (
                 <li
                   key={p.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border/40 bg-card/40 px-3 py-2"
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-border py-3"
                 >
                   <div>
                     <div className="text-sm font-medium">{p.nickname || p.address}</div>

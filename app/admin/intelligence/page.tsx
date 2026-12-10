@@ -183,7 +183,7 @@ export default async function IntelligencePage() {
       <header>
         <h1 className="text-xl font-semibold text-white">Platform Intelligence</h1>
         <p className="mt-1 text-sm text-slate-400">
-          What Metalyzi has learned across every analysis — owned by Metusa Property Ltd, independent of the AI model.
+          What Metalyzi has learned across every analysis — owned by Metusa Ltd, independent of the AI model.
         </p>
       </header>
 

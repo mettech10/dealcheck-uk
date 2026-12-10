@@ -154,9 +154,9 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
   }
 
   return (
-    <div className="space-y-6 print-brrrr-root">
+    <div className="space-y-16 print-brrrr-root print:space-y-6">
       {/* ── Download report button (hidden in print) ──────────────── */}
-      <div className="flex items-center justify-between gap-3 no-print">
+      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
           <div className="flex items-center gap-2">
             <h2 className="text-lg font-semibold">BRRRR Deal Report</h2>
@@ -287,7 +287,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
           <CardDescription>Every pound that enters and exits the deal</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-md border">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 <SectionRow title="Phase 1 — Acquisition" />
@@ -384,7 +384,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
             <KV label="LTV" value={`${data.refinanceLTV ?? 75}%`} />
             <KV label="New loan" value={formatCurrency(refinancedMortgage)} />
             {results.brrrrRefinanceLimitedBy === "icr" && results.brrrrRefinanceLoanByLtv != null && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs leading-relaxed">
+              <div className="border-l-2 border-warning py-1 pl-3 text-xs leading-relaxed">
                 <p className="font-medium">
                   Refinance limited by ICR: loan {formatCurrency(refinancedMortgage)} (vs{" "}
                   {formatCurrency(results.brrrrRefinanceLoanByLtv)} at {data.refinanceLTV ?? 75}% LTV)
@@ -397,7 +397,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
               </div>
             )}
             {(results.brrrrRefinanceShortfall ?? 0) > 0 && (
-              <p className="rounded-md border border-red-500/40 bg-red-500/10 p-2 text-xs leading-relaxed">
+              <p className="border-l-2 border-destructive py-1 pl-3 text-xs leading-relaxed">
                 The new loan doesn&apos;t clear the purchase finance: you would top up{" "}
                 {formatCurrency(results.brrrrRefinanceShortfall ?? 0)} in cash, which is included in money left in.
               </p>
@@ -432,7 +432,7 @@ export function BRRRRResults({ data, results, backendData, onEvidence, scoreResu
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="overflow-hidden rounded-md border">
+          <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <tbody>
                 <Row label={p4IncomeLabel} value={p4Income} bold />
@@ -607,7 +607,7 @@ function HeadlineTile({
       ? "bg-warning"
       : null
   return (
-    <div className="rounded-md border bg-card p-3">
+    <div className="min-w-0 border-t border-border pt-3">
       <div className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-muted-foreground">
         {dotClass && <span className={`size-1.5 rounded-full ${dotClass}`} />}
         {label}
@@ -634,7 +634,7 @@ function JourneyStep({
   return (
     <li className="flex gap-3">
       <div
-        className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${positive ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"}`}
+        className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full ${positive ? "bg-primary text-primary-foreground" : "bg-quiet text-foreground"}`}
       >
         {icon}
       </div>
@@ -642,7 +642,7 @@ function JourneyStep({
         <div className="flex items-baseline justify-between gap-2">
           <span className="font-medium text-sm">{phase}</span>
           <span
-            className={`text-sm font-semibold ${positive ? "text-success" : ""}`}
+            className={`text-sm font-semibold ${positive ? "font-bold" : ""}`}
           >
             {positive ? "+" : ""}
             {formatCurrency(cost)}
@@ -656,10 +656,10 @@ function JourneyStep({
 
 function SectionRow({ title, highlight = false }: { title: string; highlight?: boolean }) {
   return (
-    <tr className={highlight ? "bg-primary/10" : "bg-muted/40"}>
+    <tr className={highlight ? "border-b border-foreground" : "border-b border-border"}>
       <td
         colSpan={2}
-        className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide"
+        className="pb-2 pt-5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-muted-foreground"
       >
         {title}
       </td>
@@ -683,14 +683,14 @@ function Row({
   highlight?: boolean
 }) {
   const muteClass = muted ? "text-muted-foreground" : ""
-  const rowClass = highlight ? "border-t bg-primary/5" : "border-t"
+  const rowClass = highlight ? "border-t border-foreground font-bold" : "border-t border-border"
   return (
     <tr className={rowClass}>
-      <td className={`px-3 py-2 ${muteClass}`}>
+      <td className={`py-3 pr-3 ${muteClass}`}>
         <div className={bold ? "font-medium" : ""}>{label}</div>
         {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
       </td>
-      <td className={`px-3 py-2 text-right tabular-nums ${bold ? "font-semibold" : ""} ${highlight && value >= 0 ? "text-success" : ""} ${muteClass}`}>
+      <td className={`py-3 text-right tabular-nums ${bold ? "font-semibold" : ""} ${muteClass}`}>
         {formatCurrency(value)}
       </td>
     </tr>
@@ -721,7 +721,7 @@ function ComparisonTile({
 }) {
   return (
     <div
-      className={`rounded-md border p-4 ${highlight ? "border-primary/40 bg-primary/5" : ""}`}
+      className={`rounded-[20px] border p-5 ${highlight ? "border-foreground" : "border-border"}`}
     >
       <div className="text-sm font-medium mb-2">{title}</div>
       <div className="space-y-1 text-sm">
