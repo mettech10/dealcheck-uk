@@ -135,9 +135,12 @@ describe("headline metrics", () => {
     const yaf = (r.annualCashFlow / 200000) * 100
     expect(r.yieldAfterFinance).toBeCloseTo(yaf, 1)
 
-    // 5-yr ROI: year-5 gain ÷ cash in
+    // 5-yr ROI: year-5 gain AFTER 3% selling costs ÷ cash in
     const y5 = r.fiveYearProjection.at(-1)!
-    expect(pounds(m["5-Yr ROI"].value)).toBeCloseTo((y5.totalReturn / r.totalCapitalRequired) * 100, 1)
+    const net = y5.propertyValue * 0.97 - y5.loanBalance! - r.totalCapitalRequired + y5.cumulativeCashFlow
+    expect(pounds(m["5-Yr ROI"].value)).toBeCloseTo((net / r.totalCapitalRequired) * 100, 0)
+    expect(pounds(m["5-Yr ROI"].value)).toBeLessThan((y5.totalReturn / r.totalCapitalRequired) * 100)
+    expect(m["5-Yr ROI"].sub).toContain("after 3% selling costs")
   })
 })
 

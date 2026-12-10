@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from "vitest"
-import { estimateRent, outcodeFrom, type BenchmarkRentRow } from "@/lib/deal-screener/rentEstimate"
+import { estimateRent, measuredRange, outcodeFrom, type BenchmarkRentRow } from "@/lib/deal-screener/rentEstimate"
 
 const M14: BenchmarkRentRow[] = [
   { bedrooms: null, median_monthly_rent: "950.00", lower_quartile_rent: "807.50", upper_quartile_rent: "1092.50", data_month: "2026-04" },
@@ -30,8 +30,9 @@ describe("estimateRent", () => {
     const e = await estimateRent({ postcode: "M14 6LT", bedrooms: 3 }, rows(M14))
     expect(e).toMatchObject({
       monthlyRent: 1200,
-      low: 1020,
-      high: 1380,
+      // 1020 / 1380 are exactly ±15% of the median: made up, so dropped.
+      low: null,
+      high: null,
       district: "M14",
       bedroomsUsed: 3,
       source: "voa-prms",
@@ -80,5 +81,19 @@ describe("estimateRent", () => {
       },
     )
     expect(e?.monthlyRent).toBe(700)
+  })
+})
+
+describe("measuredRange", () => {
+  test("drops a ±15% band around the median (made up at import)", () => {
+    expect(measuredRange(1200, 1020, 1380)).toEqual({ low: null, high: null })
+    expect(measuredRange(950, 808, 1093)).toEqual({ low: null, high: null })
+  })
+  test("keeps a range that isn't the synthetic pattern", () => {
+    expect(measuredRange(1100, 900, 1300)).toEqual({ low: 900, high: 1300 })
+  })
+  test("missing or inverted values give no range", () => {
+    expect(measuredRange(1000, null, 1200)).toEqual({ low: null, high: null })
+    expect(measuredRange(1000, 1200, 900)).toEqual({ low: null, high: null })
   })
 })

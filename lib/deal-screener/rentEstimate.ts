@@ -4,7 +4,10 @@
  * Competing extensions pre-fill rent; the screener used to make users type
  * it. This estimates from open data instead of scraping the listing:
  *   1. postcode_benchmarks — VOA private rental market statistics by postcode
- *      district and bedrooms (median + quartiles). Free, 369 districts.
+ *      district and bedrooms (median). Free, 369 districts. The table's
+ *      quartile columns were filled as median × 0.85 / × 1.15 at import, not
+ *      from VOA, so a range that matches that pattern is dropped (see
+ *      measuredRange) rather than shown as a "typical range".
  *   2. PropertyData rents — district fallback, Supabase-cached for 7 days.
  * The estimate is a district median, labelled as such, and always editable.
  */
@@ -56,6 +59,22 @@ function positive(v: unknown): number | null {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : null
 }
 
+/**
+ * The quartiles only if they look measured. Rows imported with a made-up
+ * ±15% band around the median (every row as of Apr 2026) give null, so
+ * nothing shows a range the data doesn't support.
+ */
+export function measuredRange(
+  median: number,
+  low: number | null,
+  high: number | null,
+): { low: number | null; high: number | null } {
+  if (low == null || high == null || low >= high) return { low: null, high: null }
+  const synthetic =
+    Math.abs(low - Math.round(median * 0.85)) <= 1 && Math.abs(high - Math.round(median * 1.15)) <= 1
+  return synthetic ? { low: null, high: null } : { low, high }
+}
+
 function bedsLabel(beds: number | null, requested: number | null): string {
   if (beds == null) return "all property sizes"
   if (beds === 0) return "studios"
@@ -83,10 +102,12 @@ export async function estimateRent(
   if (row) {
     const used = exact ? band : null
     const month = row.data_month ?? null
+    const median = positive(row.median_monthly_rent)!
+    const range = measuredRange(median, positive(row.lower_quartile_rent), positive(row.upper_quartile_rent))
     return {
-      monthlyRent: positive(row.median_monthly_rent)!,
-      low: positive(row.lower_quartile_rent),
-      high: positive(row.upper_quartile_rent),
+      monthlyRent: median,
+      low: range.low,
+      high: range.high,
       district,
       bedroomsRequested: requested,
       bedroomsUsed: used,
