@@ -19,7 +19,7 @@ export function ConditionalFooter() {
   )
   if (hidden) return null
   return (
-    <div className={active ? "lg:pl-[228px] print:pl-0" : undefined}>
+    <div className={active ? "lg:pl-[var(--rail-gutter)] print:pl-0" : undefined}>
       <Footer />
     </div>
   )

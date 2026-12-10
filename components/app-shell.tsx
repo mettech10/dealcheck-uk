@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useLayoutEffect, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
 import { AppRail } from "@/components/app-rail"
@@ -12,22 +12,48 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
+const COLLAPSED_KEY = "mz-rail-collapsed"
+
 /**
  * Left tools rail for signed-in app pages.
  *
- * Desktop (lg+): fixed 228px column. Narrower viewports: the rail is a
- * hamburger drawer so page content keeps its width. The existing page
- * headers stay in place; this only reserves a left gutter for the button.
+ * Desktop (lg+): a floating navy panel that can collapse to icons. Its
+ * widths are the --rail-panel and --rail-gutter variables in
+ * globals.css, which the footer and beta banner also use. Narrower
+ * viewports: the rail is a drawer behind a menu button.
  */
 export function SignedInAppShell({ children }: { children: React.ReactNode }) {
   const { setActive } = useAppShell()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
 
   useLayoutEffect(() => {
     setActive(true)
-    return () => setActive(false)
+    let saved = false
+    try {
+      saved = window.localStorage.getItem(COLLAPSED_KEY) === "1"
+    } catch {}
+    setCollapsed(saved)
+    return () => {
+      setActive(false)
+      delete document.documentElement.dataset.rail
+    }
   }, [setActive])
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.rail = collapsed ? "collapsed" : "open"
+  }, [collapsed])
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((was) => {
+      const next = !was
+      try {
+        window.localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0")
+      } catch {}
+      return next
+    })
+  }, [])
 
   useEffect(() => {
     setOpen(false)
@@ -37,9 +63,9 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
     <>
       <aside
         data-app-rail-aside
-        className="fixed inset-y-0 left-0 z-40 hidden w-[228px] border-r border-sidebar-border dark:border-[#1c222b] lg:flex print:hidden"
+        className="fixed bottom-3 left-3 top-3 z-40 hidden w-[var(--rail-panel)] transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex print:hidden"
       >
-        <AppRail />
+        <AppRail collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
       </aside>
 
       <button
@@ -48,7 +74,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
         aria-label="Open tools menu"
         aria-expanded={open}
         data-app-menu
-        className="fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-quiet text-foreground backdrop-blur lg:hidden print:hidden dark:size-9 dark:rounded-md dark:border dark:border-border/60 dark:bg-background/95"
+        className="fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-[#081430] text-white lg:hidden print:hidden"
       >
         <Menu className="size-4" />
       </button>
@@ -56,7 +82,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent
           side="left"
-          className="w-[228px] max-w-[228px] gap-0 border-sidebar-border bg-sidebar p-0 sm:max-w-[228px] dark:border-[#1c222b] dark:bg-[#06090f] [&>button]:hidden"
+          className="w-[264px] max-w-[264px] gap-0 border-0 bg-transparent p-2 sm:max-w-[264px] [&>button]:hidden"
         >
           <SheetTitle className="sr-only">Platform tools</SheetTitle>
           <SheetDescription className="sr-only">
@@ -66,7 +92,10 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
         </SheetContent>
       </Sheet>
 
-      <div data-app-shell className="min-w-0 max-lg:pl-14 lg:pl-[228px] print:!pl-0">
+      <div
+        data-app-shell
+        className="min-w-0 transition-[padding] duration-200 ease-out motion-reduce:transition-none max-lg:pl-14 lg:pl-[var(--rail-gutter)] print:!pl-0"
+      >
         {children}
       </div>
     </>
