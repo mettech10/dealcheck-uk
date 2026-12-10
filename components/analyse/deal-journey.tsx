@@ -10,6 +10,7 @@
 
 import type { CalculationResults, PropertyFormData } from "@/lib/types"
 import { formatCurrency, formatPercent } from "@/lib/calculations"
+import { acquisitionBreakdown, financeRows, type MoneyRow } from "@/lib/resultSummary"
 
 interface Phase {
   title: string
@@ -185,7 +186,14 @@ function journeyFor(
         {
           title: "Rent",
           value: `${gbp(results.monthlyIncome)} pcm`,
-          detail: `${rooms ? `${rooms} rooms. ` : ""}${cashFlowNote}`,
+          detail: [
+            rooms ? `${rooms} rooms` : null,
+            data.voidWeeks > 0 ? "after voids" : null,
+          ]
+            .filter(Boolean)
+            .join(", ")
+            .replace(/^./, (c) => c.toUpperCase())
+            .concat(rooms || data.voidWeeks > 0 ? ". " : "", cashFlowNote),
         },
       ]
       if (y5) {
@@ -207,6 +215,42 @@ function journeyFor(
   }
 }
 
+function MoneyList({
+  title,
+  rows,
+  total,
+}: {
+  title: string
+  rows: MoneyRow[]
+  total?: { label: string; value: number }
+}) {
+  return (
+    <div className="min-w-0">
+      <h3 className="font-heading text-lg font-bold tracking-[-0.02em]">{title}</h3>
+      <dl className="mt-3">
+        {rows.map((r) => (
+          <div
+            key={r.label}
+            className="num flex items-baseline justify-between gap-4 border-b border-white/10 py-2.5 text-[14.5px]"
+          >
+            <dt className="min-w-0 text-band-muted">
+              {r.label}
+              {r.note && <span className="block text-[12.5px] text-band-muted/80">{r.note}</span>}
+            </dt>
+            <dd className="shrink-0 font-semibold">{r.value === null ? "Not provided" : gbp(r.value)}</dd>
+          </div>
+        ))}
+        {total && (
+          <div className="num flex items-baseline justify-between gap-4 pt-3 text-[15px]">
+            <dt className="font-bold">{total.label}</dt>
+            <dd className="font-heading text-lg font-extrabold">{gbp(total.value)}</dd>
+          </div>
+        )}
+      </dl>
+    </div>
+  )
+}
+
 export function DealJourneyBand({
   data,
   results,
@@ -217,6 +261,9 @@ export function DealJourneyBand({
   const journey = journeyFor(data, results)
   if (!journey || journey.phases.length === 0) return null
   const { phases, summary } = journey
+  // BTL and HMO: itemise every pound so the costs add up to Total Acquisition.
+  const itemised = data.investmentType === "btl" || data.investmentType === "hmo"
+  const buying = itemised ? acquisitionBreakdown(data, results) : null
   // The travelling dot is timed for four phases.
   const animated = phases.length === 4
 
@@ -282,6 +329,17 @@ export function DealJourneyBand({
           </div>
         ))}
       </div>
+
+      {buying && (
+        <div className="mt-10 grid grid-cols-1 gap-10 border-t border-white/10 pt-8 min-[821px]:grid-cols-2">
+          <MoneyList
+            title="Money in: buying"
+            rows={buying.rows}
+            total={{ label: "Total acquisition", value: buying.total }}
+          />
+          <MoneyList title="Money in: finance" rows={financeRows(data, results)} />
+        </div>
+      )}
     </section>
   )
 }

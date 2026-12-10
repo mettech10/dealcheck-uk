@@ -20,7 +20,7 @@ import type {
   PropertyFormData,
 } from "@/lib/types"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
-import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import { isRoomLetDeal, roomEvidenceFromResponse, type DealPdfEvidence } from "@/lib/pdfEvidence"
 import { checkArticle4 } from "@/lib/article4-service"
 
 /**
@@ -130,6 +130,12 @@ export async function POST(request: Request) {
   // forwarding the caller's auth cookie, so PDF numbers still match what
   // the page would show.
   const evidence: DealPdfEvidence = { ...(body.evidence ?? {}) }
+  // An HMO is let by the room: whole-property lets are never its evidence.
+  const roomLet = isRoomLetDeal(data)
+  if (roomLet) {
+    delete evidence.rentalComps
+    delete evidence.rentalSummary
+  }
   const origin = new URL(request.url).origin
   const cookie = request.headers.get("cookie") ?? ""
   const postJson = async (
@@ -153,9 +159,24 @@ export async function POST(request: Request) {
 
   if (data.postcode) {
     await Promise.all([
-      // Rental comparables (the sidebar Rental tab data)
+      // HMO room rents — the rental evidence for room-let deals.
       (async () => {
-        if (evidence.rentalComps?.length) return
+        if (!roomLet || evidence.roomComps?.length || evidence.roomSummary?.length) return
+        const json = await postJson(
+          "/api/comparables/spareroom",
+          { postcode: data.postcode, maxResults: 12 },
+          60000,
+        )
+        const { roomComps, roomSummary } = roomEvidenceFromResponse(json)
+        if (roomComps.length || roomSummary.length) {
+          evidence.roomComps = roomComps.slice(0, 9)
+          evidence.roomSummary = roomSummary
+          console.log(`[DEAL-PDF] backfilled ${roomComps.length} room comps`)
+        }
+      })(),
+      // Whole-property rental comparables (BTL and other single lets).
+      (async () => {
+        if (roomLet || evidence.rentalComps?.length) return
         const json = await postJson(
           "/api/comparables/rental-listings",
           {

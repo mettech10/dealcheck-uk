@@ -12,7 +12,6 @@ import { AnalysisResults } from "@/components/analyse/analysis-results"
 import { RecentDeals } from "@/components/analyse/recent-deals"
 import { PropertyListingCard } from "@/components/analyse/property-listing-card"
 import { UpgradeModal, type UpgradeReason } from "@/components/UpgradeModal"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useUserPermissions } from "@/lib/useUserPermissions"
 import { useAnalysisAccess } from "@/lib/useAnalysisAccess"
 // useCreditGate hook is NOT imported here — pulling the gate logic
@@ -39,13 +38,12 @@ import {
   ClipboardEdit,
   Loader2,
   ExternalLink,
-  FileDown,
   FileUp,
   AlertTriangle,
   X,
-  Share2,
   Search,
 } from "lucide-react"
+import { ResultsToolbar } from "@/components/analyse/results-toolbar"
 import { DealShareModal } from "@/components/analyse/deal-share-modal"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
@@ -124,14 +122,6 @@ function detectRentalListing(
 }
 
 // Compact strategy badge metadata for the results toolbar (Feature B).
-const STRATEGY_BADGE: Record<InvestmentType, { icon: string; label: string }> = {
-  btl: { icon: "🏠", label: "BTL" },
-  hmo: { icon: "🏘", label: "HMO" },
-  brr: { icon: "🔄", label: "BRRRR" },
-  flip: { icon: "🔨", label: "Flip" },
-  r2sa: { icon: "🌟", label: "SA" },
-  development: { icon: "🏗", label: "Development" },
-}
 
 // Helper to format analysis results from backend
 // overridePostcode: use the user's actual form postcode instead of any AI-hallucinated one
@@ -1467,292 +1457,135 @@ function AnalysePage() {
   // and we don't tear down state when the overlay lifts.
   const showOverlay = loadingTracker.active && !loadingTracker.isFullyLoaded
 
-  // Results actions (PDF, save, share). Rendered in the results header
-  // when full results show; same buttons and handlers as before.
+  // ── Results actions ─────────────────────────────────────────────────
+  // Three buttons only: New Analysis · Save Deal · Download Deal Package.
+  // Share Deal lives in Save Deal's menu; Save as PDF and Share PDF live in
+  // Download Deal Package's menu. Same handlers and access rules as before.
+  const downloadDealPackage = async () => {
+    setPdfGenerating(true)
+    try {
+      const pdf = await generateDealPdfBlob()
+      if (!pdf) return
+      const url = URL.createObjectURL(pdf.blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = pdf.filename
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PDF generation failed — please try again.")
+    } finally {
+      setPdfGenerating(false)
+    }
+  }
+
+  // Share the Deal Package PDF through the system share sheet (email,
+  // WhatsApp, AirDrop…). Falls back to a download when the browser can't
+  // share files.
+  const shareDealPackage = async () => {
+    if (!formData) return
+    setPdfSharing(true)
+    try {
+      const pdf = await generateDealPdfBlob()
+      if (!pdf) return
+      const file = new File([pdf.blob], pdf.filename, { type: "application/pdf" })
+      if (typeof navigator !== "undefined" && navigator.canShare?.({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: "Metalyzi Deal Package",
+            text: `Deal analysis — ${formData.address || formData.postcode || "property"}`,
+          })
+          return
+        } catch (shareErr) {
+          // User closed the share sheet — done, no fallback.
+          if ((shareErr as DOMException)?.name === "AbortError") return
+          // Any other share failure → download fallback below.
+        }
+      }
+      const url = URL.createObjectURL(pdf.blob)
+      const a = document.createElement("a")
+      a.href = url
+      a.download = pdf.filename
+      a.click()
+      URL.revokeObjectURL(url)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "PDF share failed — please try again.")
+    } finally {
+      setPdfSharing(false)
+    }
+  }
+
+  // Save Deal — primary unlock signal is runAccessLevel (the credit type
+  // spent at run time). Falls back to the older per-deal binding paths for
+  // the historical "floating credit granted after analysis" case. Last
+  // resort: upgrade modal.
+  const saveLabel = savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"
+  const saveAction: { onClick: () => void; label: string; locked?: boolean } =
+    runAccessLevel === "pro" || runAccessLevel === "credit" || userPermissions?.canSaveDeals
+      ? { onClick: persistAnalysis, label: saveLabel }
+      : access && access.floatingCredits > 0
+      ? {
+          onClick: saveAndConsumeCredit,
+          label:
+            savedThisRun || savingNow
+              ? saveLabel
+              : `Save Deal · use 1 credit (${access.floatingCredits} left)`,
+        }
+      : {
+          onClick: () => {
+            setUpgradeReason("save_deal_locked")
+            setShowUpgrade(true)
+          },
+          label: "Save Deal",
+          locked: true,
+        }
+
+  // Save this page as PDF (browser print of the results) — same access
+  // rules as before: free when this run was paid for, otherwise a credit
+  // or the upgrade modal.
+  const pagePdfAction: { onClick: () => void; label: string } =
+    runAccessLevel === "pro" || runAccessLevel === "credit" || access?.canExportPDF
+      ? { onClick: handleSavePDF, label: "Save this page as PDF" }
+      : access && access.floatingCredits > 0
+      ? {
+          onClick: consumeCreditAndExportPDF,
+          label: `Save this page as PDF · use 1 credit (${access.floatingCredits} left)`,
+        }
+      : {
+          onClick: () => {
+            setUpgradeReason("pdf_locked")
+            setShowUpgrade(true)
+          },
+          label: "Save this page as PDF (Pro)",
+        }
+
+  const showResultActions = !!(results && formData)
+  const showSave = !aiLoading && !!(results || aiText)
+
   const resultsToolbar = (
-    <div className="flex flex-wrap items-center gap-2.5">
-      <Button variant="outline" size="lg" onClick={resetAll}>
-        <ArrowLeft className="size-3.5" />
-        New Analysis
-      </Button>
-
-      {/* Share — branded PNG card, no link to the full results */}
-      {results && formData && (
-        <Button
-          variant="outline"
-          size="lg"
-          onClick={() => setShowShareModal(true)}
-          className="gap-1.5"
-        >
-          <Share2 className="size-3.5" />
-          Share Deal
-        </Button>
-      )}
-
-      {/* Deal Package — the 8-page branded PDF report. Server
-          enforces the tier gate; 401/403 opens the upgrade modal. */}
-      {results && formData && (
-        <Button
-          size="lg"
-          disabled={pdfGenerating || pdfSharing}
-          onClick={async () => {
-            setPdfGenerating(true)
-            try {
-              const pdf = await generateDealPdfBlob()
-              if (!pdf) return
-              const url = URL.createObjectURL(pdf.blob)
-              const a = document.createElement("a")
-              a.href = url
-              a.download = pdf.filename
-              a.click()
-              URL.revokeObjectURL(url)
-            } catch (err) {
-              setError(
-                err instanceof Error
-                  ? err.message
-                  : "PDF generation failed — please try again.",
-              )
-            } finally {
-              setPdfGenerating(false)
-            }
-          }}
-          className="gap-1.5"
-        >
-          {pdfGenerating ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              Generating PDF…
-            </>
-          ) : (
-            <>
-              <FileDown className="size-3.5" />
-              Download Deal Package
-            </>
-          )}
-        </Button>
-      )}
-
-      {/* Share the Deal Package PDF through the system share sheet
-          (email, WhatsApp, AirDrop…). Falls back to a download when
-          the browser can't share files. */}
-      {results && formData && (
-        <Button
-          size="lg"
-          variant="outline"
-          disabled={pdfGenerating || pdfSharing}
-          onClick={async () => {
-            setPdfSharing(true)
-            try {
-              const pdf = await generateDealPdfBlob()
-              if (!pdf) return
-              const file = new File([pdf.blob], pdf.filename, {
-                type: "application/pdf",
-              })
-              if (
-                typeof navigator !== "undefined" &&
-                navigator.canShare?.({ files: [file] })
-              ) {
-                try {
-                  await navigator.share({
-                    files: [file],
-                    title: "Metalyzi Deal Package",
-                    text: `Deal analysis — ${formData.address || formData.postcode || "property"}`,
-                  })
-                  return
-                } catch (shareErr) {
-                  // User closed the share sheet — done, no fallback.
-                  if ((shareErr as DOMException)?.name === "AbortError") return
-                  // Any other share failure → download fallback below.
-                }
-              }
-              const url = URL.createObjectURL(pdf.blob)
-              const a = document.createElement("a")
-              a.href = url
-              a.download = pdf.filename
-              a.click()
-              URL.revokeObjectURL(url)
-            } catch (err) {
-              setError(
-                err instanceof Error
-                  ? err.message
-                  : "PDF share failed — please try again.",
-              )
-            } finally {
-              setPdfSharing(false)
-            }
-          }}
-          className="gap-1.5"
-        >
-          {pdfSharing ? (
-            <>
-              <Loader2 className="size-3.5 animate-spin" />
-              Preparing PDF…
-            </>
-          ) : (
-            <>
-              <Share2 className="size-3.5" />
-              Share PDF
-            </>
-          )}
-        </Button>
-      )}
-
-      {/* Save Deal — primary unlock signal is runAccessLevel
-          (the credit type spent at run time). If the user
-          paid for this analysis (Pro or credit), save is
-          free. Falls back to the older per-deal binding
-          paths only for the historical "floating credit
-          granted after analysis" case. Last resort: upgrade
-          modal. */}
-      {!aiLoading && (results || aiText) && (
-        runAccessLevel === "pro" || runAccessLevel === "credit" ? (
-          <Button
-            variant="outline"
-            size="lg"
-            disabled={savingNow || savedThisRun}
-            onClick={persistAnalysis}
-            className="gap-1.5"
-          >
-            <FileDown className="size-3.5" />
-            {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
-          </Button>
-        ) : userPermissions && userPermissions.canSaveDeals ? (
-          <Button
-            variant="outline"
-            size="lg"
-            disabled={savingNow || savedThisRun}
-            onClick={persistAnalysis}
-            className="gap-1.5"
-          >
-            <FileDown className="size-3.5" />
-            {savedThisRun ? "Saved ✓" : savingNow ? "Saving…" : "Save Deal"}
-          </Button>
-        ) : access && access.floatingCredits > 0 ? (
-          <Button
-            variant="outline"
-            size="lg"
-            disabled={savingNow || savedThisRun}
-            onClick={saveAndConsumeCredit}
-            className="gap-1.5"
-          >
-            <FileDown className="size-3.5" />
-            {savedThisRun
-              ? "Saved ✓"
-              : savingNow
-                ? "Saving…"
-                : `Save Deal · use 1 credit (${access.floatingCredits} left)`}
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={() => {
-              setUpgradeReason("save_deal_locked")
-              setShowUpgrade(true)
-            }}
-            className="gap-1.5 border-border/40 text-muted-foreground"
-          >
-            <FileDown className="size-3.5" />
-            Save Deal
-          </Button>
-        )
-      )}
-
-      {/* Save as PDF — primary unlock signal is runAccessLevel
-          (same as Save Deal above). If the user paid for
-          this analysis (Pro or credit), PDF is free — no
-          modal, no extra click. Falls back to per-deal
-          binding paths for the legacy floating-credit case.
-          Server-side PDF gate (per-analysis access) still
-          exists but doesn't fire for the happy path now
-          that the analysis run already consumed the credit
-          to unlock everything. */}
-      {!aiLoading && (results || aiText) && (
-        runAccessLevel === "pro" || runAccessLevel === "credit" ? (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={handleSavePDF}
-            className="gap-1.5"
-          >
-            <FileDown className="size-3.5" />
-            Save as PDF
-          </Button>
-        ) : access?.canExportPDF ? (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={handleSavePDF}
-            className="gap-1.5"
-          >
-            <FileDown className="size-3.5" />
-            Save as PDF
-          </Button>
-        ) : access && access.floatingCredits > 0 ? (
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={consumeCreditAndExportPDF}
-            className="gap-1.5"
-            title={`Uses 1 of your ${access.floatingCredits} credit${access.floatingCredits === 1 ? "" : "s"}`}
-          >
-            <FileDown className="size-3.5" />
-            Use 1 credit · export PDF
-          </Button>
-        ) : (
-          // NOT disabled — a disabled <button> doesn't dispatch
-          // onClick, which previously made the locked PDF
-          // button look dead. We style it as locked-looking
-          // but keep it clickable so it opens the upgrade
-          // modal, mirroring the Save Deal locked path.
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  setUpgradeReason("pdf_locked")
-                  setShowUpgrade(true)
-                }}
-                className="gap-1.5 text-muted-foreground hover:text-foreground"
-              >
-                <FileDown className="size-3.5" />
-                Save as PDF
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              Upgrade to Pro or buy this analysis to export PDF
-            </TooltipContent>
-          </Tooltip>
-        )
-      )}
-
+    <>
+      <ResultsToolbar
+        onNewAnalysis={resetAll}
+        save={
+          showSave
+            ? { ...saveAction, disabled: !saveAction.locked && (savingNow || savedThisRun) }
+            : null
+        }
+        onShareDeal={showResultActions ? () => setShowShareModal(true) : null}
+        onDownloadPackage={showResultActions ? downloadDealPackage : null}
+        pagePdf={showSave ? pagePdfAction : null}
+        onSharePackage={showResultActions ? shareDealPackage : null}
+        pdfBusy={pdfGenerating || pdfSharing}
+        sharingPackage={pdfSharing}
+      />
       {formData?.address && !(results && formData) && (
-        <span className="text-sm text-muted-foreground">
+        <span className="mt-2.5 block text-sm text-muted-foreground">
           Showing results for{" "}
-          <span className="font-medium text-foreground">
-            {formData.address}
-          </span>
+          <span className="font-medium text-foreground">{formData.address}</span>
         </span>
       )}
-
-      {/* Strategy badge — current strategy at a glance; click jumps
-          to the full strategy switcher (Feature B). */}
-      {formData?.investmentType && (results || aiText) && (
-        <button
-          type="button"
-          onClick={() =>
-            document
-              .getElementById("strategy-switcher")
-              ?.scrollIntoView({ behavior: "smooth", block: "center" })
-          }
-          className="inline-flex min-h-12 items-center gap-1.5 rounded-full bg-quiet px-[22px] text-sm font-semibold text-foreground transition-colors hover:bg-quiet-hover"
-          title="Switch strategy"
-        >
-          {STRATEGY_BADGE[formData.investmentType]?.label}
-        </button>
-      )}
-    </div>
+    </>
   )
 
   return (

@@ -29,10 +29,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts"
-import { ArrowRight, Plus, Sparkles } from "lucide-react"
+import { ArrowRight, ChevronLeft, ChevronRight, ImageOff, Plus, Sparkles } from "lucide-react"
+import { scoreLegend, type StripMetric } from "@/lib/resultSummary"
 
 import { Button } from "@/components/ui/button"
-import { CountUp, ScoreRing } from "@/components/mz/score"
+import { ScoreRing } from "@/components/mz/score"
 import { Reveal } from "@/components/mz/reveal"
 import { ListingModal, type ScrapedListing } from "./property-listing-card"
 import type {
@@ -166,6 +167,82 @@ const PROPERTY_TYPE_LABEL: Record<string, string> = {
   commercial: "Commercial",
 }
 
+/** Main photo, 16:9, with arrows and thumbnails when there are several.
+ *  No photo → a same-size placeholder; nothing is ever substituted. */
+function PhotoHero({ images, alt }: { images: string[]; alt: string }) {
+  const [broken, setBroken] = useState<Set<string>>(new Set())
+  const photos = images.filter((src) => src && !broken.has(src))
+  const [index, setIndex] = useState(0)
+  const i = photos.length > 0 ? Math.min(index, photos.length - 1) : 0
+  const go = (d: number) => setIndex((i + d + photos.length) % photos.length)
+
+  if (photos.length === 0) {
+    return (
+      <div className="flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-[20px] border border-border bg-quiet text-muted-foreground">
+        <ImageOff className="size-6" aria-hidden />
+        <span className="text-sm font-medium">No photo available</span>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-w-0">
+      <div className="relative aspect-video w-full overflow-hidden rounded-[20px] bg-quiet">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          key={photos[i]}
+          src={photos[i]}
+          alt={alt}
+          className="size-full object-cover"
+          onError={() => setBroken((b) => new Set(b).add(photos[i]))}
+        />
+        {photos.length > 1 && (
+          <>
+            <button
+              type="button"
+              onClick={() => go(-1)}
+              aria-label="Previous photo"
+              className="absolute left-3 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground transition-colors hover:bg-background"
+            >
+              <ChevronLeft className="size-5" aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={() => go(1)}
+              aria-label="Next photo"
+              className="absolute right-3 top-1/2 inline-flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-background/90 text-foreground transition-colors hover:bg-background"
+            >
+              <ChevronRight className="size-5" aria-hidden />
+            </button>
+            <span className="num absolute bottom-3 right-3 rounded-full bg-background/90 px-2.5 py-1 text-xs font-semibold text-foreground">
+              {i + 1} / {photos.length}
+            </span>
+          </>
+        )}
+      </div>
+      {photos.length > 1 && (
+        <div className="mt-2.5 flex gap-2 overflow-x-auto pb-1">
+          {photos.slice(0, 12).map((src, k) => (
+            <button
+              key={src}
+              type="button"
+              onClick={() => setIndex(k)}
+              aria-label={`Show photo ${k + 1}`}
+              aria-current={k === i}
+              className={`h-12 w-[72px] shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
+                k === i ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100"
+              }`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt="" className="size-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 export function DealSummaryHeader({
   data,
   score,
@@ -177,10 +254,10 @@ export function DealSummaryHeader({
   data: PropertyFormData
   score: number
   label: string
-  /** Scraped listing (Rightmove/OTM) — renders the photo + View details. */
+  /** Scraped listing (Rightmove/OTM) — renders the photos + View details. */
   listing?: ScrapedListing | null
   analysedAt?: string | Date | null
-  /** PDF, save and share buttons from the page. */
+  /** New analysis, save and download buttons from the page. */
   actions?: ReactNode
 }) {
   const [showDetails, setShowDetails] = useState(false)
@@ -198,38 +275,26 @@ export function DealSummaryHeader({
 
   const address = data.address || listing?.address || ""
   const price = data.purchasePrice || listing?.price || 0
-  const thumb = listing?.images?.[0]
   const sourceLabel =
     listing?.source === "rightmove"
       ? "Rightmove"
       : listing?.source === "onthemarket"
       ? "OnTheMarket"
       : listing?.source
+  const tag =
+    "inline-flex items-center rounded-full border border-foreground px-3 py-1 text-xs font-bold uppercase tracking-[0.05em] text-foreground"
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-x-12 gap-y-7 border-b border-border pb-9 pt-8">
-      <div className="min-w-0 flex-[1_1_560px]">
-        <div className="flex min-w-0 items-start gap-5">
-          {thumb && (
-            /* eslint-disable-next-line @next/next/no-img-element */
-            <img
-              src={thumb}
-              alt={address ? `Photo of ${address}` : "Property photo"}
-              className="mt-1 hidden h-[84px] w-28 shrink-0 rounded-xl object-cover sm:block"
-              onError={(e) => {
-                ;(e.target as HTMLImageElement).style.display = "none"
-              }}
-            />
-          )}
-          <div className="min-w-0">
-            <p className="eyebrow">Deal analysis</p>
-            {address && (
-              <h1 className="mt-3 font-heading text-[clamp(30px,5vw,52px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
-                {address}
-              </h1>
-            )}
-          </div>
-        </div>
+    <header className="grid grid-cols-1 items-start gap-x-12 gap-y-7 border-b border-border pb-9 pt-8 min-[901px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <PhotoHero images={listing?.images ?? []} alt={address ? `Photo of ${address}` : "Property photo"} />
+
+      <div className="min-w-0">
+        <p className="eyebrow">Deal analysis</p>
+        {address && (
+          <h1 className="mt-3 font-heading text-[clamp(30px,4.4vw,48px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
+            {address}
+          </h1>
+        )}
         <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
           {price > 0 && (
             <>
@@ -240,9 +305,11 @@ export function DealSummaryHeader({
           {data.postcode && <>{data.postcode} · </>}
           {typeLabel}
           {data.bedrooms > 0 && <> · {data.bedrooms} bed</>}
-          {" · "}
-          {getStrategyLabel(data.investmentType)}
           {" · "}Analysed {dateLabel}
+        </p>
+        {/* Strategy tag: a label, not a button. */}
+        <p className="mt-3">
+          <span className={tag}>{getStrategyLabel(data.investmentType)}</span>
         </p>
         {listing && (
           <button
@@ -253,20 +320,26 @@ export function DealSummaryHeader({
             {sourceLabel ? `View the ${sourceLabel} listing` : "View listing details"}
           </button>
         )}
-        {actions && <div className="mt-6">{actions}</div>}
+
+        {/* AI deal score */}
+        <div className="mt-6 flex items-center gap-5">
+          <ScoreRing score={Math.round(score)} size={112} stroke={9} caption="/100" />
+          <div className="min-w-0">
+            <p className="eyebrow">AI deal score</p>
+            <span className={`mt-2 ${tag}`}>{label}</span>
+            <p className="mt-2 text-[13px] text-muted-foreground">{scoreLegend(score)}</p>
+          </div>
+        </div>
+
       </div>
 
-      {/* AI deal score */}
-      <div className="min-w-[200px] flex-none">
-        <p className="eyebrow">AI deal score</p>
-        <p className="num mt-2 font-heading text-[72px] font-extrabold leading-none tracking-[-0.05em] text-foreground">
-          <CountUp value={score} delay={300} duration={1200} />
-          <span className="ml-1 text-[22px] font-bold tracking-normal text-muted-foreground">/100</span>
-        </p>
-        <span className="mt-3 inline-flex max-w-[280px] items-center rounded-full border border-foreground px-3 py-1 text-xs font-bold uppercase tracking-[0.05em] text-foreground">
-          {label}
-        </span>
-      </div>
+      {/* Actions: one row under the hero, right-aligned on wide screens;
+          stacked full width on phones. */}
+      {actions && (
+        <div className="min-w-0 min-[901px]:col-span-2 min-[901px]:flex min-[901px]:justify-end">
+          {actions}
+        </div>
+      )}
 
       {/* Full listing details open in a modal. */}
       {showDetails && listing && (
@@ -278,13 +351,7 @@ export function DealSummaryHeader({
 
 // ── B. Key metrics strip ───────────────────────────────────────────────────
 
-export interface StripMetric {
-  label: string
-  value: string
-  sub?: string
-  /** false → destructive tint; true and undefined → plain navy */
-  positive?: boolean
-}
+export type { StripMetric } from "@/lib/resultSummary"
 
 export function KeyMetricsStrip({ items }: { items: StripMetric[] }) {
   if (items.length === 0) return null
@@ -306,6 +373,20 @@ export function KeyMetricsStrip({ items }: { items: StripMetric[] }) {
         </Reveal>
       ))}
     </div>
+  )
+}
+
+// ── Deal summary — plain sentences from this deal's own figures ────────
+
+export function DealSummaryNote({ text }: { text: string }) {
+  if (!text) return null
+  return (
+    <Reveal as="section" aria-labelledby="deal-summary-h" className="-mt-4 max-w-[760px] pb-14">
+      <h2 id="deal-summary-h" className="eyebrow">
+        Deal summary
+      </h2>
+      <p className="mt-3 text-[16px] leading-[1.65] text-foreground">{text}</p>
+    </Reveal>
   )
 }
 
