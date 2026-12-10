@@ -622,6 +622,9 @@ function AnalysePage() {
         "airroi",
         "aiAreaAnalysis",
       ])
+      // Manual runs arrive with the engine's figures already worked out in
+      // the browser, so that check is genuinely done before the request.
+      if (body.calculationResults) loadingTracker.markDone("calculations")
 
       try {
         const res = await fetch("/api/analyse", {
@@ -1455,7 +1458,20 @@ function AnalysePage() {
   // every key has resolved. The underlying page tree stays mounted
   // (invisible, not hidden) so in-flight child fetches keep running
   // and we don't tear down state when the overlay lifts.
-  const showOverlay = loadingTracker.active && !loadingTracker.isFullyLoaded
+  // Keep the cover up a moment after the last check ticks, so the finished
+  // list is seen before the results open.
+  const trackerBusy = loadingTracker.active && !loadingTracker.isFullyLoaded
+  const [overlayHold, setOverlayHold] = useState(false)
+  useEffect(() => {
+    if (trackerBusy) {
+      setOverlayHold(true)
+      return
+    }
+    if (!overlayHold) return
+    const id = setTimeout(() => setOverlayHold(false), 900)
+    return () => clearTimeout(id)
+  }, [trackerBusy, overlayHold])
+  const showOverlay = trackerBusy || (overlayHold && loadingTracker.active)
 
   // ── Results actions ─────────────────────────────────────────────────
   // Three buttons only: New Analysis · Save Deal · Download Deal Package.
@@ -1561,7 +1577,10 @@ function AnalysePage() {
         }
 
   const showResultActions = !!(results && formData)
-  const showSave = !aiLoading && !!(results || aiText)
+  // Always shown once there are results, so the buttons never jump. While
+  // the AI review is still running it is disabled (saving then would store
+  // the deal without its write-up).
+  const showSave = !!(results || aiText)
 
   const resultsToolbar = (
     <>
@@ -1569,7 +1588,10 @@ function AnalysePage() {
         onNewAnalysis={resetAll}
         save={
           showSave
-            ? { ...saveAction, disabled: !saveAction.locked && (savingNow || savedThisRun) }
+            ? {
+                ...saveAction,
+                disabled: aiLoading || (!saveAction.locked && (savingNow || savedThisRun)),
+              }
             : null
         }
         onShareDeal={showResultActions ? () => setShowShareModal(true) : null}
@@ -1590,7 +1612,14 @@ function AnalysePage() {
 
   return (
     <>
-      {showOverlay && <AnalysisLoadingOverlay />}
+      {showOverlay && (
+        <AnalysisLoadingOverlay
+          status={loadingTracker.status}
+          investmentType={formData?.investmentType}
+          address={formData?.address}
+          postcode={formData?.postcode}
+        />
+      )}
       <div
         className={`light-header-wash relative flex min-h-screen flex-col bg-background ${
           showOverlay ? "invisible" : "visible"

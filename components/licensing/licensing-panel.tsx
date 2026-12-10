@@ -264,7 +264,11 @@ function DealImpactBlock({ impact }: { impact: LicensingDealImpact }) {
       : null
   const killers = impact.killers.filter((k) => k.title || k.summary)
   const capex = impact.analyse_hooks.add_capex_lines.filter((l) => l.label || l.range_text)
-  const notes = impact.analyse_hooks.add_risk_notes.filter((n) => n.summary)
+  // The rules engine can return the same note from two rules (e.g. the
+  // Article 4 HMO note); show each once.
+  const notes = impact.analyse_hooks.add_risk_notes
+    .filter((n) => n.summary)
+    .filter((n, i, all) => all.findIndex((m) => (m.id ?? m.summary) === (n.id ?? n.summary)) === i)
   if (!killers.length && !feeLabel && !capex.length && !notes.length) return null
 
   return (

@@ -229,7 +229,7 @@ function PhotoHero({ images, alt }: { images: string[]; alt: string }) {
               onClick={() => setIndex(k)}
               aria-label={`Show photo ${k + 1}`}
               aria-current={k === i}
-              className={`h-12 w-[72px] shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
+              className={`h-10 w-[60px] shrink-0 overflow-hidden rounded-lg border-2 transition-colors ${
                 k === i ? "border-foreground" : "border-transparent opacity-70 hover:opacity-100"
               }`}
             >
@@ -285,61 +285,59 @@ export function DealSummaryHeader({
     "inline-flex items-center rounded-full border border-foreground px-3 py-1 text-xs font-bold uppercase tracking-[0.05em] text-foreground"
 
   return (
-    <header className="grid grid-cols-1 items-start gap-x-12 gap-y-7 border-b border-border pb-9 pt-8 min-[901px]:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <header className="grid grid-cols-1 items-start gap-x-10 gap-y-6 border-b border-border pb-9 pt-8 min-[901px]:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
       <PhotoHero images={listing?.images ?? []} alt={address ? `Photo of ${address}` : "Property photo"} />
 
       <div className="min-w-0">
         <p className="eyebrow">Deal analysis</p>
-        {address && (
-          <h1 className="mt-3 font-heading text-[clamp(30px,4.4vw,48px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
-            {address}
-          </h1>
-        )}
-        <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
-          {price > 0 && (
-            <>
-              <b className="num font-semibold text-foreground">{formatCurrency(price)}</b>
-              {" · "}
-            </>
-          )}
-          {data.postcode && <>{data.postcode} · </>}
-          {typeLabel}
-          {data.bedrooms > 0 && <> · {data.bedrooms} bed</>}
-          {" · "}Analysed {dateLabel}
-        </p>
-        {/* Strategy tag: a label, not a button. */}
-        <p className="mt-3">
-          <span className={tag}>{getStrategyLabel(data.investmentType)}</span>
-        </p>
-        {listing && (
-          <button
-            type="button"
-            onClick={() => setShowDetails(true)}
-            className="mt-2 inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-foreground underline underline-offset-[3px]"
-          >
-            {sourceLabel ? `View the ${sourceLabel} listing` : "View listing details"}
-          </button>
-        )}
 
-        {/* AI deal score */}
-        <div className="mt-6 flex items-center gap-5">
-          <ScoreRing score={Math.round(score)} size={112} stroke={9} caption="/100" />
-          <div className="min-w-0">
-            <p className="eyebrow">AI deal score</p>
-            <span className={`mt-2 ${tag}`}>{label}</span>
-            <p className="mt-2 text-[13px] text-muted-foreground">{scoreLegend(score)}</p>
+        {/* Address, with the score at the end of the same row. */}
+        <div className="mt-3 flex items-start justify-between gap-5">
+          <div className="min-w-0 flex-1">
+            {address && (
+              <h1 className="font-heading text-[clamp(26px,3.2vw,38px)] font-extrabold leading-[1.05] tracking-[-0.03em] text-foreground [overflow-wrap:anywhere]">
+                {address}
+              </h1>
+            )}
+            <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+              {price > 0 && (
+                <>
+                  <b className="num font-semibold text-foreground">{formatCurrency(price)}</b>
+                  {" · "}
+                </>
+              )}
+              {data.postcode && <>{data.postcode} · </>}
+              {typeLabel}
+              {data.bedrooms > 0 && <> · {data.bedrooms} bed</>}
+              {" · "}Analysed {dateLabel}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 flex-col items-center text-center" aria-label={`AI deal score ${Math.round(score)} out of 100, ${label}`}>
+            <ScoreRing score={Math.round(score)} size={84} stroke={7} caption="/100" />
+            <span className={`mt-2 ${tag} px-2.5 py-0.5 text-[10.5px]`}>{label}</span>
+            <p className="mt-1.5 whitespace-nowrap text-[11.5px] text-muted-foreground">{scoreLegend(score)}</p>
           </div>
         </div>
 
+        {/* Strategy tag (a label, not a button) and the listing link. */}
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <span className={tag}>{getStrategyLabel(data.investmentType)}</span>
+          {listing && (
+            <button
+              type="button"
+              onClick={() => setShowDetails(true)}
+              className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-foreground underline underline-offset-[3px]"
+            >
+              {sourceLabel ? `View the ${sourceLabel} listing` : "View listing details"}
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Actions: one row under the hero, right-aligned on wide screens;
-          stacked full width on phones. */}
-      {actions && (
-        <div className="min-w-0 min-[901px]:col-span-2 min-[901px]:flex min-[901px]:justify-end">
-          {actions}
-        </div>
-      )}
+      {/* Actions: one row under the photo and address, left-aligned so the
+          floating chat button never sits on top of them. Stacked on phones. */}
+      {actions && <div className="min-w-0 min-[901px]:col-span-2">{actions}</div>}
 
       {/* Full listing details open in a modal. */}
       {showDetails && listing && (
