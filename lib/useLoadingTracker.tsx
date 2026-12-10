@@ -84,7 +84,12 @@ interface TrackerContextValue {
 
 const TrackerContext = createContext<TrackerContextValue | null>(null)
 
-const SAFETY_TIMEOUT_MS = 30_000
+// The analysis call routinely takes 60–90s (Flask /ai-analyze, HMO deals
+// longest). 30s lifted the cover while the AI review was still running,
+// so results opened half-finished. The request has a 300s server cap and
+// always marks its keys done when it ends, error or not; this is only a
+// backstop for a request that never returns.
+const SAFETY_TIMEOUT_MS = 150_000
 
 export function LoadingTrackerProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>(initialStatus)
