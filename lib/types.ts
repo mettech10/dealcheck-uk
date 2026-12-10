@@ -258,6 +258,8 @@ export interface PropertyFormData {
   devSalesPeriodMonths?: number    // Post-PC marketing window (extends finance interest if > facility term)
   devAbsorptionRatePerMonth?: number // Units sold per month — used to derive sales period if not entered
   devVATApplicable?: boolean       // Info flag — new-build residential is zero-rated; commercial 20%
+  devDrawdownProfile?: "s-curve" | "linear" | "front-loaded" | "back-loaded" // construction drawdown shape (default s-curve)
+  devDrawdownUtilisationPercent?: number // overrides the profile: average % of the construction tranche drawn over the term
 
   // Projections — user-supplied assumptions
   capitalGrowthRate?: number  // annual property appreciation %, default 4

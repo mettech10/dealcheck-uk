@@ -12,9 +12,11 @@
  *  - The engine is total — every field is populated, even on missing
  *    input (fields default to 0 / empty array), so the UI never needs
  *    to conditionally render. "Enter manually" contract preserved.
- *  - Finance interest uses the industry-standard 50% average-utilisation
- *    approximation on the construction drawdown — exact only with a
- *    full month-by-month drawdown schedule, which is out of scope.
+ *  - Finance interest on the construction tranche uses an average-
+ *    utilisation factor from the drawdown profile (default S-curve,
+ *    57.5%; see DRAWDOWN_UTILISATION). The old flat 50% assumed spend
+ *    ran evenly over the whole facility term, which understates interest
+ *    because the tranche sits fully drawn while units sell.
  *  - Residual land value back-solves a 20% profit-on-cost target (the
  *    RICS "blue-book" benchmark for viability appraisals).
  */
@@ -22,6 +24,85 @@
 import type { PropertyFormData } from "./types"
 import { calculateInvestmentSDLT, sdltOptionsFrom } from "./calculations"
 import { bandFromTotal } from "./score-bands"
+
+/** How construction spend is drawn over the facility term. */
+export type DrawdownProfile =
+  | "s-curve"
+  | "linear"
+  | "front-loaded"
+  | "back-loaded"
+
+/**
+ * Average share of the construction tranche outstanding across the
+ * facility term, by profile.
+ *  - linear 0.50: spend evenly over the whole term (the old convention).
+ *  - s-curve 0.575: slow start, peak mid-build, tail, then fully drawn
+ *    while units sell. 0.55–0.60 is the usual appraisal range; we take
+ *    the midpoint.
+ *  - front-loaded 0.65 (groundworks/abnormals heavy) and back-loaded 0.45
+ *    (fit-out heavy) are rules of thumb, not market data.
+ * A user-entered `devDrawdownUtilisationPercent` overrides the profile.
+ */
+export const DRAWDOWN_UTILISATION: Record<DrawdownProfile, number> = {
+  "s-curve": 0.575,
+  linear: 0.5,
+  "front-loaded": 0.65,
+  "back-loaded": 0.45,
+}
+export const DEFAULT_DRAWDOWN_PROFILE: DrawdownProfile = "s-curve"
+
+/** Resolve the utilisation factor (0–1) and where it came from. */
+export function drawdownUtilisationFor(data: PropertyFormData): {
+  profile: DrawdownProfile | "custom"
+  factor: number
+} {
+  const custom = Number(data.devDrawdownUtilisationPercent)
+  if (data.devDrawdownUtilisationPercent != null && Number.isFinite(custom) && custom > 0) {
+    return { profile: "custom", factor: Math.min(100, custom) / 100 }
+  }
+  const profile =
+    data.devDrawdownProfile && data.devDrawdownProfile in DRAWDOWN_UTILISATION
+      ? data.devDrawdownProfile
+      : DEFAULT_DRAWDOWN_PROFILE
+  return { profile, factor: DRAWDOWN_UTILISATION[profile] }
+}
+
+/** One cell of the GDV × build-cost sensitivity grid. */
+export interface DevelopmentSensitivityCell {
+  gdvDeltaPct: number
+  buildDeltaPct: number
+  grossProfit: number
+  profitOnCost: number
+  profitOnGDV: number
+  residualLandValue: number
+}
+
+/** Steps (%) used on both axes of the sensitivity grid. */
+export const DEV_SENSITIVITY_STEPS = [-10, 0, 10] as const
+
+/**
+ * Shift the inputs the way the sensitivity tools do: GDV scales every
+ * unit's sale price; build cost scales £/m² and abnormals together, so
+ * the construction total (incl. contingency) moves by the same %;
+ * rate adds percentage points.
+ */
+export function nudgeDevelopmentInputs(
+  data: PropertyFormData,
+  { gdvPct = 0, buildPct = 0, ratePp = 0 }: { gdvPct?: number; buildPct?: number; ratePp?: number },
+): PropertyFormData {
+  const g = 1 + gdvPct / 100
+  const b = 1 + buildPct / 100
+  return {
+    ...data,
+    devUnitMix: (data.devUnitMix ?? []).map((u) => ({
+      ...u,
+      salePricePerUnit: Math.max(0, (Number(u.salePricePerUnit) || 0) * g),
+    })),
+    devBuildCostPerM2: Math.max(0, (Number(data.devBuildCostPerM2) || 0) * b),
+    devAbnormals: Math.max(0, (Number(data.devAbnormals) || 0) * b),
+    devFinanceRate: Math.max(0, (Number(data.devFinanceRate) || 0) + ratePp),
+  }
+}
 
 /** Per-unit-type GDV contribution. */
 export interface DevelopmentUnitLine {
@@ -114,6 +195,10 @@ export interface DevelopmentResult {
   financeRateUsed: number
   financeRolledUp: boolean
   financeSalesOverrunInterest: number // extra interest if sales period exceeds facility term
+  financeDay1Interest: number        // interest on the day-1 land advance (full term)
+  financeConstructionInterest: number // interest on the construction tranche (utilisation-weighted)
+  financeDrawdownProfile: DrawdownProfile | "custom"
+  financeUtilisationPercent: number  // average utilisation of the construction tranche (0–100)
 
   // ── Cost totals ─────────────────────────────────────────
   totalCostExFinance: number         // acq + construction + fees + planning + exit
@@ -146,6 +231,10 @@ export interface DevelopmentResult {
   affordableHousingTriggered: boolean
   dealScore: number                  // 0–100
   dealScoreLabel: string             // band label from lib/score-bands.ts
+
+  // ── Sensitivity (GDV × build cost, each −10/0/+10%) ─────
+  /** Rows by build-cost delta, columns by GDV delta (DEV_SENSITIVITY_STEPS). */
+  sensitivityGrid: DevelopmentSensitivityCell[][]
 }
 
 /** Round to nearest pound. */
@@ -155,11 +244,35 @@ const r2 = (n: number) => Math.round(n * 100) / 100
 
 /**
  * Main entry. Never throws — missing fields fall back to 0.
- * Returns a fully-populated DevelopmentResult.
+ * Returns a fully-populated DevelopmentResult, including the GDV ×
+ * build-cost sensitivity grid (each cell is a full recalculation).
  */
 export function calculateDevelopment(
   data: PropertyFormData,
 ): DevelopmentResult {
+  const base = calculateDevelopmentCore(data)
+  const sensitivityGrid = DEV_SENSITIVITY_STEPS.map((buildPct) =>
+    DEV_SENSITIVITY_STEPS.map((gdvPct) => {
+      const d =
+        gdvPct === 0 && buildPct === 0
+          ? base
+          : calculateDevelopmentCore(nudgeDevelopmentInputs(data, { gdvPct, buildPct }))
+      return {
+        gdvDeltaPct: gdvPct,
+        buildDeltaPct: buildPct,
+        grossProfit: d.grossProfit,
+        profitOnCost: d.profitOnCost,
+        profitOnGDV: d.profitOnGDV,
+        residualLandValue: d.residualLandValue,
+      }
+    }),
+  )
+  return { ...base, sensitivityGrid }
+}
+
+function calculateDevelopmentCore(
+  data: PropertyFormData,
+): Omit<DevelopmentResult, "sensitivityGrid"> {
   // ── 1 · Unit mix ────────────────────────────────────────
   const units = data.devUnitMix ?? []
   const unitLines: DevelopmentUnitLine[] = units.map((u) => ({
@@ -304,14 +417,16 @@ export function calculateDevelopment(
     monitoringFeeMonthly * financeTermMonths
   const financeValuationFee = Number(data.devLenderValuationFee) || 0
 
-  // Interest: day-1 draws for full term; construction tranche uses
-  // 50% avg utilisation (industry convention for dev appraisals).
+  // Interest: day-1 draws for full term; construction tranche is
+  // weighted by the drawdown profile's average utilisation.
+  const { profile: financeDrawdownProfile, factor: utilisation } =
+    drawdownUtilisationFor(data)
   const yearsTerm = financeTermMonths / 12
   const rateDecimal = financeRateUsed / 100
   const day1Interest =
     financeDay1Drawdown * rateDecimal * yearsTerm
   const constructionInterest =
-    constructionDrawdown * rateDecimal * yearsTerm * 0.5
+    constructionDrawdown * rateDecimal * yearsTerm * utilisation
   const baseFinanceInterest = day1Interest + constructionInterest
 
   // Sales overrun: if user-specified sales period exceeds remaining facility
@@ -627,6 +742,10 @@ export function calculateDevelopment(
     financeRateUsed,
     financeRolledUp,
     financeSalesOverrunInterest: r(financeSalesOverrunInterest),
+    financeDay1Interest: r(day1Interest),
+    financeConstructionInterest: r(constructionInterest),
+    financeDrawdownProfile,
+    financeUtilisationPercent: r2(utilisation * 100),
 
     // Totals
     totalCostExFinance: r(totalCostExFinance),

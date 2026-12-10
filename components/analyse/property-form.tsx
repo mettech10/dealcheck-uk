@@ -1012,6 +1012,31 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
               <FormField label="Facility Term (months)" hint="Total time: land → exit (typ. 18)">
                 <Input type="number" {...register("devFinanceTermMonths")} />
               </FormField>
+              <FormField label="Drawdown Profile" hint="How build spend is drawn. S-curve (default) averages 57.5% of the construction tranche outstanding over the term">
+                <Controller
+                  control={control}
+                  name="devDrawdownProfile"
+                  render={({ field }) => (
+                    <Select value={field.value ?? "s-curve"} onValueChange={field.onChange}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="s-curve">S-curve (57.5%)</SelectItem>
+                        <SelectItem value="linear">Linear (50%)</SelectItem>
+                        <SelectItem value="front-loaded">Front-loaded (65%)</SelectItem>
+                        <SelectItem value="back-loaded">Back-loaded (45%)</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </FormField>
+              <FormField label="Average Utilisation (optional)" hint="Overrides the profile, e.g. from your lender's cashflow. Blank = use the profile">
+                <div className="relative">
+                  <Input type="number" step="0.5" className="pr-7" placeholder="57.5" {...register("devDrawdownUtilisationPercent")} />
+                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+                </div>
+              </FormField>
               <FormField label="Exit Fee" hint="Typical 1% of facility on redemption">
                 <div className="relative">
                   <Input type="number" step="0.1" className="pr-7" {...register("devFinanceExitFeePercent")} />
