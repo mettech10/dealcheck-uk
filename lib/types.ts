@@ -104,6 +104,13 @@ export interface PropertyFormData {
   mortgageFixYears?: 2 | 5 | "variable"
   /** Lender ICR test (P2-04): 125% basic-rate/Ltd, 145% higher/additional. Default basic_rate. */
   lenderBorrowerType?: "basic_rate" | "higher_additional" | "limited_company"
+  // P2-07: purchase-mortgage costs (mortgage purchases only; BRRRR/flip/bridge model their own finance)
+  productFee?: number                 // £ (default 999) or % of loan, per productFeeType
+  productFeeType?: "flat" | "percent"
+  feeAddedToLoan?: boolean            // product fee added to the mortgage instead of paid upfront
+  brokerFee?: number
+  valuationFee?: number
+  lenderLegalFees?: number
   
   // Bridging Loan (if applicable)
   bridgingLTV?: number // loan-to-value % (typical 65-75%)
@@ -291,6 +298,8 @@ export interface CalculationResults {
   totalCapitalRequired: number
   depositAmount: number
   mortgageAmount: number
+  /** P2-07: itemised purchase-mortgage costs (mortgage purchases on BTL / HMO / SA-owned). */
+  mortgageCosts?: import("./mortgageCosts").MortgageCosts
 
   // Mortgage / Bridging Loan
   monthlyMortgagePayment: number

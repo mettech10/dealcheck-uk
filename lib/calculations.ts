@@ -6,6 +6,7 @@ import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
+import { mortgageCosts as calcMortgageCosts } from "./mortgageCosts"
 
 export interface SdltOptions {
   /** England & NI (SDLT), Scotland (LBTT + ADS) or Wales (LTT). Default England. */
@@ -341,15 +342,18 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     const depositAmount = data.purchaseType === "cash"
       ? data.purchasePrice
       : Math.round(data.purchasePrice * (data.depositPercentage / 100))
-    const mortgageAmount = data.purchaseType === "cash" ? 0 : data.purchasePrice - depositAmount
+    const baseMortgageAmount = data.purchaseType === "cash" ? 0 : data.purchasePrice - depositAmount
+    const saMortgageCosts =
+      data.purchaseType === "mortgage" ? calcMortgageCosts(data, baseMortgageAmount) : undefined
+    const mortgageAmount = baseMortgageAmount + (saMortgageCosts?.addedToLoan ?? 0)
     const setupCosts = data.saSetupCosts || 5000
 
     const monthlyMortgage = data.purchaseType === "cash"
       ? 0
       : calculateMortgagePayment(mortgageAmount, data.interestRate, data.mortgageTerm, data.mortgageType)
 
-    const totalCapitalRequired = depositAmount + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts
-    const totalPurchaseCost = data.purchasePrice + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts
+    const totalCapitalRequired = depositAmount + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts + (saMortgageCosts?.upfront ?? 0)
+    const totalPurchaseCost = data.purchasePrice + sdltAmount + data.legalFees + data.surveyCosts + data.refurbishmentBudget + setupCosts + (saMortgageCosts?.total ?? 0)
 
     const monthlyExpenses = Math.round((monthlyMortgage + monthlyOpCosts) * 100) / 100
     const monthlyCashFlow = Math.round((saRevenue - monthlyExpenses) * 100) / 100
@@ -397,6 +401,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       totalCapitalRequired,
       depositAmount,
       mortgageAmount,
+      ...(saMortgageCosts ? { mortgageCosts: saMortgageCosts } : {}),
       monthlyMortgagePayment: monthlyMortgage,
       annualMortgageCost: monthlyMortgage * 12,
       bridgingLoanDetails: undefined,
@@ -715,8 +720,17 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       ? data.purchasePrice
       : Math.round(data.purchasePrice * (data.depositPercentage / 100))
 
-  const mortgageAmount =
+  const baseMortgageAmount =
     data.purchaseType === "cash" ? 0 : data.purchasePrice - depositAmount
+
+  // P2-07: purchase-mortgage costs. Upfront fees add to capital required; a
+  // product fee added to the loan raises the balance (and interest) instead.
+  // BRRRR models its purchase/refinance finance in its own phases.
+  const purchaseMortgageCosts =
+    data.purchaseType === "mortgage" && data.investmentType !== "brr"
+      ? calcMortgageCosts(data, baseMortgageAmount)
+      : undefined
+  const mortgageAmount = baseMortgageAmount + (purchaseMortgageCosts?.addedToLoan ?? 0)
 
   // Total purchase cost
   const totalPurchaseCost =
@@ -724,7 +738,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     sdltAmount +
     data.legalFees +
     data.surveyCosts +
-    data.refurbishmentBudget
+    data.refurbishmentBudget +
+    (purchaseMortgageCosts?.total ?? 0)
 
   // Total capital required (deposit + all costs except the mortgage portion).
   // A bridged purchase adds the bridge's day-one costs below.
@@ -733,7 +748,8 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     sdltAmount +
     data.legalFees +
     data.surveyCosts +
-    data.refurbishmentBudget
+    data.refurbishmentBudget +
+    (purchaseMortgageCosts?.upfront ?? 0)
 
   // Mortgage or Bridging Loan calculations
   let monthlyMortgagePayment = 0
@@ -1178,6 +1194,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     totalCapitalRequired: finalTotalCapital,
     depositAmount,
     mortgageAmount: finalMortgageAmount,
+    ...(purchaseMortgageCosts ? { mortgageCosts: purchaseMortgageCosts } : {}),
     monthlyMortgagePayment: finalMonthlyMortgage,
     annualMortgageCost: finalAnnualMortgage,
     bridgingLoanDetails,

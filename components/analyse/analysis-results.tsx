@@ -1,6 +1,7 @@
 "use client"
 
 import { LenderCheckCard } from "./lender-check-card"
+import { PurchaseCostsCard } from "./purchase-costs-card"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { areaAnalysisContext } from "@/lib/area-analysis-context"
@@ -1896,6 +1897,8 @@ export function AnalysisResults({
       )}
 
       {/* ── SDLT Breakdown — collapsed accordion, expands to bands ──── */}
+      <PurchaseCostsCard data={data} results={results} />
+
       <LenderCheckCard data={data} results={results} />
 
       <SdltBreakdownCard

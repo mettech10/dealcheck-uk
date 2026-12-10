@@ -16,7 +16,7 @@ test("tampered client totals cannot change server results", () => {
   const result = canonicalAnalysis({ propertyData: inputs, calculationResults: { grossYield: 99, monthlyCashFlow: 99999, sdltAmount: 0 } })
   expect(result.success).toBe(true)
   if (!result.success) throw new Error(result.error)
-  expect(result.calculationResults).toMatchObject({ grossYield: 6, monthlyCashFlow: 150, sdltAmount: 11500, totalCapitalRequired: 63500 })
+  expect(result.calculationResults).toMatchObject({ grossYield: 6, monthlyCashFlow: 150, sdltAmount: 11500, totalCapitalRequired: 64499 }) // P2-07: includes the default £999 product fee
 })
 test.each([{ purchasePrice: -1 }, { interestRate: 99 }, { voidWeeks: 53 }, { monthlyRent: "not a number" }])("invalid assumptions are rejected: %j", (change) => {
   expect(canonicalAnalysis({ propertyData: { ...inputs, ...change } }).success).toBe(false)
