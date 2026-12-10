@@ -17,7 +17,7 @@
 
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
-import { openSupportChat } from "@/lib/crisp-context"
+import { openSupportChat } from "@/lib/support-context"
 import { useAppShell } from "@/components/app-shell-context"
 import { cn } from "@/lib/utils"
 
@@ -84,7 +84,7 @@ export default function BetaBanner() {
             onClick={() => openSupportChat()}
             className="font-medium text-primary underline-offset-2 hover:underline"
           >
-            reporting any issues via the chat widget
+            reporting any issues in the chat
           </button>{" "}
           →
         </span>

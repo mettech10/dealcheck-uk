@@ -7,7 +7,7 @@ import { areaAnalysisContext } from "@/lib/area-analysis-context"
 import { vacancyPercent, vacancyWeeks } from "@/lib/sensitivity"
 import dynamic from "next/dynamic"
 import { createClient as createSupabaseClient } from "@/lib/supabase/client"
-import { openSupportChat } from "@/lib/crisp-context"
+import { openSupportChat } from "@/lib/support-context"
 import {
   checkArticle4,
   type Article4CheckResult,
@@ -2761,8 +2761,8 @@ export function AnalysisResults({
       {/* ── D. Analyse-another CTA band with plan/usage note ────────── */}
       <AnalyseAnotherCard onNewAnalysis={onNewAnalysis} onUpgrade={onUpgrade} />
 
-      {/* Report-an-issue — opens Crisp pre-filled with the deal
-          context so the user doesn't have to re-type which analysis
+      {/* Report-an-issue: opens the chat with the Metusa team, pre-filled
+          with the deal so the user doesn't have to re-type which analysis
           they're asking about. */}
       <div className="mt-8 flex justify-center">
         <button

@@ -39,12 +39,10 @@ const ADMIN_PATH_PREFIX = "/admin"
  * 'unsafe-eval' stays in development only — React Refresh and Turbopack HMR
  * need it; production bundles do not.
  *
- * style-src keeps 'unsafe-inline' deliberately: Next, Tailwind and Crisp all
+ * style-src keeps 'unsafe-inline' deliberately: Next and Tailwind both
  * write inline styles and there is no nonce path for them. Inline style is a
  * far smaller risk than inline script, so this is the usual trade-off.
  */
-const CRISP_ORIGIN = "https://client.crisp.chat"
-const CRISP_SOCKETS = "wss://client.relay.crisp.chat wss://stream.relay.crisp.chat"
 const CONVEX_ANALYTICS_ORIGIN = "https://aromatic-caribou-889.convex.site"
 const VERCEL_SCRIPTS = "https://va.vercel-scripts.com"
 const VERCEL_VITALS = "https://vitals.vercel-insights.com"
@@ -83,14 +81,13 @@ function buildCsp(nonce: string): string {
   const isDev = process.env.NODE_ENV !== "production"
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""} ${CRISP_ORIGIN} ${CONVEX_ANALYTICS_ORIGIN} ${VERCEL_SCRIPTS}`,
-    `style-src 'self' 'unsafe-inline' ${CRISP_ORIGIN}`,
+    `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ""} ${CONVEX_ANALYTICS_ORIGIN} ${VERCEL_SCRIPTS}`,
+    `style-src 'self' 'unsafe-inline'`,
     // blob: — client-generated share-card PNG previews
     "img-src 'self' data: blob: https:",
-    `font-src 'self' ${CRISP_ORIGIN}`,
-    // Crisp plays a notification sound on new messages.
-    `media-src 'self' ${CRISP_ORIGIN}`,
-    `connect-src 'self' https://*.supabase.co https://api.brevo.com https://r.jina.ai https://api.openai.com ${analyzerConnectSrc()} ${CRISP_ORIGIN} ${CRISP_SOCKETS} ${CONVEX_ANALYTICS_ORIGIN} ${VERCEL_VITALS} ${VERCEL_SCRIPTS} http://localhost:5000 http://127.0.0.1:5000`,
+    `font-src 'self'`,
+    `media-src 'self'`,
+    `connect-src 'self' https://*.supabase.co https://api.brevo.com https://r.jina.ai https://api.openai.com ${analyzerConnectSrc()} ${CONVEX_ANALYTICS_ORIGIN} ${VERCEL_VITALS} ${VERCEL_SCRIPTS} http://localhost:5000 http://127.0.0.1:5000`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
