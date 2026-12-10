@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useLoadingTracker } from "@/lib/useLoadingTracker"
 import {
   Card,
@@ -91,12 +91,24 @@ function extractNightlyRate(listing: AirroiListing): number {
   return typeof n === "number" && Number.isFinite(n) && n > 0 ? n : 0
 }
 
+/** AirROI area averages lifted to the Evidence panel (P3-01). */
+export interface SAMarketEvidence {
+  adr: number | null
+  occupancyPct: number | null
+  activeListings: number | null
+}
+
 interface SAComparablesProps {
   postcode: string
   bedrooms: number
+  /** Called with AirROI area averages once loaded (null when unavailable). */
+  onMarketLoaded?: (market: SAMarketEvidence | null) => void
 }
 
-export function SAComparables({ postcode, bedrooms }: SAComparablesProps) {
+export function SAComparables({ postcode, bedrooms, onMarketLoaded }: SAComparablesProps) {
+  // Ref so a new callback identity never re-triggers the fetch.
+  const onMarketLoadedRef = useRef(onMarketLoaded)
+  onMarketLoadedRef.current = onMarketLoaded
   const [listings, setListings] = useState<SAListing[]>([])
   const [summary, setSummary] = useState<SASummary | null>(null)
   const [fallbackUrl, setFallbackUrl] = useState("")
@@ -132,12 +144,23 @@ export function SAComparables({ postcode, bedrooms }: SAComparablesProps) {
         // Airroi data (may be null if API unavailable)
         setAirroiMarket(data.airroiMarket || null)
         setAirroiListings(data.airroiListings || [])
+        const m: AirroiMarket | null = data.airroiMarket || null
+        onMarketLoadedRef.current?.(
+          m
+            ? {
+                adr: m.avgNightlyRate > 0 ? Math.round(m.avgNightlyRate) : null,
+                occupancyPct: m.avgOccupancyRate > 0 ? Math.round(m.avgOccupancyRate) : null,
+                activeListings: m.totalActiveListings > 0 ? Math.round(m.totalActiveListings) : null,
+              }
+            : null,
+        )
       })
       .catch(() => {
         setFallbackUrl(
           `https://www.airbnb.co.uk/s/${district}/homes?adults=2&min_bedrooms=${bedrooms}`
         )
         setMessage("Could not fetch SA comparables")
+        onMarketLoadedRef.current?.(null)
       })
       .finally(() => {
         setLoading(false)
