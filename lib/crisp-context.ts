@@ -12,6 +12,51 @@
 
 import { Crisp } from "crisp-sdk-web"
 
+/** The last analysis this tab ran, for the Metalyzi assistant's page note. */
+let lastAnalysis: AnalysisContext | null = null
+export function getLastAnalysisContext(): AnalysisContext | null {
+  return lastAnalysis
+}
+
+/**
+ * Crisp's own bubble only comes in Crisp's preset colours, so it stays
+ * hidden: the site's chat button (components/support-agent) opens Crisp,
+ * and Crisp's window shows only while a conversation is open.
+ */
+export function hideCrispLauncher(): void {
+  if (typeof window === "undefined") return
+  try {
+    Crisp.chat.hide()
+  } catch (e) {
+    console.warn("[crisp] chat.hide failed:", e)
+  }
+}
+
+/** Tell the site's chat button when Crisp's window opens or closes. */
+const crispOpenListeners = new Set<(open: boolean) => void>()
+export function onCrispOpenChange(fn: (open: boolean) => void): () => void {
+  crispOpenListeners.add(fn)
+  return () => {
+    crispOpenListeners.delete(fn)
+  }
+}
+export function notifyCrispOpen(open: boolean): void {
+  crispOpenListeners.forEach((fn) => fn(open))
+}
+
+/** "Talk to a person": open Crisp, noting what was asked of the assistant. */
+export function handOverToCrisp(lastQuestion?: string): void {
+  if (typeof window === "undefined") return
+  try {
+    if (lastQuestion) {
+      Crisp.session.setData({ assistant_last_question: lastQuestion.slice(0, 300) })
+    }
+  } catch (e) {
+    console.warn("[crisp] setData failed:", e)
+  }
+  openSupportChat()
+}
+
 export interface AnalysisContext {
   strategy: string | null
   address: string | null
@@ -30,6 +75,7 @@ export interface AnalysisContext {
  */
 export function sendAnalysisContextToCrisp(ctx: AnalysisContext): void {
   if (typeof window === "undefined") return
+  lastAnalysis = ctx
   try {
     Crisp.session.setData({
       // setData only takes flat key/value pairs — flatten the
@@ -71,6 +117,13 @@ export function sendAnalysisContextToCrisp(ctx: AnalysisContext): void {
  */
 export function openSupportChat(prefill?: string): void {
   if (typeof window === "undefined") return
+  // The launcher may be hidden while the Metalyzi assistant owns the chat
+  // icon: show Crisp for this conversation (it hides again on close).
+  try {
+    Crisp.chat.show()
+  } catch (e) {
+    console.warn("[crisp] chat.show failed:", e)
+  }
   try {
     if (prefill) {
       Crisp.message.setMessageText(prefill)

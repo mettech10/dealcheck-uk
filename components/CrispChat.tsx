@@ -24,7 +24,8 @@
  */
 
 import { useEffect } from "react"
-import { Crisp } from "crisp-sdk-web"
+import { ChatboxColors, Crisp } from "crisp-sdk-web"
+import { hideCrispLauncher, notifyCrispOpen } from "@/lib/crisp-context"
 
 interface CreditState {
   authenticated: boolean
@@ -62,6 +63,21 @@ export default function CrispChat() {
       try {
         Crisp.configure(websiteId)
         configured = true
+        // Crisp's bubble only comes in preset colours, so the site's own
+        // chat button (components/support-agent) stands in for it. Crisp's
+        // window shows only while a conversation is open. Black is the
+        // closest preset to the site's navy for that window.
+        try {
+          Crisp.setColorTheme(ChatboxColors.Black)
+        } catch (e) {
+          console.warn("[CrispChat] setColorTheme failed:", e)
+        }
+        hideCrispLauncher()
+        Crisp.chat.onChatOpened(() => notifyCrispOpen(true))
+        Crisp.chat.onChatClosed(() => {
+          hideCrispLauncher()
+          notifyCrispOpen(false)
+        })
       } catch (e) {
         console.warn("[CrispChat] configure() failed:", e)
         return

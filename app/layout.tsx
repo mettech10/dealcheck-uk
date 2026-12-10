@@ -6,6 +6,7 @@ import { ConditionalFooter } from '@/components/conditional-footer'
 import { CookieConsent } from '@/components/cookie-consent'
 import { ConditionalAnalytics } from '@/components/conditional-analytics'
 import CrispChat from '@/components/CrispChat'
+import SupportAgent from '@/components/support-agent/SupportAgent'
 import BetaBanner from '@/components/BetaBanner'
 import { ReferralCapture } from '@/components/referral-capture'
 import { AppShellProvider } from '@/components/app-shell-context'
@@ -133,6 +134,7 @@ export default async function RootLayout({
             <ReferralCapture />
             <ConditionalAnalytics />
             <CrispChat />
+            <SupportAgent />
             <SpeedInsights />
           </AppShellProvider>
         </ThemeProvider>
