@@ -35,7 +35,7 @@ export default function TermsOfServicePage() {
       </p>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         These Terms constitute a legally binding agreement between you and Metusa
-        Property Ltd, trading as Metalyzi. Please read them carefully before
+        Ltd, trading as Metalyzi. Please read them carefully before
         using the Service.
       </p>
 
@@ -44,8 +44,8 @@ export default function TermsOfServicePage() {
         2. About Us
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        Metalyzi is a trading name of Metusa Property Ltd, a company registered
-        in England and Wales under company number 15651934. Our registered office
+        Metalyzi is a trading name of Metusa Ltd, a company registered
+        in England and Wales under company number 16700888. Our registered office
         is at 9D Worrall Street, Salford, Manchester, M5 4TZ, United Kingdom.
         You can contact us at{" "}
         <a
@@ -76,7 +76,7 @@ export default function TermsOfServicePage() {
           <strong>&quot;Service&quot;</strong> means the Metalyzi platform,
           including the website, web application, APIs, AI-powered analysis
           tools, reports, and any associated features or functionality provided
-          by Metusa Property Ltd.
+          by Metusa Ltd.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong>&quot;User&quot;</strong> (also referred to as
@@ -210,7 +210,7 @@ export default function TermsOfServicePage() {
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         <strong>
           You acknowledge and agree that any investment decision you make is
-          entirely at your own risk, and Metusa Property Ltd accepts no
+          entirely at your own risk, and Metusa Ltd accepts no
           liability for any loss or damage arising from your reliance on
           information provided by the Service.
         </strong>
@@ -323,14 +323,14 @@ export default function TermsOfServicePage() {
         not limited to text, graphics, logos, icons, images, software, code,
         algorithms, data compilations, report templates, and the overall design
         and structure of the platform, are the exclusive property of Metusa
-        Property Ltd or its licensors and are protected by United Kingdom and
+        Ltd or its licensors and are protected by United Kingdom and
         international copyright, trade mark, and other intellectual property
         laws.
       </p>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         You retain all rights to the data and information you input into the
         Service (&quot;User Data&quot;). By using the Service, you grant Metusa
-        Property Ltd a limited, non-exclusive, royalty-free licence to process
+        Ltd a limited, non-exclusive, royalty-free licence to process
         your User Data solely for the purpose of providing the Service to you.
         We will not sell, share, or otherwise disclose your User Data to third
         parties except as described in our{" "}
@@ -446,7 +446,7 @@ export default function TermsOfServicePage() {
           non-infringement.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          Metusa Property Ltd shall not be liable for any indirect, incidental,
+          Metusa Ltd shall not be liable for any indirect, incidental,
           special, consequential, or punitive damages, including but not limited
           to loss of profits, loss of data, loss of goodwill, or loss arising
           from any investment decision made in reliance on information provided
@@ -455,7 +455,7 @@ export default function TermsOfServicePage() {
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           Our total aggregate liability to you for any and all claims arising
           out of or in connection with the Service shall be limited to the total
-          amount of fees paid by you to Metusa Property Ltd in the twelve (12)
+          amount of fees paid by you to Metusa Ltd in the twelve (12)
           months immediately preceding the event giving rise to the claim.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
@@ -479,7 +479,7 @@ export default function TermsOfServicePage() {
         14. Indemnification
       </h2>
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        You agree to indemnify, defend, and hold harmless Metusa Property Ltd,
+        You agree to indemnify, defend, and hold harmless Metusa Ltd,
         its directors, officers, employees, agents, and affiliates from and
         against any and all claims, liabilities, damages, losses, costs, and
         expenses (including reasonable legal fees) arising out of or in
@@ -613,7 +613,7 @@ export default function TermsOfServicePage() {
         >
           Refund Policy
         </Link>
-        , constitute the entire agreement between you and Metusa Property Ltd
+        , constitute the entire agreement between you and Metusa Ltd
         with respect to your use of the Service. These Terms supersede all prior
         and contemporaneous agreements, proposals, representations, and
         understandings, whether oral or written, between you and us regarding
@@ -635,7 +635,7 @@ export default function TermsOfServicePage() {
       </p>
       <ul className="mb-4 list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company:</strong> Metusa Property Ltd, trading as Metalyzi
+          <strong>Company:</strong> Metusa Ltd, trading as Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong>Address:</strong> 9D Worrall Street, Salford, Manchester, M5
@@ -671,7 +671,7 @@ export default function TermsOfServicePage() {
           </a>
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Company Number:</strong> 15651934 (registered in England and
+          <strong>Company Number:</strong> 16700888 (registered in England and
           Wales)
         </li>
       </ul>

@@ -7,7 +7,7 @@
  * provider and model are chosen in ONE place (env vars), and the accumulated
  * Metalyzi intelligence is injected here — so we can swap the underlying AI
  * model without touching any calling code, and the proprietary intelligence
- * stays owned by Metusa Property Ltd regardless of which model we use.
+ * stays owned by Metusa Ltd regardless of which model we use.
  *
  * Mirrors the Python gateway in metusa-deal-analyzer/ai_gateway.py — both
  * runtimes resolve provider/model from the same env vars:

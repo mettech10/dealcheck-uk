@@ -58,7 +58,7 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col gap-1 border-t border-border pt-5 sm:flex-row sm:justify-between">
           <p>
-            &copy; {new Date().getFullYear()} Metusa Property Ltd, trading as Metalyzi. Analysis, not financial advice.
+            &copy; {new Date().getFullYear()} Metusa Ltd, trading as Metalyzi. Analysis, not financial advice.
           </p>
           <p>
             <a href="mailto:contact@metalyzi.co.uk" className="hover:text-foreground">contact@metalyzi.co.uk</a>

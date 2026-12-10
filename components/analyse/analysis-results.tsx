@@ -2790,7 +2790,7 @@ export function AnalysisResults({
         <Link href="/disclaimer" className="underline hover:text-muted-foreground">
           Full disclaimer
         </Link>{" "}
-        — Metusa Property Ltd, Company No. 15651934.
+        — Metusa Ltd, Company No. 16700888.
       </p>
     </div>
   )

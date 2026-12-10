@@ -47,7 +47,7 @@ export default function LegalPage() {
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
         This page provides an overview of the legal documents governing your use
         of Metalyzi, a property deal analysis platform operated by Metusa
-        Property Ltd. We are committed to transparency and compliance with all
+        Ltd. We are committed to transparency and compliance with all
         applicable UK laws and regulations. Please review each document carefully
         to understand your rights and obligations when using our services.
       </p>
@@ -60,13 +60,13 @@ export default function LegalPage() {
       <ul className="list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong className="text-foreground">Full company name:</strong> Metusa
-          Property Ltd
+          Ltd
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong className="text-foreground">Trading as:</strong> Metalyzi
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">Company number:</strong> 15651934,
+          <strong className="text-foreground">Company number:</strong> 16700888,
           registered in England and Wales
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
@@ -105,7 +105,7 @@ export default function LegalPage() {
       </ul>
 
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        Metusa Property Ltd is not authorised or regulated by the Financial
+        Metusa Ltd is not authorised or regulated by the Financial
         Conduct Authority (FCA). Metalyzi does not provide financial advice,
         investment recommendations, or any form of regulated financial service.
         Our platform offers analytical tools designed to assist users in
@@ -113,7 +113,7 @@ export default function LegalPage() {
       </p>
 
       <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-        As a company that processes personal data, Metusa Property Ltd is aware
+        As a company that processes personal data, Metusa Ltd is aware
         of its obligations under the UK GDPR and the Data Protection Act 2018.
         If you process personal data, registration with the Information
         Commissioner&apos;s Office (ICO) may be required. For details on our
@@ -162,8 +162,8 @@ export default function LegalPage() {
 
       <ul className="list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          Metusa Property Ltd is registered with Companies House under company
-          number 15651934.
+          Metusa Ltd is registered with Companies House under company
+          number 16700888.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           Metalyzi is <strong className="text-foreground">not</strong>{" "}
@@ -177,7 +177,7 @@ export default function LegalPage() {
           legal advice.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          Metusa Property Ltd is committed to compliance with the UK General
+          Metusa Ltd is committed to compliance with the UK General
           Data Protection Regulation (UK GDPR) and the Data Protection Act 2018.
           We implement appropriate technical and organisational measures to
           protect your personal data.
@@ -219,8 +219,7 @@ export default function LegalPage() {
           </a>
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong className="text-foreground">Post:</strong> Metusa Property
-          Ltd, 9D Worrall Street, Salford, Manchester, M5 4TZ
+          <strong className="text-foreground">Post:</strong> Metusa Ltd, 9D Worrall Street, Salford, Manchester, M5 4TZ
         </li>
       </ul>
 
