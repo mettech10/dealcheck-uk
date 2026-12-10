@@ -9,9 +9,9 @@
    for things you click (see --cta). The dark theme lives in .dark below
    and is still reachable through the theme toggle. */
 :root {
-  --background: #f4f4f2;          /* page */
+  --background: #fdfcf8;          /* page: milky white */
   --foreground: #081430;          /* ink / navy: all text, bands, logo */
-  --card: #f4f4f2;                /* cards sit flat on the page */
+  --card: #fdfcf8;                /* cards sit flat on the page */
   --card-foreground: #081430;
   --popover: #ffffff;
   --popover-foreground: #081430;
@@ -25,7 +25,7 @@
   --accent-foreground: #081430;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
-  --border: #e2e1db;              /* hairline */
+  --border: #e8e6e0;              /* hairline */
   --input: #cfcfc8;               /* input underline */
   --ring: #081430;
   --chart-1: #081430;
@@ -34,13 +34,13 @@
   --chart-4: #c4c4bd;
   --chart-5: #6e6e69;
   --radius: 1.25rem;              /* 20px soft surfaces */
-  --sidebar: #f4f4f2;
+  --sidebar: #fdfcf8;
   --sidebar-foreground: #081430;
   --sidebar-primary: #081430;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eaeae6;
   --sidebar-accent-foreground: #081430;
-  --sidebar-border: #e2e1db;
+  --sidebar-border: #e8e6e0;
   --sidebar-ring: #081430;
 
   /* Custom tokens */
@@ -61,7 +61,7 @@
   --band-track: rgba(255, 255, 255, 0.12);
   --glow: transparent;
   /* Status colours are not in the design spec. They stay for meaning
-     (losses, warnings), deepened to pass AA on #F4F4F2. */
+     (losses, warnings), deepened to pass AA on the page. */
   --success: #146c43;
   --warning: #9a5b00;
   --brand-teal: #2ee9d9;
