@@ -838,10 +838,39 @@ html[data-rail="collapsed"] {
 }
 .mz-rail-panel {
   border-radius: 28px;
-  background:
-    radial-gradient(130% 55% at 50% 0%, #1a3a78 0%, rgba(26, 58, 120, 0) 70%),
-    linear-gradient(180deg, #0d1f4a 0%, #081430 55%, #060e24 100%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+  /* Clear frosted glass: no colour of its own, just a faint grey tint so
+     the open page's tab (page colour) stands out from it. */
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0) 45%),
+    rgba(8, 20, 48, 0.075);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6),
+    0 0 0 1px rgba(8, 20, 48, 0.07),
+    0 10px 30px -12px rgba(8, 20, 48, 0.12);
+}
+.dark .mz-rail-panel {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07) 0%, rgba(255, 255, 255, 0.02) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+/* Glass pills inside the rail. */
+.mz-glass-pill {
+  background: rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+  transition: background-color 150ms, color 150ms;
+}
+.mz-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+.dark .mz-glass-pill {
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+.dark .mz-glass-pill:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 /* The open page's pill runs to the panel edge; these two curves join
    it to the page so it reads as one shape. */

@@ -17,7 +17,7 @@ const COLLAPSED_KEY = "mz-rail-collapsed"
 /**
  * Left tools rail for signed-in app pages.
  *
- * Desktop (lg+): a floating navy panel that can collapse to icons. Its
+ * Desktop (lg+): a floating glass panel that can collapse to icons. Its
  * widths are the --rail-panel and --rail-gutter variables in
  * globals.css, which the footer and beta banner also use. Narrower
  * viewports: the rail is a drawer behind a menu button.
@@ -74,7 +74,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
         aria-label="Open tools menu"
         aria-expanded={open}
         data-app-menu
-        className="fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-[#081430] text-white lg:hidden print:hidden"
+        className="mz-glass-pill fixed left-3 top-3 z-30 inline-flex size-11 items-center justify-center rounded-full text-foreground lg:hidden print:hidden"
       >
         <Menu className="size-4" />
       </button>

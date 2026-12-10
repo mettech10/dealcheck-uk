@@ -29,7 +29,7 @@ import {
 } from "@/lib/app-nav"
 
 /**
- * The rail is a navy panel with pill links. The open page's pill takes
+ * The rail is a clear glass panel with pill links. The open page's pill takes
  * the page colour and runs to the panel's edge, so it reads as a tab
  * joined to the page. Collapsed, the rail shows icons only.
  */
@@ -75,7 +75,7 @@ function RailLink({
           "mx-auto grid size-11 shrink-0 place-items-center rounded-full transition-colors duration-150",
           active
             ? "bg-background text-navy dark:text-foreground"
-            : "bg-white/[0.07] text-white/80 hover:bg-white/[0.13] hover:text-white",
+            : "mz-glass-pill text-muted-foreground hover:text-foreground",
         )}
       >
         <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
@@ -95,14 +95,14 @@ function RailLink({
               "bg-background pr-4 font-bold text-navy dark:text-foreground",
               joined ? "mz-rail-active -mr-3 rounded-l-full" : "rounded-full",
             )
-          : "rounded-full bg-white/[0.06] pr-3 font-medium text-white/80 hover:bg-white/[0.12] hover:text-white",
+          : "mz-glass-pill rounded-full pr-3 font-medium text-muted-foreground hover:text-foreground",
       )}
     >
       <span
         aria-hidden
         className={cn(
           "grid size-8 shrink-0 place-items-center rounded-full",
-          active ? "bg-[#081430] text-cta" : "bg-white/[0.08] text-white/85",
+          active ? "bg-[#081430] text-cta" : "bg-foreground/[0.05] text-foreground/75",
         )}
       >
         <Icon className="size-4" strokeWidth={1.75} />
@@ -123,7 +123,7 @@ function RailCredits({ collapsed }: { collapsed?: boolean }) {
         href="/account#credits"
         title={`Credits: ${label}`}
         aria-label={`Credits: ${label}`}
-        className="mx-auto grid size-11 place-items-center rounded-full bg-white/[0.07] text-cta transition-colors hover:bg-white/[0.13]"
+        className="mz-glass-pill mx-auto grid size-11 place-items-center rounded-full text-foreground"
       >
         <Wallet className="size-[18px]" strokeWidth={1.75} aria-hidden />
       </Link>
@@ -133,18 +133,18 @@ function RailCredits({ collapsed }: { collapsed?: boolean }) {
   return (
     <Link
       href="/account#credits"
-      className="flex h-11 items-center justify-between rounded-full bg-white/[0.06] px-4 text-xs text-white/65 transition-colors hover:bg-white/[0.12]"
+      className="mz-glass-pill flex h-11 items-center justify-between rounded-full px-4 text-xs text-muted-foreground"
     >
       <span>Credits</span>
-      <strong className="font-semibold tabular-nums text-cta">{label}</strong>
+      <strong className="font-semibold tabular-nums text-foreground">{label}</strong>
     </Link>
   )
 }
 
 function SectionLabel({ children, collapsed }: { children: string; collapsed?: boolean }) {
-  if (collapsed) return <div aria-hidden className="mx-auto my-1.5 h-px w-6 shrink-0 bg-white/15" />
+  if (collapsed) return <div aria-hidden className="mx-auto my-1.5 h-px w-6 shrink-0 bg-foreground/10" />
   return (
-    <div className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/45 first:pt-1">
+    <div className="px-3 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint first:pt-1">
       {children}
     </div>
   )
@@ -167,7 +167,7 @@ export function AppRail({
   return (
     <div
       data-app-rail
-      className="mz-rail-panel flex h-full min-h-0 w-full flex-col text-white"
+      className="mz-rail-panel flex h-full min-h-0 w-full flex-col text-foreground"
     >
       <div
         className={cn(
@@ -181,11 +181,12 @@ export function AppRail({
           aria-label="Metalyzi home"
           className={cn("flex min-w-0 items-center gap-2.5", !collapsed && "flex-1")}
         >
-          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/[0.08] ring-1 ring-white/10">
-            <Image src="/logo.png" alt="" width={28} height={28} className="size-7 object-contain" />
+          <span className="mz-glass-pill grid size-10 shrink-0 place-items-center rounded-full">
+            <Image src="/logo-mark-navy.png" alt="" width={28} height={28} className="size-7 object-contain dark:hidden" />
+            <Image src="/logo.png" alt="" width={28} height={28} className="hidden size-7 object-contain dark:block" />
           </span>
           {!collapsed && (
-            <span className="truncate font-heading text-[17px] font-bold tracking-[-0.02em] text-white">
+            <span className="truncate font-heading text-[17px] font-bold tracking-[-0.02em] text-foreground">
               Metalyzi
             </span>
           )}
@@ -196,7 +197,7 @@ export function AppRail({
             onClick={onToggleCollapsed}
             aria-label={collapsed ? "Expand menu" : "Collapse menu"}
             aria-expanded={!collapsed}
-            className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            className="mz-glass-pill grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground"
           >
             <ChevronLeft
               className={cn("size-4 transition-transform duration-200", collapsed && "rotate-180")}
@@ -209,7 +210,7 @@ export function AppRail({
             type="button"
             onClick={onClose}
             aria-label="Close tools menu"
-            className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-white/80 hover:bg-white/20 hover:text-white"
+            className="mz-glass-pill grid size-8 shrink-0 place-items-center rounded-full text-muted-foreground hover:text-foreground"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -250,7 +251,7 @@ export function AppRail({
       <div className={cn("pb-4 pt-3", !collapsed && "px-3")}>
         <RailCredits collapsed={collapsed} />
         {!collapsed && (
-          <div className="px-3 pt-2.5 text-[11.5px] text-white/45">UK landlords · deal sourcers</div>
+          <div className="px-3 pt-2.5 text-[11.5px] text-faint">UK landlords · deal sourcers</div>
         )}
       </div>
     </div>
