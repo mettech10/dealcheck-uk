@@ -6,6 +6,7 @@ import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
 import { flipPersonalTax } from "./flipTax"
+import { annualisedReturn, flipBreakEvenPrice, marginOfSafetyPct } from "./flipMetrics"
 
 export interface SdltOptions {
   /** England & NI (SDLT), Scotland (LBTT + ADS) or Wales (LTT). Default England. */
@@ -517,7 +518,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         flipHoldingCostsTotal -
         flipFinanceTotal -
         flipExitCostsTotal,
-    )
+    ) || 0 // normalise -0 (break-even) to 0
 
     // ── Phase 7 — Tax (CGT for individual, CT for Ltd) ───────────
     const ownership = data.flipOwnershipStructure ?? "individual"
@@ -601,6 +602,25 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
         ? Math.round((flipPreTaxProfit / flipTotalCapitalInvested) * 10000) /
           100
         : 0
+
+    // ── Phase 8b — Headline metrics (P3-14) ──────────────────────
+    // Every cost that doesn't move with the sale price; the agent fee does.
+    const flipFixedCosts =
+      flipAcquisitionCost +
+      flipRefurbTotal +
+      flipHoldingCostsTotal +
+      flipFinanceTotal +
+      flipSaleLegal +
+      flipMarketingCosts
+    const flipTotalProjectCost = flipFixedCosts + flipAgentFee
+    const flipBreakEven = flipBreakEvenPrice(flipFixedCosts, agentPct)
+    const flipMarginOfSafety = Math.round(marginOfSafetyPct(arv, flipBreakEven) * 100) / 100
+    const flipProfitOnCost =
+      flipTotalProjectCost > 0
+        ? Math.round((flipPreTaxProfit / flipTotalProjectCost) * 10000) / 100
+        : 0
+    const annualised = annualisedReturn(flipPostTaxROI, flipHoldingMonths)
+    const flipAnnualisedROI = annualised === null ? undefined : Math.round(annualised * 100) / 100
 
     // ── Phase 9 — 70% rule & MAO ─────────────────────────────────
     // Simple: max purchase = (ARV × 0.70) - refurb total
@@ -696,6 +716,11 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
       arvBasis: effectiveArvBasis(data),
       flipPercentOfARV,
       flipTotalProjectMonths: flipHoldingMonths,
+      flipTotalProjectCost,
+      flipBreakEvenPrice: flipBreakEven,
+      flipMarginOfSafetyPct: flipMarginOfSafety,
+      flipProfitOnCostPct: flipProfitOnCost,
+      flipAnnualisedROI,
       flipDealScore: score.total,
       flipDealScoreLabel: score.label,
       fiveYearProjection: [],

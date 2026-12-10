@@ -48,6 +48,7 @@ import {
 } from "@/lib/score-bands"
 import { GdvComparables } from "./gdv-comparables"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import { flipSensitivities } from "@/lib/flipSensitivity"
 import { BADGES_OF_TRADE_URL, UK_PERSONAL_TAX } from "@/lib/params/uk-personal-tax"
 import {
   Hammer,
@@ -148,6 +149,12 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
   const taxName = TAX_NAME[taxType]
   const taxShort = TAX_SHORT[taxType]
   const projectMonths = r.flipTotalProjectMonths ?? 0
+  const annualisedROI = r.flipAnnualisedROI
+  const profitOnCost = r.flipProfitOnCostPct ?? 0
+  const breakEven = r.flipBreakEvenPrice ?? 0
+  const marginOfSafety = r.flipMarginOfSafetyPct ?? 0
+  // Fixed stress table on the user's inputs (sliders below explore freely).
+  const stressRows = useMemo(() => flipSensitivities(data, results), [data, results])
 
   const acqCost = r.flipAcquisitionCost ?? 0
   const refurbBudget = r.flipRefurbBudget ?? 0
@@ -334,33 +341,37 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
             />
           </div>
 
-          {/* ── Annualised ROI / monthly burn / break-even strip ──── */}
-          <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-3">
+          {/* ── Return, cost and break-even strip (P3-14) ─────────── */}
+          <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-5">
             <HeadlineTile
               label="Annualised ROI"
-              value={
-                projectMonths > 0
-                  ? `${(postTaxROI / (projectMonths / 12)).toFixed(1)}%/yr`
-                  : "—"
-              }
-              sub={`Post-tax ROI scaled to 12 mo`}
-              tone={postTaxROI / Math.max(projectMonths / 12, 0.01) >= 20 ? "good" : "ok"}
+              value={annualisedROI === undefined ? "—" : `${annualisedROI.toFixed(1)}%/yr`}
+              sub={`Post-tax ROI compounded over ${projectMonths} mo`}
+              tone={annualisedROI === undefined ? "neutral" : annualisedROI >= 20 ? "good" : annualisedROI >= 10 ? "ok" : "bad"}
+            />
+            <HeadlineTile
+              label="Profit on Cost"
+              value={`${profitOnCost.toFixed(1)}%`}
+              sub={`Pre-tax on ${formatCurrency(r.flipTotalProjectCost ?? 0)} total cost`}
+              tone={profitOnCost >= 20 ? "good" : profitOnCost >= 10 ? "ok" : "bad"}
+            />
+            <HeadlineTile
+              label="Break-even Sale Price"
+              value={formatCurrency(breakEven)}
+              sub="£0 pre-tax profit after all costs"
+              tone={breakEven <= arvOverride ? "ok" : "bad"}
+            />
+            <HeadlineTile
+              label="Margin of Safety"
+              value={`${marginOfSafety.toFixed(1)}%`}
+              sub="ARV can fall this far before a loss"
+              tone={marginOfSafety >= 15 ? "good" : marginOfSafety >= 5 ? "ok" : "bad"}
             />
             <HeadlineTile
               label="Monthly Holding Burn"
               value={formatCurrency(monthlyHolding)}
               sub={`× ${r.flipHoldingMonths ?? 0} months of carry`}
               tone="neutral"
-            />
-            <HeadlineTile
-              label="Break-even Sale Price"
-              value={formatCurrency(Math.max(0, arvOverride - preTax))}
-              sub="Min sale price to recover all costs"
-              tone={
-                arvOverride > 0 && arvOverride - preTax <= arvOverride
-                  ? "ok"
-                  : "bad"
-              }
             />
           </div>
         </CardContent>
@@ -734,6 +745,48 @@ export function FlipResults({ data, results, backendData, onEvidence, scoreResul
               </p>
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* ── 7b. Stress table (P3-14) ───────────────────────────────── */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Flip Stress Test</CardTitle>
+          <CardDescription>
+            Each row re-runs the full flip with one change — fees, finance, holding costs and tax all follow. Break-even sale price {formatCurrency(results.flipBreakEvenPrice ?? 0)}.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-sm tabular-nums">
+            <thead>
+              <tr className="border-b text-left text-xs text-muted-foreground">
+                <th className="py-2 pr-3 font-medium">Scenario</th>
+                <th className="py-2 pr-3 font-medium">Input</th>
+                <th className="py-2 pr-3 text-right font-medium">Pre-tax profit</th>
+                <th className="py-2 pr-3 text-right font-medium">Change</th>
+                <th className="py-2 pr-3 text-right font-medium">Post-tax profit</th>
+                <th className="py-2 pr-3 text-right font-medium">Post-tax ROI</th>
+                <th className="py-2 text-right font-medium">Annualised</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stressRows.map((row) => (
+                <tr key={row.key} className={`border-b border-border/40 ${row.key === "base" ? "font-semibold" : ""}`}>
+                  <td className="py-2 pr-3">{row.label}</td>
+                  <td className="py-2 pr-3 text-muted-foreground">{row.input}</td>
+                  <td className={`py-2 pr-3 text-right ${row.preTaxProfit < 0 ? "text-red-600 dark:text-red-400" : ""}`}>
+                    {formatCurrency(row.preTaxProfit)}
+                  </td>
+                  <td className="py-2 pr-3 text-right text-muted-foreground">
+                    {row.key === "base" ? "—" : `${row.deltaPreTax >= 0 ? "+" : "−"}${formatCurrency(Math.abs(row.deltaPreTax))}`}
+                  </td>
+                  <td className="py-2 pr-3 text-right">{formatCurrency(row.postTaxProfit)}</td>
+                  <td className="py-2 pr-3 text-right">{row.postTaxRoiPct.toFixed(1)}%</td>
+                  <td className="py-2 text-right">{row.annualisedRoiPct === null ? "—" : `${row.annualisedRoiPct.toFixed(1)}%`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </CardContent>
       </Card>
 

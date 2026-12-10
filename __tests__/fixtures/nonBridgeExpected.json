@@ -586,6 +586,11 @@
   "flipTaxTreatment": "investment",
   "arvBasis": "user",
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "flipTotalProjectCost": 258050,
+  "flipBreakEvenPrice": 257868,
+  "flipMarginOfSafetyPct": 4.49,
+  "flipProfitOnCostPct": 4.63,
+  "flipAnnualisedROI": 7.74
  }
 }
