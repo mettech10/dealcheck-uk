@@ -5,14 +5,14 @@ import { calculateSDLT } from "@/lib/calculations"
 describe("yearly Pro", () => {
   it("is 12 months for the price of 10", () => {
     const y = priceFor("pro", "year")!
-    expect(y.display).toBe("£199.90")
-    expect(y.monthlyEquivalent).toBe("£16.66")
-    expect(y.saving).toBe("£39.98")
-    expect(priceLabel("pro", "year")).toBe("£199.90/year")
+    expect(y.display).toBe("£249.90")
+    expect(y.monthlyEquivalent).toBe("£20.83")
+    expect(y.saving).toBe("£49.98")
+    expect(priceLabel("pro", "year")).toBe("£249.90/year")
   })
   it("keeps monthly prices unchanged", () => {
-    expect(priceFor("pro", "month")!.display).toBe("£19.99")
-    expect(priceFor("pay_per_analysis", "month")!.display).toBe("£2.99")
+    expect(priceFor("pro", "month")!.display).toBe("£24.99")
+    expect(priceFor("pay_per_analysis", "month")!.display).toBe("£4.99")
   })
   it("never uses the monthly price id for a yearly checkout", () => {
     const env = { NEXT_PUBLIC_STRIPE_PRICE_PRO: "price_month" }
@@ -20,7 +20,7 @@ describe("yearly Pro", () => {
     expect("error" in plan).toBe(false)
     if ("error" in plan) return
     expect(plan.priceId).toBeUndefined()
-    expect(plan.inline.unitAmount).toBe(19990)
+    expect(plan.inline.unitAmount).toBe(24990)
     expect(plan.inline.recurring).toEqual({ interval: "year" })
     expect(plan.mode).toBe("subscription")
   })
@@ -35,7 +35,7 @@ describe("yearly Pro", () => {
     const pro = checkoutPlan("pro", "month", { NEXT_PUBLIC_STRIPE_PRICE_PRO: "price_month" })
     expect("error" in pro ? null : pro.priceId).toBe("price_month")
     const ppa = checkoutPlan("pay_per_analysis", "month", {})
-    expect("error" in ppa ? null : [ppa.mode, ppa.inline.unitAmount]).toEqual(["payment", 299])
+    expect("error" in ppa ? null : [ppa.mode, ppa.inline.unitAmount]).toEqual(["payment", 499])
   })
 })
 

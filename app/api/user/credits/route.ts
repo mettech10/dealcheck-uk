@@ -29,6 +29,7 @@ import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { FREE_MONTHLY_CAP, type TierId } from "@/lib/tiers"
 import { deriveCanAnalyse } from "@/lib/usageGate"
+import { GRACE_ENDS, inLaunchGrace } from "@/lib/trial"
 
 export const dynamic = "force-dynamic"
 
@@ -116,7 +117,7 @@ export async function GET() {
     tier = (sub?.tier as TierId) ?? "free"
     const status = sub?.status ?? "active"
     isUnlimited =
-      (tier === "pro" || tier === "enterprise") && status === "active"
+      (tier === "pro" || tier === "enterprise") && (status === "active" || status === "trialing")
     unlimitedUntil = sub?.current_period_end ?? null
     const currentMonth = new Date().toISOString().slice(0, 7)
     const currentUsage = (usage ?? []).find((u) =>
@@ -125,6 +126,10 @@ export async function GET() {
     creditBalance = currentUsage?.paid_analysis_credits ?? 0
     freeUsed = currentUsage?.free_analyses_used ?? 0
   }
+
+  // Legacy Free users (signed up before the Dec 2026 pricing change)
+  // keep analysing with no card until GRACE_ENDS. Mirrors get_user_tier.
+  const grace = !isUnlimited && inLaunchGrace(user.created_at)
 
   return NextResponse.json({
     authenticated: true,
@@ -136,7 +141,8 @@ export async function GET() {
     totalUsed,
     freeUsed,
     freeLimit,
-    canAnalyse: deriveCanAnalyse({
+    graceEndsAt: grace ? GRACE_ENDS.toISOString() : null,
+    canAnalyse: grace || deriveCanAnalyse({
       isUnlimited,
       creditBalance,
       freeUsed,

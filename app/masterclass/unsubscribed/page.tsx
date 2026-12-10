@@ -20,7 +20,7 @@ export default function UnsubscribedPage() {
         <p className="mb-6 text-sm text-muted-foreground">
           You won&apos;t receive any more masterclass emails from us. Your free
           guide is still yours to keep — and if you ever want to analyse a
-          deal, Metalyzi&apos;s free tier isn&apos;t going anywhere.
+          deal, you can try Metalyzi Pro free for 14 days.
         </p>
         <Button asChild variant="outline">
           <Link href="/">Back to Metalyzi</Link>

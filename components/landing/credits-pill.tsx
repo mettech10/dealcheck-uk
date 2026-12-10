@@ -53,7 +53,7 @@ export function CreditsPill() {
   const totalCredits = freeLeft + Math.max(0, state.creditBalance)
   return (
     <Link
-      href={state.authenticated ? "/account#credits" : "/pricing"}
+      href={state.authenticated ? "/account#credits" : "/#pricing"}
       className="inline-flex min-h-8 items-center gap-1.5 rounded-full bg-quiet px-3 py-1 text-xs font-semibold text-foreground transition-colors hover:bg-quiet-hover dark:border dark:border-border/60 dark:bg-card"
       title={`${totalCredits} analysis credit${totalCredits === 1 ? "" : "s"} remaining`}
     >

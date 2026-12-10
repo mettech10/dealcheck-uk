@@ -35,6 +35,7 @@ type VerifyState =
       kind: "success"
       tier: string
       recorded: boolean
+      trial: boolean
     }
   | { kind: "error"; message: string }
 
@@ -86,6 +87,7 @@ function PaymentSuccessInner() {
           tier?: string
           recorded?: boolean
           error?: string
+          paymentStatus?: string
         }
         if (!r.ok || !data.success) {
           setState({
@@ -103,6 +105,7 @@ function PaymentSuccessInner() {
           kind: "success",
           tier: data.tier || "pay_per_analysis",
           recorded: !!data.recorded,
+          trial: data.paymentStatus === "no_payment_required",
         })
       } catch (e) {
         setState({
@@ -178,10 +181,12 @@ function PaymentSuccessInner() {
                 <CheckCircle2 className="size-8 text-primary" />
               </div>
               <h1 className="text-2xl font-bold text-foreground">
-                Payment confirmed!
+                {isPro && state.trial ? "Your free trial has started" : "Payment confirmed!"}
               </h1>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                {isPro
+                {isPro && state.trial
+                  ? "You have 14 days of Metalyzi Pro free: unlimited analyses, all strategies, PDF export, saved deals. Nothing is charged until the trial ends, and you can cancel anytime from your account."
+                  : isPro
                   ? "Your Metalyzi Pro is now active — unlimited analyses, all strategies, PDF export, saved deals."
                   : "1 analysis credit has been added to your account. Your credit never expires — use it whenever you're ready."}
               </p>

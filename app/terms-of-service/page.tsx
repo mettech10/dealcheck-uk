@@ -226,20 +226,23 @@ export default function TermsOfServicePage() {
       </p>
       <ul className="mb-4 list-disc pl-6">
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Free</strong> — Limited access to the Service at no cost,
-          subject to usage restrictions as described on the pricing page.
-        </li>
-        <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Pay Per Analysis</strong> — A one-off payment of &pound;2.99
+          <strong>Pay Per Analysis</strong> — A one-off payment of &pound;4.99
           per individual deal analysis, with no ongoing commitment. Each
           purchase unlocks the full feature set for a single deal.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
-          <strong>Pro</strong> — &pound;19.99 per month, providing unlimited
-          analyses, all six investment strategies (BTL, HMO, BRRRR, Flip,
-          Serviced Accommodation, Development), advanced features, 5-year
-          projections, PDF export, and priority support. Billed monthly,
-          cancellable at any time.
+          <strong>Pro</strong> — &pound;24.99 per month, or &pound;249.90 per
+          year, providing unlimited analyses, all six investment strategies
+          (BTL, HMO, BRRRR, Flip, Serviced Accommodation, Development),
+          advanced features, 5-year projections, PDF export, and priority
+          support. Cancellable at any time.
+        </li>
+        <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
+          <strong>Pro free trial</strong> — New Pro subscribers get the first
+          14 days free. A payment card is required to start the trial. If you
+          cancel before the trial ends you will not be charged; otherwise the
+          Pro price is charged when the trial ends and on each renewal date
+          after that. One free trial per customer.
         </li>
         <li className="mb-4 text-sm leading-relaxed text-muted-foreground">
           <strong>Enterprise</strong> — Custom pricing for teams and

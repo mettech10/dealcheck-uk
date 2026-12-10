@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Reveal } from "@/components/mz/reveal"
 import { CountUp } from "@/components/mz/score"
-import { TIERS } from "@/lib/tiers"
+import { TRIAL_DAYS } from "@/lib/trial"
 import {
   ChartColumn,
   FileText,
@@ -98,7 +98,6 @@ const TABS: { id: "all" | Cat; label: string }[] = [
   { id: "ai", label: "AI Insights" },
 ]
 
-const FREE_PER_MONTH = TIERS.find((t) => t.id === "free")?.freeAnalysesPerMonth ?? 3
 
 export function SectionHead({ title, body, id }: { title: React.ReactNode; body?: React.ReactNode; id?: string }) {
   return (
@@ -178,9 +177,9 @@ export function Features() {
             <span className="mt-1 block text-[13.5px] leading-normal text-band-muted">SDLT rates for England & Northern Ireland</span>
           </div>
           <div>
-            <strong className="font-heading num block text-[34px] font-extrabold leading-[1.2] tracking-[-0.03em]">£0</strong>
+            <strong className="font-heading num block text-[34px] font-extrabold leading-[1.2] tracking-[-0.03em]">{TRIAL_DAYS} days</strong>
             <span className="mt-1 block text-[13.5px] leading-normal text-band-muted">
-              To start, with {FREE_PER_MONTH} free analyses a month
+              Free Pro trial, cancel anytime
             </span>
           </div>
           <div>

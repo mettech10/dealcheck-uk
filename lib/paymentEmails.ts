@@ -19,6 +19,7 @@
 
 import { sendBrevoEmail, baseTemplate, logoBlock } from "@/lib/brevo-email"
 import { priceLabel, type BillingInterval } from "@/lib/pricing"
+import { ukDate } from "@/lib/trial"
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://metalyzi.co.uk"
 
@@ -110,7 +111,13 @@ export async function sendSubscriptionWelcomeEmail(params: {
   userEmail: string
   /** Billing interval from checkout metadata; defaults to monthly. */
   interval?: BillingInterval
+  /** Set when the subscription starts on a free trial. */
+  trialEndsAt?: Date | null
 }): Promise<boolean> {
+  const price = priceLabel("pro", params.interval ?? "month")
+  const intro = params.trialEndsAt
+    ? `Your 14-day Pro free trial has started. You won't be charged until ${ukDate(params.trialEndsAt)}. After that it's ${price} unless you cancel before then from your account settings.`
+    : "Your Pro subscription is active. You now have unlimited access to every feature Metalyzi offers."
   const html = baseTemplate(`
     ${logoBlock()}
 
@@ -118,8 +125,7 @@ export async function sendSubscriptionWelcomeEmail(params: {
       🚀 Welcome to Metalyzi Pro
     </h1>
     <p style="margin:0 0 24px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
-      Your Pro subscription is active. You now have unlimited access to
-      every feature Metalyzi offers.
+      ${intro}
     </p>
 
     ${infoBlock("What's included with Pro", [
@@ -138,7 +144,7 @@ export async function sendSubscriptionWelcomeEmail(params: {
     ${primaryCta("Start Analysing →", `${SITE_URL}/analyse`)}
 
     <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
-      ${priceLabel("pro", params.interval ?? "month")} · cancel anytime from your account settings.
+      ${params.trialEndsAt ? `Free until ${ukDate(params.trialEndsAt)}, then ${price}` : price} · cancel anytime from your account settings.
     </p>
   `)
   return sendBrevoEmail(params.userEmail, "🎉 Welcome to Metalyzi Pro", html)
@@ -236,15 +242,15 @@ export async function sendCancellationEmail(params: {
     </h1>
     <p style="margin:0 0 18px;font-size:15px;color:#5F5F5B;line-height:1.7;text-align:center;">
       Your Metalyzi Pro subscription has been cancelled. You'll keep Pro
-      access until the end of your current billing period — after that,
-      you'll move back to the Free tier (3 analyses/month).
+      access until the end of your current billing period. After that you
+      can still buy single analyses, or restart Pro at any time.
     </p>
     <p style="margin:0 0 24px;font-size:14px;color:#5F5F5B;line-height:1.7;text-align:center;">
       We'd love to hear what didn't work for you — hit reply to let us
       know. Your feedback genuinely helps us improve.
     </p>
 
-    ${primaryCta("Reactivate Pro →", `${SITE_URL}/pricing`)}
+    ${primaryCta("Reactivate Pro →", `${SITE_URL}/#pricing`)}
 
     <p style="margin:0;font-size:12px;color:#6E6E69;line-height:1.6;text-align:center;">
       You can resubscribe any time from the pricing page.

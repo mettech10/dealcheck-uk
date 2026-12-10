@@ -154,9 +154,9 @@ export function sendMasterclassWelcomeEmail(
     </p>
     <p style="color:#5F5F5B;font-size:15px;line-height:1.7;">
       When you're ready to do it faster, Metalyzi runs the whole analysis in
-      about 60 seconds. It's free to start:
+      about 60 seconds. Pro is free for 14 days:
     </p>
-    ${ctaButton(`${siteUrl()}/analyse?utm_source=masterclass_email&utm_campaign=welcome`, "Try Metalyzi Free →", "navy")}
+    ${ctaButton(`${siteUrl()}/analyse?utm_source=masterclass_email&utm_campaign=welcome`, "Try Metalyzi free for 14 days →", "navy")}
     ${strategyLine}
   `
 
@@ -185,7 +185,7 @@ const p = (text: string) =>
 const h = (text: string) =>
   `<h2 style="color:${INK};margin:0 0 16px;font-size:21px;">${text}</h2>`
 
-function analyseCta(campaign: string, label = "Run a free analysis →"): string {
+function analyseCta(campaign: string, label = "Run an analysis →"): string {
   return ctaButton(
     `${siteUrl()}/analyse?utm_source=masterclass_email&utm_campaign=${campaign}`,
     label,
@@ -211,7 +211,7 @@ function yieldEmail(greeting: string): { subject: string; content: string } {
       ${p(
         "Metalyzi calculates net yield, stressed cashflow and return-on-cash automatically — try it on a deal you're looking at right now:",
       )}
-      ${analyseCta("nurture_yield", "Try a free analysis →")}`,
+      ${analyseCta("nurture_yield", "Run an analysis →")}`,
   }
 }
 
@@ -255,7 +255,7 @@ function brrrrEmail(greeting: string): { subject: string; content: string } {
         "The trap is buying so close to end value that the refinance can't release anything. All-in at or below 75-80% of end value is the filter — check it before you offer, not after.",
       )}
       ${p("Metalyzi models the full BRRRR cycle — refinance, money left in, post-refi cashflow — in one analysis:")}
-      ${analyseCta("nurture_brrrr", "Model a BRRRR deal free →")}`,
+      ${analyseCta("nurture_brrrr", "Model a BRRRR deal →")}`,
   }
 }
 
@@ -293,29 +293,29 @@ function checkInEmail(greeting: string, firstName?: string | null): { subject: s
         "If not, that's normal — the manual workflow in Chapter 3 takes about an hour per property while you're learning it. Here's the fastest way to close that gap: pick any live listing on Rightmove, paste the link into Metalyzi, and 60 seconds later you'll have the yield, stressed cashflow, SDLT, deal score and comparables — the whole Chapter 3 checklist, done.",
       )}
       ${p(
-        "Your first three analyses are free every month, so trying it on today's shortlist costs nothing:",
+        "Pro is free for 14 days, so trying it on today's shortlist costs nothing if you cancel before the trial ends:",
       )}
       ${analyseCta("nurture_checkin", "Run your first analysis →")}`,
   }
 }
 
-/** Email 5 (Day 12) — final nudge, free tier + Pro mention. */
+/** Email 5 (Day 12) — final nudge, Pro free trial + single analysis. */
 function finalNudgeEmail(greeting: string): { subject: string; content: string } {
   return {
-    subject: "Your free analyses are waiting",
+    subject: "Try Metalyzi Pro free for 14 days",
     content: `
-      ${h("3 free analyses. Still unclaimed.")}
+      ${h("14 days of Pro, free.")}
       ${p(greeting)}
       ${p(
-        "Last note from us on the masterclass series. Your Metalyzi account tier includes 3 free deal analyses every month — no card, no catch — and yours are still sitting there.",
+        "Last note from us on the masterclass series. You can try Metalyzi Pro free for 14 days: unlimited analyses, PDF reports and saved deals. We take a card when you start, and if you cancel before day 14 you pay nothing. Then it's £24.99 a month, or £4.99 for a single analysis if you'd rather not subscribe.",
       )}
       ${p(
-        "If you're actively sourcing or vetting deals, that's three properties fully analysed — net cashflow, SDLT, Article 4, comparables, deal score — before you spend a penny. Serious sourcers doing volume upgrade to Pro for unlimited analyses and branded investor packs, but you don't need that to start.",
+        "If you're actively sourcing or vetting deals, that's two weeks of properties fully analysed (net cashflow, SDLT, Article 4, comparables, deal score) before you spend a penny.",
       )}
       ${p(
         "The best time to run the numbers is before the next viewing, not after the offer:",
       )}
-      ${analyseCta("nurture_final", "Start free →")}`,
+      ${analyseCta("nurture_final", "Start the free trial →")}`,
   }
 }
 

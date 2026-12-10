@@ -249,13 +249,9 @@ export default async function AccountPage() {
           ) : (
             <>
               <UsageRow
-                label="Free analyses used"
-                value={`${freeUsed} / ${FREE_MONTHLY_CAP}`}
-                hint={
-                  freeUsed >= FREE_MONTHLY_CAP
-                    ? "Free limit reached — upgrade to continue this month"
-                    : `${FREE_MONTHLY_CAP - freeUsed} free ${FREE_MONTHLY_CAP - freeUsed === 1 ? "analysis" : "analyses"} left`
-                }
+                label="Plan"
+                value="None"
+                hint="Start the 14-day free Pro trial, or buy a single analysis"
               />
               {paidCredits > 0 && (
                 <UsageRow
@@ -409,9 +405,10 @@ function PlanStatusBadge({
   }
   if (status === "past_due") return <Pill tone="amber">Payment failed</Pill>
   if (status === "cancelled") return <Pill tone="muted">Cancelled</Pill>
+  if (tierId === "pro" && status === "trialing") return <Pill tone="green">Free trial</Pill>
   if (tierId === "pro" && status === "active") return <Pill tone="green">Active</Pill>
   if (tierId === "pay_per_analysis") return <Pill tone="primary">Pay as you go</Pill>
-  return <Pill tone="muted">Free</Pill>
+  return <Pill tone="muted">No plan</Pill>
 }
 
 function Pill({

@@ -267,12 +267,12 @@ export default function MasterclassPage() {
                     className="w-full bg-primary text-base text-primary-foreground hover:bg-primary/90"
                   >
                     <Link href="/analyse?utm_source=masterclass_landing">
-                      Try Metalyzi Free
+                      Try Metalyzi free for 14 days
                       <ArrowRight className="size-4" />
                     </Link>
                   </Button>
                   <p className="mt-3 text-center text-xs text-muted-foreground">
-                    3 free analyses/month. No card required.
+                    14 days of Pro free, then £24.99/month. Cancel anytime.
                   </p>
                 </div>
               </div>

@@ -1,13 +1,11 @@
 import Link from "next/link"
 import { AnalysisSequence } from "@/components/landing/analysis-sequence"
-import { TIERS } from "@/lib/tiers"
-
-const FREE_PER_MONTH = TIERS.find((t) => t.id === "free")?.freeAnalysesPerMonth ?? 3
+import { TRIAL_DAYS } from "@/lib/trial"
 
 /**
  * Hero: left aligned, the headline is the loudest thing on the page.
  * The proof row only states facts about the product (strategies covered,
- * the SDLT rates used, the free allowance from lib/tiers.ts).
+ * the SDLT rates used, the Pro trial length from lib/trial.ts).
  */
 export function Hero() {
   return (
@@ -30,10 +28,10 @@ export function Hero() {
       </p>
       <div className="mt-[30px] flex flex-wrap gap-3">
         <Link
-          href="/analyse"
+          href="#pricing"
           className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-cta px-[26px] text-[15px] font-bold text-cta-foreground transition-[background-color,transform] duration-200 hover:bg-cta-hover active:scale-[0.98] motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground"
         >
-          Get Started Free <span className="mz-arrow" aria-hidden>→</span>
+          Start {TRIAL_DAYS}-day free trial <span className="mz-arrow" aria-hidden>→</span>
         </Link>
         <a
           href="#sdlt"
@@ -50,7 +48,7 @@ export function Hero() {
           <b className="font-heading text-foreground">Apr 2025</b> SDLT rates
         </span>
         <span>
-          <b className="font-heading text-foreground">{FREE_PER_MONTH}</b> Free analyses a month
+          <b className="font-heading text-foreground">{TRIAL_DAYS}-day</b> free Pro trial
         </span>
       </div>
 

@@ -8,6 +8,7 @@ import { Reveal } from "@/components/mz/reveal"
 import { SectionHead } from "@/components/landing/features"
 import { openCheckout } from "@/lib/stripe"
 import { priceFor, type BillingInterval } from "@/lib/pricing"
+import { TRIAL_DAYS } from "@/lib/trial"
 import { TIERS } from "@/lib/tiers"
 
 /** Number of feature rows shown before the "Show more" toggle kicks in.
@@ -44,7 +45,7 @@ export function Pricing() {
               Pricing
             </>
           }
-          body="Start free. Pay when you need a one-off. Subscribe when you go all-in."
+          body={`Try Pro free for ${TRIAL_DAYS} days. Pay when you need a one-off. Subscribe when you go all-in.`}
         />
         <p className="-mt-6 mb-8 text-[13.5px] text-muted-foreground">
           Payments processed securely by Stripe. Pro subscriptions cancellable anytime.
@@ -73,14 +74,14 @@ export function Pricing() {
           </div>
           <p className="mt-3 text-[13px] text-faint" aria-live="polite">
             {interval === "month"
-              ? `Pro is billed monthly · cancel anytime. Pay Per Analysis stays ${PPA.display} per analysis either way.`
-              : `Pro is billed yearly at ${PRO_YEAR.display}, 2 months free · cancel anytime, and Pro runs to the end of the year paid. Pay Per Analysis stays ${PPA.display} per analysis either way.`}
+              ? `Pro is ${TRIAL_DAYS} days free, then billed monthly · cancel anytime. Pay Per Analysis stays ${PPA.display} per analysis either way.`
+              : `Pro is ${TRIAL_DAYS} days free, then billed yearly at ${PRO_YEAR.display} (2 months free) · cancel anytime, and Pro runs to the end of the year paid. Pay Per Analysis stays ${PPA.display} per analysis either way.`}
           </p>
         </div>
 
         {/* Plans in the open; Pro is marked by a thin navy line. The
             negative margin lines the plan text up with the page edge. */}
-        <div className="grid grid-cols-1 items-stretch gap-x-3.5 gap-y-9 min-[561px]:grid-cols-2 min-[1021px]:-mx-[23px] min-[1021px]:grid-cols-4">
+        <div className="grid grid-cols-1 items-stretch gap-x-3.5 gap-y-9 min-[561px]:grid-cols-2 min-[1021px]:-mx-[23px] min-[1021px]:grid-cols-3">
           {TIERS.map((tier) => (
             <PricingCard key={tier.id} tier={tier} interval={interval} />
           ))}
@@ -131,7 +132,7 @@ function PricingCard({ tier, interval }: { tier: (typeof TIERS)[number]; interva
 
       {tier.footnote && (
         <p className="mt-3 text-[12.5px] leading-[1.65] text-muted-foreground">
-          {yearly ? "Billed yearly · cancel anytime" : tier.footnote}
+          {yearly ? `${TRIAL_DAYS} days free, then billed yearly · cancel anytime` : tier.footnote}
         </p>
       )}
     </Reveal>
