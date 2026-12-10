@@ -26,7 +26,8 @@ import { checkArticle4 } from "@/lib/article4-service"
 /**
  * Deal Packaging Engine — POST /api/generate-pdf
  *
- * Renders the 8-page branded Deal Package PDF from the exact objects the
+ * Renders the branded Deal Package PDF (cover, analysis, sensitivities,
+ * evidence, assumptions, rules versions, disclaimer) from the exact objects the
  * results page displays. The deal score is recomputed server-side with the
  * same scoreDeal engine the page uses (identical output, tamper-proof);
  * AI text is passed through verbatim; nothing is recalculated.
@@ -65,6 +66,11 @@ async function fetchImageDataUri(url: string | null | undefined): Promise<string
   } catch {
     return null
   }
+}
+
+/** Page count from the PDF's page objects (for the download log only). */
+function countPdfPages(buf: Buffer | Uint8Array): number {
+  return (Buffer.from(buf).toString("latin1").match(/\/Type\s*\/Page(?!s)/g) ?? []).length
 }
 
 async function loadLogoDataUri(): Promise<string | null> {
@@ -289,7 +295,7 @@ export async function POST(request: Request) {
         deal_score: scoreResult.total,
         pdf_tier: gate.tier,
         file_size_kb: Math.round(pdfBuffer.length / 1024),
-        pages: 8,
+        pages: countPdfPages(pdfBuffer),
       })
     } catch (logErr) {
       console.warn(

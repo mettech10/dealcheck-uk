@@ -19,6 +19,12 @@
  *   6 Risk & planning — Article 4, risk flags, regulatory notes
  *   7 Refurbishment plan (when refurb budget > 0 or AI refurb ran)
  *   8 Back cover — mandatory disclaimer + company details
+ *
+ * Investor-pack pages (P3-11), content built in lib/pdf/packContent.ts:
+ *   Sensitivities (full recalculation, after Financial analysis),
+ *   Evidence & sources (after Market evidence), Assumptions and Rules
+ *   versions (before the disclaimer). Cover shows the score band and the
+ *   date in UK time.
  */
 
 import React from "react"
@@ -28,6 +34,7 @@ import {
   Text,
   View,
   Image,
+  Link,
   StyleSheet,
 } from "@react-pdf/renderer"
 import { PDF_BRAND as B, COMPANY } from "./brand"
@@ -42,6 +49,16 @@ import type { ScoreResult } from "@/lib/dealScoring"
 import { scoreTone, verdictFromScore } from "@/lib/score-bands"
 import type { RefurbAnalysisResult } from "@/lib/refurbAnalysis"
 import type { DealPdfEvidence } from "@/lib/pdfEvidence"
+import {
+  assumptionRows,
+  coverBand,
+  evidenceRows,
+  londonDate,
+  rulesVersionRows,
+  sensitivityTable,
+  sourceLabel,
+  SCORE_SCALE_NOTE,
+} from "./packContent"
 
 // ── Input ───────────────────────────────────────────────────────────────
 
@@ -282,7 +299,7 @@ function Table({
   emphasiseLast = false,
 }: {
   headers: string[]
-  rows: (string | { v: string; tone?: "pos" | "neg" | "bold" })[][]
+  rows: (string | { v: string; tone?: "pos" | "neg" | "bold"; href?: string })[][]
   widths: number[]
   emphasiseLast?: boolean
 }) {
@@ -336,20 +353,24 @@ function Table({
               ri === rows.length - 1 && emphasiseLast ? B.greyCard : B.white,
           }}
         >
-          {r.map((c, ci) => (
-            <Text
-              key={ci}
-              style={{
-                width: `${widths[ci]}%`,
-                fontSize: 8.5,
-                color: cellTone(c),
-                fontFamily: cellFont(c, ri === rows.length - 1),
-                textAlign: ci === 0 ? "left" : "right",
-              }}
-            >
-              {typeof c === "string" ? c : c.v}
-            </Text>
-          ))}
+          {r.map((c, ci) => {
+            const style = {
+              width: `${widths[ci]}%`,
+              fontSize: 8.5,
+              color: cellTone(c),
+              fontFamily: cellFont(c, ri === rows.length - 1),
+              textAlign: (ci === 0 ? "left" : "right") as "left" | "right",
+            }
+            return typeof c !== "string" && c.href ? (
+              <Link key={ci} src={c.href} style={{ ...style, color: B.navy2, textDecoration: "underline" }}>
+                {c.v}
+              </Link>
+            ) : (
+              <Text key={ci} style={style}>
+                {typeof c === "string" ? c : c.v}
+              </Text>
+            )
+          })}
         </View>
       ))}
     </View>
@@ -362,11 +383,8 @@ function CoverPage({ input }: { input: DealPackageInput }) {
   const { data, results, scoreResult, coverImage, logoImage, meta } = input
   const strategy = getStrategyLabel(data.investmentType)
   const metrics = getCardMetrics(data, results).slice(0, 4)
-  const dateLabel = new Date(meta.generatedAt).toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
+  const dateLabel = londonDate(meta.generatedAt)
+  const band = coverBand(scoreResult.total)
 
   return (
     <Page size="A4" style={s.darkPage}>
@@ -499,12 +517,17 @@ function CoverPage({ input }: { input: DealPackageInput }) {
             </View>
           ))}
         </View>
-        <ScoreCircle
-          score={scoreResult.total}
-          label={scoreResult.label}
-          size={86}
-          dark
-        />
+        <View style={{ alignItems: "center" }}>
+          <ScoreCircle
+            score={scoreResult.total}
+            label={band.label}
+            size={86}
+            dark
+          />
+          <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 3 }}>
+            Verdict: {band.verdict}
+          </Text>
+        </View>
       </View>
 
       {/* Footer */}
@@ -532,7 +555,7 @@ function CoverPage({ input }: { input: DealPackageInput }) {
           ) : null}
         </View>
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>Generated {dateLabel}</Text>
           <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 2 }}>
             Report ID: {meta.reportId}
           </Text>
@@ -910,22 +933,6 @@ function FinancialAnalysisPage({ input }: { input: DealPackageInput }) {
     data.investmentType !== "flip" &&
     data.investmentType !== "development"
 
-  // Sensitivity scenarios — simple deltas on the base monthly cash flow,
-  // labelled as estimates (the interactive version lives in the app).
-  const rate2 =
-    results.mortgageAmount > 0
-      ? results.monthlyCashFlow - (results.mortgageAmount * 0.02) / 12
-      : null
-  const void8 =
-    data.monthlyRent > 0
-      ? results.monthlyCashFlow -
-        (data.monthlyRent * (8 - (data.voidWeeks ?? 0))) / 52
-      : null
-  const rent10 =
-    data.monthlyRent > 0
-      ? results.monthlyCashFlow - data.monthlyRent * 0.1
-      : null
-
   return (
     <Page size="A4" style={s.lightPage}>
       <SectionTitle>Financial Analysis</SectionTitle>
@@ -998,42 +1005,10 @@ function FinancialAnalysisPage({ input }: { input: DealPackageInput }) {
         </>
       ) : null}
 
-      {rate2 != null && data.investmentType !== "flip" && data.investmentType !== "development" ? (
-        <>
-          <Text style={[s.sectionLabel, { marginTop: 16 }]}>
-            Sensitivity scenarios (monthly cash flow)
-          </Text>
-          <Table
-            headers={["Scenario", "Cash flow / month"]}
-            widths={[70, 30]}
-            rows={[
-              [
-                "Base case",
-                {
-                  v: signedMoney(results.monthlyCashFlow),
-                  tone: results.monthlyCashFlow >= 0 ? "pos" : "neg",
-                },
-              ],
-              [
-                "Interest rate +2%",
-                { v: signedMoney(rate2), tone: rate2 >= 0 ? "pos" : "neg" },
-              ],
-              ...(void8 != null
-                ? [[
-                    "Void 8 weeks / year",
-                    { v: signedMoney(void8), tone: (void8 >= 0 ? "pos" : "neg") as "pos" | "neg" },
-                  ]]
-                : []),
-              ...(rent10 != null
-                ? [[
-                    "Rent -10%",
-                    { v: signedMoney(rent10), tone: (rent10 >= 0 ? "pos" : "neg") as "pos" | "neg" },
-                  ]]
-                : []),
-            ]}
-          />
-        </>
-      ) : null}
+      <Text style={[s.bodyMuted, { marginTop: 14 }]}>
+        Stress tests are on the Sensitivities page: each scenario is a full
+        recalculation, the same as the app.
+      </Text>
 
       <LightFooter reportId={meta.reportId} />
     </Page>
@@ -1597,6 +1572,119 @@ function RefurbPage({ input }: { input: DealPackageInput }) {
   )
 }
 
+// ── Investor-pack pages (P3-11) ─────────────────────────────────────────
+
+function SensitivitiesPage({ input }: { input: DealPackageInput }) {
+  const { data, results, meta } = input
+  const t = sensitivityTable(data, results)
+  return (
+    <Page size="A4" style={s.lightPage}>
+      <SectionTitle>Sensitivities</SectionTitle>
+      <Text style={[s.bodyMuted, { marginBottom: 10 }]}>
+        Each row re-runs the full analysis with one input changed, so fees, tax,
+        lender limits and running costs all follow. Base case figures match the
+        results page.
+      </Text>
+      {t.rows.length > 0 ? (
+        <Table
+          headers={["Scenario", t.metric, "Change"]}
+          widths={[50, 28, 22]}
+          rows={t.rows.map((r) => [
+            r.scenario,
+            { v: r.display, tone: data.investmentType === "brr" ? "bold" : r.value >= 0 ? "pos" : "neg" },
+            r.change || "—",
+          ])}
+        />
+      ) : (
+        <Text style={s.body}>Not enough inputs to run sensitivities for this deal.</Text>
+      )}
+      <LightFooter reportId={meta.reportId} />
+    </Page>
+  )
+}
+
+function EvidenceSourcesPage({ input }: { input: DealPackageInput }) {
+  const { data, results, evidence, backendData, meta } = input
+  const rows = evidenceRows(data, results, evidence, backendData)
+  return (
+    <Page size="A4" style={s.lightPage}>
+      <SectionTitle>Evidence &amp; Sources</SectionTitle>
+      <Text style={[s.bodyMuted, { marginBottom: 10 }]}>
+        Where each key figure came from. &quot;Not available&quot; means the source
+        could not be reached when the report was generated, not that there is
+        no evidence.
+      </Text>
+      <Table
+        headers={["Item", "Value", "Source", "Basis"]}
+        widths={[22, 32, 32, 14]}
+        rows={rows.map((r) => [
+          r.item,
+          pdfSafe(r.value),
+          /^https?:\/\//.test(r.source) ? { v: pdfSafe(sourceLabel(r.source)), href: r.source } : pdfSafe(r.source),
+          { v: r.basis, tone: r.basis === "Assumed" || r.basis === "Not available" ? "neg" : "bold" },
+        ])}
+      />
+      <LightFooter reportId={meta.reportId} />
+    </Page>
+  )
+}
+
+function AssumptionsPage({ input }: { input: DealPackageInput }) {
+  const { data, meta } = input
+  const rows = assumptionRows(data)
+  const groups = [...new Set(rows.map((r) => r.group))]
+  const defaults = rows.filter((r) => r.basis === "default").length
+  return (
+    <Page size="A4" style={s.lightPage}>
+      <SectionTitle>Assumptions</SectionTitle>
+      <Text style={[s.bodyMuted, { marginBottom: 10 }]}>
+        Every input behind this report. {defaults > 0
+          ? `${defaults} marked "Default" were left blank and filled in by the engine; check them before relying on the figures.`
+          : "All were entered or confirmed in the form."}
+      </Text>
+      {groups.map((g) => (
+        <View key={g} style={{ marginBottom: 10 }} wrap={false}>
+          <Text style={s.sectionLabel}>{g}</Text>
+          <Table
+            headers={["Input", "Value", "Basis"]}
+            widths={[50, 32, 18]}
+            rows={rows
+              .filter((r) => r.group === g)
+              .map((r) => [r.label, pdfSafe(r.value), { v: r.basis === "default" ? "Default" : "Entered", tone: r.basis === "default" ? "neg" : undefined }])}
+          />
+        </View>
+      ))}
+      <LightFooter reportId={meta.reportId} />
+    </Page>
+  )
+}
+
+function RulesVersionsPage({ input }: { input: DealPackageInput }) {
+  const { data, meta } = input
+  const rows = rulesVersionRows(data)
+  return (
+    <Page size="A4" style={s.lightPage}>
+      <SectionTitle>Rules Versions</SectionTitle>
+      <Text style={[s.bodyMuted, { marginBottom: 10 }]}>
+        Tax and lending rules are held as versioned parameters with their
+        official source and the date they were last checked.
+      </Text>
+      <Table
+        headers={["Rule", "Version", "Checked", "Source"]}
+        widths={[28, 24, 12, 36]}
+        rows={rows.map((r) => [
+          r.rule,
+          pdfSafe(r.version),
+          r.checked,
+          /^https?:\/\//.test(r.source) ? { v: pdfSafe(sourceLabel(r.source)), href: r.source } : pdfSafe(r.source),
+        ])}
+      />
+      <Text style={[s.bodyMuted, { marginTop: 12 }]}>Score scale: {SCORE_SCALE_NOTE}.</Text>
+      <LightFooter reportId={meta.reportId} />
+    </Page>
+  )
+}
+
 // ── Page 8 — Back cover / disclaimer (MANDATORY) ────────────────────────
 
 function BackCoverPage({ input }: { input: DealPackageInput }) {
@@ -1680,7 +1768,7 @@ function BackCoverPage({ input }: { input: DealPackageInput }) {
         }}
       >
         <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>
-          Report generated: {new Date(meta.generatedAt).toLocaleString("en-GB")}
+          Report generated: {londonDate(meta.generatedAt, true)}
         </Text>
         <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 2 }}>
           Report ID: {meta.reportId}
@@ -1706,10 +1794,14 @@ export function DealPackageDocument({ input }: { input: DealPackageInput }) {
       <CoverPage input={input} />
       <InvestmentSummaryPage input={input} />
       <FinancialAnalysisPage input={input} />
+      <SensitivitiesPage input={input} />
       <DealAssessmentPage input={input} />
       {MarketEvidencePage({ input })}
+      <EvidenceSourcesPage input={input} />
       <RiskPlanningPage input={input} />
       {RefurbPage({ input })}
+      <AssumptionsPage input={input} />
+      <RulesVersionsPage input={input} />
       <BackCoverPage input={input} />
     </Document>
   )
