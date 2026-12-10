@@ -1219,6 +1219,37 @@ export function PropertyForm({ onSubmit, isLoading, defaultValues, prefilled, sq
                 </label>
               </div>
             </FormField>
+            <FormField label="Income tax: owned by" hint="For the post-tax view (estimate, not tax advice)">
+              <Select
+                value={watch("ownership") ?? (purchaserValue === "company" ? "limited_company" : "personal")}
+                onValueChange={(v) => setValue("ownership", v as "personal" | "limited_company", { shouldDirty: true })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="personal">Me personally (Section 24)</SelectItem>
+                  <SelectItem value="limited_company">A limited company</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            {(watch("ownership") ?? (purchaserValue === "company" ? "limited_company" : "personal")) === "personal" && (
+              <FormField label="Your income tax band" hint="Your highest band including other income">
+                <Select
+                  value={watch("taxBand") ?? "basic"}
+                  onValueChange={(v) => setValue("taxBand", v as "basic" | "higher" | "additional", { shouldDirty: true })}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="basic">Basic rate</SelectItem>
+                    <SelectItem value="higher">Higher rate</SelectItem>
+                    <SelectItem value="additional">Additional rate</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            )}
             <FormField label="Refurbishment Budget" hint={dirtyFields.refurbishmentBudget ? "Your entered refurbishment budget" : sqftValue ? "Estimate based on condition and size; replace with your quote if available." : "Enter manually or set floor size + condition above"}>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{"£"}</span>

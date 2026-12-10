@@ -19,6 +19,8 @@ export const propertyFormSchema = z.object({
   nation: z.enum(["england", "scotland", "wales"]).optional(),
   ukResident: z.boolean().optional(),
   purchaser: z.enum(["individual", "company"]).optional(),
+  ownership: z.enum(["personal", "limited_company"]).optional(),
+  taxBand: z.enum(["basic", "higher", "additional"]).optional(),
   mortgageFixYears: z.union([z.literal(2), z.literal(5), z.literal("variable")]).optional(),
   lenderBorrowerType: z.enum(["basic_rate", "higher_additional", "limited_company"]).optional(),
   refurbishmentBudget: z.coerce.number().min(0),
