@@ -40,7 +40,8 @@ export const propertyFormSchema = z.object({
   arvBasis: z.enum(["comparables", "surveyor", "agent", "manual", "assumed"]).optional(),
   brrrExitStrategy: z.enum(["btl", "hmo", "sa"]).optional(),
   // BRRRR refurb extras
-  refurbContingencyPercent: z.coerce.number().min(0).max(50).optional(),
+  refurbContingencyPercent: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().min(0).max(50).optional()),
+  epcUpgradeCost: z.preprocess((v) => (v === "" || v === null ? undefined : v), z.coerce.number().min(0).optional()),
   refurbHoldingMonths: z.coerce.number().min(0).max(24).optional(),
   refurbHoldingCostPerMonth: z.coerce.number().min(0).optional(),
   // BRRRR refinance fields (separate from initial mortgage)

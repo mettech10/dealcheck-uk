@@ -109,7 +109,7 @@ function strategyDefaults(target: InvestmentType, d: PropertyFormData): Partial<
         bridgingTermMonths: d.bridgingTermMonths ?? 6,
         refinanceRate: d.refinanceRate ?? d.interestRate ?? 5.5,
         refinanceTermYears: d.refinanceTermYears ?? 25,
-        refurbContingencyPercent: d.refurbContingencyPercent ?? 10,
+        refurbContingencyPercent: d.refurbContingencyPercent,
         brrrExitStrategy: d.brrrExitStrategy ?? "btl",
       }
     case "flip":

@@ -95,7 +95,16 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 0,
+   "base": 0,
+   "high": 0,
+   "contingencyPct": 10,
+   "contingency": 0,
+   "epcUpgrade": null
+  }
  },
  "btlRepayment": {
   "sdltAmount": 11500,
@@ -193,7 +202,16 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 0,
+   "base": 0,
+   "high": 0,
+   "contingencyPct": 10,
+   "contingency": 0,
+   "epcUpgrade": null
+  }
  },
  "btlCash": {
   "sdltAmount": 11500,
@@ -291,7 +309,16 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 0,
+   "base": 0,
+   "high": 0,
+   "contingencyPct": 10,
+   "contingency": 0,
+   "epcUpgrade": null
+  }
  },
  "hmo": {
   "sdltAmount": 11500,
@@ -398,7 +425,16 @@
    }
   ],
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 0,
+   "base": 0,
+   "high": 0,
+   "contingencyPct": 10,
+   "contingency": 0,
+   "epcUpgrade": null
+  }
  },
  "brrMortgage": {
   "arvBasis": "user",
@@ -521,7 +557,16 @@
     "annualCosts": 4786,
     "equityNet": 176555
    }
-  ]
+  ],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 25500,
+   "base": 30000,
+   "high": 37500,
+   "contingencyPct": 10,
+   "contingency": 3000,
+   "epcUpgrade": null
+  }
  },
  "flipCash": {
   "sdltAmount": 11500,
@@ -586,6 +631,15 @@
   "flipTaxTreatment": "investment",
   "arvBasis": "user",
   "sdltTaxName": "SDLT",
-  "sdltNotes": []
+  "sdltNotes": [],
+  "refurbEstimate": {
+   "scope": "cosmetic",
+   "low": 29750,
+   "base": 35000,
+   "high": 43750,
+   "contingencyPct": 10,
+   "contingency": 3500,
+   "epcUpgrade": null
+  }
  }
 }

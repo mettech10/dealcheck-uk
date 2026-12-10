@@ -1,6 +1,8 @@
 "use client"
 
 import { LenderCheckCard } from "./lender-check-card"
+import { RefurbRangeCard } from "./refurb-range-card"
+import { REFURB_RANGE_FACTORS } from "@/lib/refurbRange"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import Link from "next/link"
 import { areaAnalysisContext } from "@/lib/area-analysis-context"
@@ -1449,6 +1451,15 @@ function SensitivityAnalysisPanel({
     setScenarioResults(calculateAll(scenarioData))
   }, [baseFormData, purchasePrice, mortgageRate, monthlyRent, vacancyRate, arv, refurbCost, bridgingRate, isBRRRR, isFlip])
 
+  // P3-07: one-click stress at the high refurb case (budget × 1.25).
+  const highRefurb = Math.round(baseRefurb * REFURB_RANGE_FACTORS.high)
+  const runHighCost = useCallback(() => {
+    setRefurbCost(highRefurb)
+    const d: PropertyFormData = { ...baseFormData, refurbishmentBudget: highRefurb }
+    setScenarioData(d)
+    setScenarioResults(calculateAll(d))
+  }, [baseFormData, highRefurb])
+
   const active      = scenarioResults ?? baseResults
   const cashflow    = active.monthlyCashFlow
   const yield_      = active.grossYield
@@ -1556,6 +1567,16 @@ function SensitivityAnalysisPanel({
             <SlidersHorizontal className="size-4" />
             Run Scenario
           </button>
+
+          {baseRefurb > 0 && (
+            <button
+              type="button"
+              onClick={runHighCost}
+              className="flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition hover:bg-muted"
+            >
+              Run at high refurb cost ({gbp(highRefurb)})
+            </button>
+          )}
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             <div className="min-w-0 border-t border-border pt-3">
@@ -1896,6 +1917,8 @@ export function AnalysisResults({
       )}
 
       {/* ── SDLT Breakdown — collapsed accordion, expands to bands ──── */}
+      <RefurbRangeCard data={data} results={results} />
+
       <LenderCheckCard data={data} results={results} />
 
       <SdltBreakdownCard

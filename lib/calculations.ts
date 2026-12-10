@@ -5,6 +5,7 @@ import { calculateDevelopment } from "./developmentCalculations"
 import { calculateTransactionTax, type Nation } from "./tax/transactionTax"
 import { DEFAULT_COST_GROWTH_PCT, projectYears } from "./projection"
 import { saMonthlyCleaning } from "./saStays"
+import { contingencyPctFor, refurbEstimate } from "./refurbRange"
 import { flipPersonalTax } from "./flipTax"
 
 export interface SdltOptions {
@@ -221,6 +222,20 @@ export function calculateInvestmentSDLT(
 }
 
 export function calculateAll(data: PropertyFormData): CalculationResults {
+  // P3-07: refurb range / contingency / EPC line. An EPC upgrade cost (user's
+  // figure, or the £3,500 E cap for F/G) is added to the refurb budget so
+  // every strategy's capital and costs include it; the estimate reports the
+  // refurb and the EPC line separately.
+  if (data.investmentType === "r2sa" || data.investmentType === "development") return calculateAllCore(data)
+  const estimate = refurbEstimate(data)
+  const epcCost = estimate.epcUpgrade?.cost ?? 0
+  const results = calculateAllCore(
+    epcCost > 0 ? { ...data, refurbishmentBudget: (Number(data.refurbishmentBudget) || 0) + epcCost } : data,
+  )
+  return { ...results, refurbEstimate: estimate }
+}
+
+function calculateAllCore(data: PropertyFormData): CalculationResults {
   // ── Property Development (new-build / conversion / refurb) ──────────────
   // Delegates the full cost-stack + finance + RLV + IRR calc to the
   // dedicated engine and stuffs the result onto CalculationResults.development.
@@ -430,7 +445,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
 
     // ── Phase 2 — Refurb (budget + contingency) ──────────────────
     const contingencyPct = Math.min(
-      Math.max(data.refurbContingencyPercent ?? 10, 0),
+      Math.max(contingencyPctFor(data), 0),
       50,
     )
     const flipRefurbBudget = Math.round(data.refurbishmentBudget || 0)
@@ -995,7 +1010,7 @@ export function calculateAll(data: PropertyFormData): CalculationResults {
     )
 
     // Phase 2 — Refurb total (budget + contingency + holding during void)
-    const contingencyPct = Math.min(Math.max(data.refurbContingencyPercent ?? 10, 0), 50)
+    const contingencyPct = Math.min(Math.max(contingencyPctFor(data), 0), 50)
     const holdingMonths = Math.min(Math.max(data.refurbHoldingMonths ?? 0, 0), 24)
     const holdingPerMonth = Math.max(data.refurbHoldingCostPerMonth ?? 0, 0)
     brrrrRefurbBudget = Math.round(data.refurbishmentBudget)
@@ -1666,10 +1681,21 @@ export function estimateRefurbCost(
     PR: 0.87, BB: 0.85, BL: 0.85, OL: 0.85,
     EH: 0.90, G: 0.88, AB: 0.85, CF: 0.85, SA: 0.82,
   }
-  // Match longest prefix first to avoid 'N' shadowing 'NW'
-  const areaMultiplier = Object.keys(REGION_MULT)
+  // Longest matching prefix wins ('SW1' before 'SW' before 'S'). The old
+  // reduce() let the LAST (shortest) match win, so SW1A priced as 'S' (0.87).
+  // Match on the outward code (the inward code is always 3 characters).
+  const raw = (postcode ?? "").trim().toUpperCase()
+  const outward = raw.includes(" ") ? raw.split(/\s+/)[0] : pc.length >= 5 ? pc.slice(0, -3) : pc
+  const areaKey = Object.keys(REGION_MULT)
     .sort((a, b) => b.length - a.length)
-    .reduce((mult, prefix) => pc.startsWith(prefix) ? REGION_MULT[prefix] : mult, 1.0)
+    .find((prefix) => {
+      if (!outward.startsWith(prefix)) return false
+      const next = outward.charAt(prefix.length)
+      // Letter prefix ('SW') must be followed by the district digit; digit
+      // prefix ('SW1') must not run into another digit ('SW11').
+      return /\d$/.test(prefix) ? !/\d/.test(next) : /\d/.test(next)
+    })
+  const areaMultiplier = areaKey ? REGION_MULT[areaKey] : 1.0
 
   return Math.round(sqft * base * typeMultiplier * areaMultiplier)
 }
