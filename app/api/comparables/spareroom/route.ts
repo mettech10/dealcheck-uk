@@ -1,20 +1,40 @@
 import { NextResponse } from "next/server"
 import { getSessionUser } from "@/lib/apiAuth"
-import {
-  weeklyToMonthly,
-  mapRoomType,
-  type HmoRentsResponse,
-} from "@/lib/propertydata"
-import { cachedGetHmoRents, cachedFlaskSpareroom } from "@/lib/propertydata-cache"
-
-const FLASK_URL = process.env.BACKEND_API_URL || "https://metusa-deal-analyzer.onrender.com"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { areaUrl, districtOf, scrapeSpareRoomArea, type SpareRoomRoom } from "@/lib/scrapers/spareroom-area-scraper"
 
 /**
- * HMO Rental Comparables — /api/comparables/spareroom
+ * HMO room listings — /api/comparables/spareroom
  *
- * Primary: PropertyData /rents-hmo (structured room rents by type)
- * Fallback: Flask /api/comparables (SpareRoom/OpenRent/Rightmove actors)
+ * Live rooms from SpareRoom's public area page for the postcode district
+ * (robots-allowed pages only; see lib/scrapers/spareroom-area-scraper.ts),
+ * cached 12 hours in scraper_cache. PropertyData /rents-hmo and the backend's
+ * SpareRoom scraper were dropped from this path on 11 Dec 2026: PropertyData's
+ * room rents weren't reliable, and the backend scraper read pages SpareRoom's
+ * robots.txt disallows. With no rooms found, the response carries manual
+ * search links instead.
  */
+
+export const maxDuration = 90
+export const runtime = "nodejs"
+
+const CACHE_TTL_MS = 12 * 60 * 60 * 1000
+
+interface RoomsPayload {
+  district: string
+  rooms: SpareRoomRoom[]
+  fetchedAt: string
+}
+
+function tryAdminClient() {
+  try {
+    return createAdminClient()
+  } catch {
+    console.warn("[HMO-ROUTE] Supabase admin env missing — cache disabled")
+    return null
+  }
+}
+
 export async function POST(req: Request) {
   const sessionUser = await getSessionUser()
   if (!sessionUser) {
@@ -22,158 +42,81 @@ export async function POST(req: Request) {
   }
   try {
     const body = await req.json()
-    const { postcode, maxResults } = body
+    const postcode = String(body?.postcode ?? "").trim()
+    const maxResults = Math.min(Math.max(Number(body?.maxResults) || 12, 1), 20)
 
     if (!postcode) {
-      return NextResponse.json(
-        { success: false, message: "Postcode is required" },
-        { status: 400 }
-      )
+      return NextResponse.json({ success: false, message: "Postcode is required" }, { status: 400 })
+    }
+    const district = districtOf(postcode)
+    if (!district) {
+      return NextResponse.json({ success: false, message: "That postcode doesn't look right." }, { status: 400 })
     }
 
-    console.log("[HMO-ROUTE] Fetching HMO rents - postcode:", postcode)
+    const cacheKey = `sr_area_${district}`
+    const supabase = tryAdminClient()
+    let payload: RoomsPayload | null = null
 
-    // ── Primary: PropertyData API ──────────────────────────────────────────
-    const pdData = await cachedGetHmoRents(postcode, 15)
-
-    if (pdData && pdData.status === "success" && pdData.data) {
-      const result = mapPropertyDataToHmoResponse(pdData, postcode)
-      console.log("[HMO-ROUTE] PropertyData success -", result.count, "room types,", result.listings.length, "listings")
-      return NextResponse.json(result)
+    if (supabase) {
+      const { data: cached } = await supabase
+        .from("scraper_cache")
+        .select("data, created_at")
+        .eq("cache_key", cacheKey)
+        .maybeSingle()
+      if (cached?.data && Date.now() - new Date(cached.created_at).getTime() < CACHE_TTL_MS) {
+        payload = cached.data as RoomsPayload
+      }
     }
 
-    console.log("[HMO-ROUTE] PropertyData failed or empty, falling back to Flask (cached)")
-
-    // ── Fallback: Flask backend (SpareRoom/OpenRent actors) ────────────────
-    // Wrapped in cachedFlaskSpareroom so back-to-back calls for the same
-    // postcode return the same listings — fixes the flap where one fetch
-    // lands 10 listings and the next lands 0 from the live scraper.
-    try {
-      const data = await cachedFlaskSpareroom(
-        postcode.toUpperCase(),
-        maxResults || 12,
-        async () => {
-          const response = await fetch(`${FLASK_URL}/api/comparables`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              postcode: postcode.toUpperCase(),
-              maxResults: maxResults || 12,
-            }),
-          })
-          return await response.json()
+    if (!payload) {
+      // Always scrape the full 20 so one cache entry serves every caller.
+      const scrape = await scrapeSpareRoomArea(postcode, 20)
+      if (scrape && scrape.rooms.length > 0) {
+        payload = { district, rooms: scrape.rooms, fetchedAt: new Date().toISOString() }
+        if (supabase) {
+          const { error } = await supabase
+            .from("scraper_cache")
+            .upsert(
+              { cache_key: cacheKey, data: payload, source: "spareroom", created_at: payload.fetchedAt },
+              { onConflict: "cache_key" },
+            )
+          if (error) console.warn("[HMO-ROUTE] cache write failed:", error.message)
         }
-      )
-      const safe = data ?? {}
-      console.log(
-        "[HMO-ROUTE] Flask fallback - success:",
-        (safe as { success?: boolean }).success,
-        "count:",
-        (safe as { count?: number }).count
-      )
-      return NextResponse.json(safe)
-    } catch (flaskErr) {
-      console.error("[HMO-ROUTE] Flask fallback also failed:", flaskErr)
+      }
     }
 
-    // ── Final fallback: manual search links ────────────────────────────────
-    const district = postcode.split(" ")[0].toLowerCase()
+    const browseUrl = areaUrl(district)
+
+    if (!payload || payload.rooms.length === 0) {
+      return NextResponse.json({
+        success: true,
+        listings: [],
+        count: 0,
+        source: "manual",
+        manualSearch: true,
+        searchArea: district,
+        searchUrl: browseUrl,
+        openrentUrl: `https://www.openrent.co.uk/properties-to-rent/${district.toLowerCase()}`,
+        message: `No rooms found on SpareRoom in ${district} right now. Search manually.`,
+      })
+    }
+
+    const listings = payload.rooms.slice(0, maxResults)
+    const rents = listings.map((l) => l.rentPcm)
     return NextResponse.json({
       success: true,
-      listings: [],
-      count: 0,
-      source: "manual",
-      manualSearch: true,
-      searchUrl: `https://www.spareroom.co.uk/flatshare/${district}`,
-      openrentUrl: `https://www.openrent.co.uk/properties-to-rent/${district}`,
-      message: "No automated room listing data available. Search manually.",
+      listings,
+      count: listings.length,
+      source: "spareroom",
+      searchArea: district,
+      searchUrl: browseUrl,
+      fetchedAt: payload.fetchedAt,
+      stats: {
+        avgMonthlyRent: Math.round(rents.reduce((a, b) => a + b, 0) / rents.length),
+      },
     })
   } catch (error) {
     console.error("[HMO-ROUTE] Error:", error)
-    return NextResponse.json(
-      { success: false, message: "Unable to fetch HMO room data." },
-      { status: 500 }
-    )
-  }
-}
-
-// ── Map PropertyData HMO response to the format hmo-comparables.tsx expects ──
-
-function mapPropertyDataToHmoResponse(pd: HmoRentsResponse, postcode: string) {
-  const roomTypes = ["double-ensuite", "double-shared-bath", "single-ensuite", "single-shared-bath"] as const
-  const listings: Array<Record<string, unknown>> = []
-  const roomSummaries: Array<{
-    roomType: string
-    avgWeekly: number
-    avgMonthly: number
-    range70: [number, number]
-    range100: [number, number]
-    count: number
-    radius: string
-  }> = []
-
-  for (const roomType of roomTypes) {
-    const room = pd.data[roomType]
-    if (!room) continue
-
-    const avgMonthly = weeklyToMonthly(room.average)
-    const range70 = room["70pc_range"]
-    const range100 = room["100pc_range"]
-
-    roomSummaries.push({
-      roomType: mapRoomType(roomType),
-      avgWeekly: room.average,
-      avgMonthly,
-      range70,
-      range100,
-      count: room.points_analysed,
-      radius: room.radius,
-    })
-
-    // Map raw data points to the listing format hmo-comparables.tsx expects
-    for (const point of room.raw_data.slice(0, 3)) {
-      const monthlyRent = weeklyToMonthly(point.price)
-      listings.push({
-        title: `${mapRoomType(roomType)} — £${monthlyRent}/mo`,
-        address: pd.postcode,
-        postcode: pd.postcode,
-        monthly_rent: monthlyRent,
-        bills_included: point.bills_inc === 1 ? "Yes" : "No",
-        num_rooms: null,
-        room_type: mapRoomType(roomType),
-        available_from: "Now",
-        listing_url: "",
-        image_url: "",
-        distance_km: parseFloat(point.distance) || null,
-        source: "propertydata",
-      })
-    }
-  }
-
-  // Calculate overall stats
-  const allRents = listings
-    .filter((l) => (l.monthly_rent as number) > 0)
-    .map((l) => l.monthly_rent as number)
-  const avgRent = allRents.length > 0
-    ? Math.round(allRents.reduce((a, b) => a + b, 0) / allRents.length)
-    : 0
-
-  // Build search area from postcode district
-  const searchArea = postcode.split(" ")[0] || postcode
-
-  return {
-    success: true,
-    listings,
-    count: listings.length,
-    source: "propertydata",
-    searchArea,
-    roomSummaries,
-    hmoAttributes: pd.data.attributes || null,
-    message: `${roomSummaries.length} room types found via PropertyData`,
-    stats: {
-      avgMonthlyRent: avgRent,
-      roomTypesFound: roomSummaries.length,
-      totalDataPoints: roomSummaries.reduce((sum, r) => sum + r.count, 0),
-    },
+    return NextResponse.json({ success: false, message: "Unable to fetch room listings." }, { status: 500 })
   }
 }
