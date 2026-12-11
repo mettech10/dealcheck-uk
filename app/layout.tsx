@@ -13,7 +13,8 @@ import { SpeedInsights } from '@vercel/speed-insights/next'
 import localFont from 'next/font/local'
 import './globals.css'
 
-// Two fonts: Plus Jakarta Sans for headings and numbers, Inter for body text.
+// Three fonts: Newsreader (serif) for page and section titles, Plus Jakarta
+// Sans for big numbers and small titles, Inter for body text.
 // Self-hosted (latin, variable weight) so builds never fetch Google Fonts:
 // next/font/google kept failing Vercel builds with "queries have exactly
 // one entry" (Dec 2026).
@@ -21,6 +22,12 @@ const display = localFont({
   src: './fonts/plus-jakarta-sans-latin.woff2',
   weight: '600 800',
   variable: '--font-display',
+  display: 'swap',
+})
+const serif = localFont({
+  src: './fonts/newsreader-latin.woff2',
+  weight: '400 600',
+  variable: '--font-serif',
   display: 'swap',
 })
 const inter = localFont({
@@ -100,7 +107,7 @@ export default async function RootLayout({
   return (
     // suppressHydrationWarning: next-themes sets the theme class on <html>
     // before hydration, which would otherwise trip React's mismatch warning.
-    <html lang="en" suppressHydrationWarning className={`${display.variable} ${inter.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${serif.variable} ${inter.variable}`}>
       <head>
         {/* Website Analytics tracking beacon (Convex). Loaded async after the
             page is interactive — equivalent to the provider's async <head>

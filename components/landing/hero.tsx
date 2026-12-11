@@ -21,7 +21,7 @@ export function Hero({ viewer = "guest" }: { viewer?: Viewer }) {
       </p>
       <h1 className="mt-[18px] max-w-[820px] text-[clamp(46px,7.6vw,80px)] font-extrabold leading-[1.02] tracking-[-0.03em] text-foreground">
         Know your numbers
-        <span className="block">before you invest.</span>
+        <span className="block text-accent-ink">before you invest.</span>
       </h1>
       <p className="mt-[22px] max-w-[600px] text-[17.5px] leading-[1.65] text-muted-foreground">
         Analyse any UK property deal in seconds. Get instant SDLT calculations,
