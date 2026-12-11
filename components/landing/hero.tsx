@@ -1,13 +1,15 @@
 import Link from "next/link"
 import { AnalysisSequence } from "@/components/landing/analysis-sequence"
 import { TRIAL_DAYS } from "@/lib/trial"
+import type { Viewer } from "@/lib/viewer"
 
 /**
  * Hero: left aligned, the headline is the loudest thing on the page.
  * The proof row only states facts about the product (strategies covered,
  * the SDLT rates used, the Pro trial length from lib/trial.ts).
  */
-export function Hero() {
+export function Hero({ viewer = "guest" }: { viewer?: Viewer }) {
+  const signedIn = viewer !== "guest"
   return (
     <header className="wrap pb-2 pt-12 md:pt-[72px]">
       <p className="text-sm font-semibold text-muted-foreground">
@@ -28,10 +30,11 @@ export function Hero() {
       </p>
       <div className="mt-[30px] flex flex-wrap gap-3">
         <Link
-          href="#pricing"
+          href={signedIn ? "/analyse" : "#pricing"}
           className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-cta px-[26px] text-[15px] font-bold text-cta-foreground transition-[background-color,transform] duration-200 hover:bg-cta-hover active:scale-[0.98] motion-reduce:active:scale-100 dark:bg-primary dark:text-primary-foreground"
         >
-          Start {TRIAL_DAYS}-day free trial <span className="mz-arrow" aria-hidden>→</span>
+          {signedIn ? "Analyse a deal" : `Start ${TRIAL_DAYS}-day free trial`}{" "}
+          <span className="mz-arrow" aria-hidden>→</span>
         </Link>
         <a
           href="#sdlt"
@@ -47,9 +50,11 @@ export function Hero() {
         <span>
           <b className="font-heading text-foreground">Apr 2025</b> SDLT rates
         </span>
-        <span>
-          <b className="font-heading text-foreground">{TRIAL_DAYS}-day</b> free Pro trial
-        </span>
+        {!signedIn && (
+          <span>
+            <b className="font-heading text-foreground">{TRIAL_DAYS}-day</b> free Pro trial
+          </span>
+        )}
       </div>
 
       <div className="mt-12">

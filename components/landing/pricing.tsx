@@ -10,6 +10,7 @@ import { openCheckout } from "@/lib/stripe"
 import { priceFor, type BillingInterval } from "@/lib/pricing"
 import { TRIAL_DAYS } from "@/lib/trial"
 import { TIERS } from "@/lib/tiers"
+import type { Viewer } from "@/lib/viewer"
 
 /** Number of feature rows shown before the "Show more" toggle kicks in.
  *  Picked to fit comfortably on one screen at typical laptop sizes
@@ -31,7 +32,7 @@ const PRO_MONTH = priceFor("pro", "month")!
 const PRO_YEAR = priceFor("pro", "year")!
 const PPA = priceFor("pay_per_analysis", "month")!
 
-export function Pricing() {
+export function Pricing({ viewer = "guest" }: { viewer?: Viewer }) {
   const [interval, setBilling] = useState<BillingInterval>("month")
   return (
     <section id="pricing" className="scroll-mt-20 pb-2 pt-[88px]" aria-labelledby="pricing-h">
@@ -45,7 +46,11 @@ export function Pricing() {
               Pricing
             </>
           }
-          body={`Try Pro free for ${TRIAL_DAYS} days. Pay when you need a one-off. Subscribe when you go all-in.`}
+          body={
+            viewer === "guest"
+              ? `Try Pro free for ${TRIAL_DAYS} days. Pay when you need a one-off. Subscribe when you go all-in.`
+              : "Pay when you need a one-off. Subscribe when you go all-in."
+          }
         />
         <p className="-mt-6 mb-8 text-[13.5px] text-muted-foreground">
           Payments processed securely by Stripe. Pro subscriptions cancellable anytime.
@@ -83,7 +88,7 @@ export function Pricing() {
             negative margin lines the plan text up with the page edge. */}
         <div className="grid grid-cols-1 items-stretch gap-x-3.5 gap-y-9 min-[561px]:grid-cols-2 min-[1021px]:-mx-[23px] min-[1021px]:grid-cols-3">
           {TIERS.map((tier) => (
-            <PricingCard key={tier.id} tier={tier} interval={interval} />
+            <PricingCard key={tier.id} tier={tier} interval={interval} viewer={viewer} />
           ))}
         </div>
       </div>
@@ -91,7 +96,15 @@ export function Pricing() {
   )
 }
 
-function PricingCard({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
+function PricingCard({
+  tier,
+  interval,
+  viewer,
+}: {
+  tier: (typeof TIERS)[number]
+  interval: BillingInterval
+  viewer: Viewer
+}) {
   const label = tier.highlighted ? "Recommended" : tier.badge
   const yearly = tier.id === "pro" && interval === "year"
   return (
@@ -128,7 +141,7 @@ function PricingCard({ tier, interval }: { tier: (typeof TIERS)[number]; interva
 
       <FeatureList features={tier.features} />
 
-      <PricingCta tier={tier} interval={interval} />
+      <PricingCta tier={tier} interval={interval} viewer={viewer} />
 
       {tier.footnote && (
         <p className="mt-3 text-[12.5px] leading-[1.65] text-muted-foreground">
@@ -195,7 +208,23 @@ function FeatureList({
   )
 }
 
-function PricingCta({ tier, interval }: { tier: (typeof TIERS)[number]; interval: BillingInterval }) {
+function PricingCta({
+  tier,
+  interval,
+  viewer,
+}: {
+  tier: (typeof TIERS)[number]
+  interval: BillingInterval
+  viewer: Viewer
+}) {
+  // Pro already: no checkout, just a way to manage the plan.
+  if (tier.id === "pro" && viewer === "pro") {
+    return (
+      <Button asChild size="xl" variant="outline" className="mt-auto w-full">
+        <Link href="/account">Your plan · Manage</Link>
+      </Button>
+    )
+  }
   // Free tier — direct nav to analyse
   if (tier.id === "free") {
     return (
@@ -243,7 +272,7 @@ function PricingCta({ tier, interval }: { tier: (typeof TIERS)[number]; interval
         else openCheckout("pay_per_analysis")
       }}
     >
-      {tier.cta}
+      {tier.id === "pro" && viewer === "member" ? "Get Pro" : tier.cta}
     </Button>
   )
 }

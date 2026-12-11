@@ -10,6 +10,8 @@ import { Pricing } from "@/components/landing/pricing"
 import { Faq } from "@/components/landing/faq"
 import { Testimonials } from "@/components/landing/testimonials"
 import { CTA } from "@/components/landing/cta"
+import { checkCanAnalyse } from "@/lib/usageGate"
+import { viewerFor } from "@/lib/viewer"
 
 export default async function HomePage() {
   const supabase = await createClient()
@@ -24,22 +26,26 @@ export default async function HomePage() {
       }
     : null
 
+  // Signed-in visitors shouldn't be asked to start a trial (and Pro users
+  // not at all), so the calls to action follow the visitor's plan.
+  const viewer = viewerFor(!!user, user ? (await checkCanAnalyse(user.id)).tier : null)
+
   // Section order follows the approved Home page board (9 Dec 2026).
   // Testimonials render nothing until a verified entry exists (lib/testimonials.ts).
   return (
     <div className="flex flex-col">
       <Navbar user={navUser} />
       <main className="flex-1">
-        <Hero />
+        <Hero viewer={viewer} />
         <StrategiesMarquee />
         <Features />
         <HowItWorks />
         <LiveMotion />
         <SdltWidget />
-        <Pricing />
+        <Pricing viewer={viewer} />
         <Faq />
         <Testimonials />
-        <CTA />
+        <CTA viewer={viewer} />
       </main>
     </div>
   )
