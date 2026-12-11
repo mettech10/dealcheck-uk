@@ -64,6 +64,7 @@ const nextConfig = {
     '/api/scraper/sold': ['./node_modules/playwright-core/**'],
     '/api/comparables/sold': ['./node_modules/playwright-core/**'],
     '/api/comparables/rental-listings': ['./node_modules/playwright-core/**'],
+    '/api/comparables/spareroom': ['./node_modules/playwright-core/**'],
   },
   async rewrites() {
     return [

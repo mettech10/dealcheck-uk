@@ -128,7 +128,7 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
         <p className="text-xs text-muted-foreground">
           {listings.length} room{listings.length !== 1 ? "s" : ""} found
           {avgRent > 0 && ` · Avg: £${avgRent} pcm`}
-          {source && ` · Source: ${source}`}
+          {source && ` · Source: ${source === "spareroom" ? "SpareRoom" : source}`}
         </p>
       </div>
 
