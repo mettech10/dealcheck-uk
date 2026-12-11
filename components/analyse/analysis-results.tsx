@@ -66,6 +66,7 @@ import { formatCurrency, formatPercent, calculateAll, estimateRefurbCost, yieldA
 import { bandFromTotal, scoreColourClass, verdictFromScore } from "@/lib/score-bands"
 import { scoreDeal, type ScoreResult } from "@/lib/dealScoring"
 import { buildScoringInput } from "@/lib/buildScoringInput"
+import { DealReviewPanel } from "./deal-review"
 import { DEFAULT_SA_CLEANING_PER_STAY, saMonthlyCleaning, saStaysPerMonth } from "@/lib/saStays"
 import {
   Home,
@@ -1676,6 +1677,14 @@ export function AnalysisResults({
     [data, results],
   )
 
+  // HMO room rents the page has already fetched, for the review's rent check.
+  const reviewEvidence = useMemo(
+    () => ({
+      roomRents: (pdfEvidence.roomComps ?? []).map((c) => ({ monthlyRent: c.monthlyRent, source: c.source })),
+    }),
+    [pdfEvidence.roomComps],
+  )
+
   const dealSummary = useMemo(
     () => dealSummaryText(data, results, scoreResult),
     [data, results, scoreResult],
@@ -1775,6 +1784,15 @@ export function AnalysisResults({
 
       {/* ── Deal summary — 2–3 sentences from this deal's own data ──── */}
       <DealSummaryNote text={dealSummary} />
+
+      {/* ── Deal review — checks in code, then the written review ───── */}
+      <DealReviewPanel
+        data={data}
+        results={results}
+        backendData={backendData}
+        evidence={reviewEvidence}
+        settled={!aiLoading}
+      />
 
       {/* ── Deal journey band — phase by phase, from computed results ─ */}
       <DealJourneyBand data={data} results={results} />
