@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server"
 import { SignedInAppShell } from "@/components/app-shell"
+import type { RailProfileUser } from "@/components/app-rail"
 
 /**
  * Signed-in tools shell. Marketing, pricing, auth, admin, and the
@@ -12,17 +13,22 @@ export default async function SignedInToolsLayout({
 }: {
   children: React.ReactNode
 }) {
-  let signedIn = false
+  let profile: RailProfileUser | null = null
   try {
     const supabase = await createClient()
     const {
       data: { user },
     } = await supabase.auth.getUser()
-    signedIn = !!user
+    if (user) {
+      profile = {
+        name: (user.user_metadata?.full_name as string | undefined) || undefined,
+        email: user.email ?? undefined,
+      }
+    }
   } catch {
-    signedIn = false
+    profile = null
   }
 
-  if (!signedIn) return children
-  return <SignedInAppShell>{children}</SignedInAppShell>
+  if (!profile) return children
+  return <SignedInAppShell profile={profile}>{children}</SignedInAppShell>
 }

@@ -2,7 +2,8 @@ import { afterEach, describe, expect, test } from "vitest"
 import {
   PRIMARY_NAV,
   SECONDARY_NAV,
-  formatCreditsLabel,
+  profileInitial,
+  profileName,
   isNavItemActive,
   visiblePrimaryNav,
 } from "@/lib/app-nav"
@@ -67,50 +68,16 @@ describe("tools rail routes", () => {
   })
 })
 
-describe("formatCreditsLabel", () => {
-  test("omits the block without a signed-in balance", () => {
-    expect(formatCreditsLabel(null)).toBeNull()
-    expect(
-      formatCreditsLabel({
-        authenticated: false,
-        isUnlimited: false,
-        creditBalance: 3,
-        freeUsed: 0,
-        freeLimit: 3,
-      }),
-    ).toBeNull()
+describe("sidebar profile row", () => {
+  test("shows the name, else the start of the email", () => {
+    expect(profileName({ name: "Precious Metu", email: "p@example.com" })).toBe("Precious Metu")
+    expect(profileName({ name: "  ", email: "landlord@example.com" })).toBe("landlord")
+    expect(profileName(null)).toBe("Your profile")
   })
 
-  test("folds free allowance and paid credits into one remaining count", () => {
-    expect(
-      formatCreditsLabel({
-        authenticated: true,
-        isUnlimited: false,
-        creditBalance: 2,
-        freeUsed: 1,
-        freeLimit: 3,
-      }),
-    ).toBe("4 left")
-    expect(
-      formatCreditsLabel({
-        authenticated: true,
-        isUnlimited: false,
-        creditBalance: 0,
-        freeUsed: 3,
-        freeLimit: 3,
-      }),
-    ).toBe("0 left")
-  })
-
-  test("unlimited plans do not show a fabricated count", () => {
-    expect(
-      formatCreditsLabel({
-        authenticated: true,
-        isUnlimited: true,
-        creditBalance: 0,
-        freeUsed: 0,
-        freeLimit: 3,
-      }),
-    ).toBe("Unlimited")
+  test("uses one initial for the avatar", () => {
+    expect(profileInitial({ name: "precious" })).toBe("P")
+    expect(profileInitial({ email: "landlord@example.com" })).toBe("L")
+    expect(profileInitial({})).toBe("?")
   })
 })

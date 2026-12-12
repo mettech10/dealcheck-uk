@@ -14,6 +14,7 @@ import {
   Map as MapIcon,
   Percent,
   ReceiptPoundSterling,
+  Settings,
   ShieldCheck,
   Wallet,
   X,
@@ -21,8 +22,10 @@ import {
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import {
-  formatCreditsLabel,
   isNavItemActive,
+  profileInitial,
+  profileName,
+  type RailProfileUser,
   visiblePrimaryNav,
   SECONDARY_NAV,
   type AppNavItem,
@@ -112,31 +115,60 @@ function RailLink({
   )
 }
 
-function RailCredits({ collapsed }: { collapsed?: boolean }) {
-  const state = useCredits()
-  const label = formatCreditsLabel(state)
-  if (!label) return null
+export type { RailProfileUser }
+
+/** The signed-in user, linking to their profile and settings. */
+function RailProfile({
+  user,
+  collapsed,
+  onNavigate,
+}: {
+  user?: RailProfileUser | null
+  collapsed?: boolean
+  onNavigate?: () => void
+}) {
+  const credits = useCredits()
+  // Only Pro is named: the other plans changed on 10 Dec 2026.
+  const plan = credits?.authenticated && credits.isUnlimited ? "Pro" : null
+  const name = profileName(user)
+  const avatar = (
+    <span
+      aria-hidden
+      className="grid size-8 shrink-0 place-items-center rounded-full bg-foreground text-[13px] font-semibold text-background"
+    >
+      {profileInitial(user)}
+    </span>
+  )
 
   if (collapsed) {
     return (
       <Link
-        href="/account#credits"
-        title={`Credits: ${label}`}
-        aria-label={`Credits: ${label}`}
-        className="mz-glass-pill mx-auto grid size-11 place-items-center rounded-full text-foreground"
+        href="/account"
+        onClick={onNavigate}
+        title="Profile and settings"
+        aria-label="Profile and settings"
+        className="mz-glass-pill mx-auto grid size-11 place-items-center rounded-full"
       >
-        <Wallet className="size-[18px]" strokeWidth={1.75} aria-hidden />
+        {avatar}
       </Link>
     )
   }
 
   return (
     <Link
-      href="/account#credits"
-      className="mz-glass-pill flex h-11 items-center justify-between rounded-full px-4 text-xs text-muted-foreground"
+      href="/account"
+      onClick={onNavigate}
+      aria-label="Profile and settings"
+      className="mz-glass-pill flex h-12 items-center gap-2.5 rounded-full pl-2 pr-3.5 text-foreground"
     >
-      <span>Credits</span>
-      <strong className="font-semibold tabular-nums text-foreground">{label}</strong>
+      {avatar}
+      <span className="flex min-w-0 flex-1 flex-col leading-tight">
+        <span className="truncate text-[13px] font-semibold">{name}</span>
+        <span className="truncate text-[11.5px] text-muted-foreground">
+          {plan ? `${plan} · Settings` : "Settings"}
+        </span>
+      </span>
+      <Settings className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
     </Link>
   )
 }
@@ -155,11 +187,13 @@ export function AppRail({
   onClose,
   collapsed = false,
   onToggleCollapsed,
+  profile,
 }: {
   onNavigate?: () => void
   onClose?: () => void
   collapsed?: boolean
   onToggleCollapsed?: () => void
+  profile?: RailProfileUser | null
 }) {
   const pathname = usePathname() ?? ""
   const primary = visiblePrimaryNav()
@@ -249,7 +283,7 @@ export function AppRail({
       </nav>
 
       <div className={cn("pb-4 pt-3", !collapsed && "px-3")}>
-        <RailCredits collapsed={collapsed} />
+        <RailProfile user={profile} collapsed={collapsed} onNavigate={onNavigate} />
         {!collapsed && (
           <div className="px-3 pt-2.5 text-[11.5px] text-faint">UK landlords · deal sourcers</div>
         )}

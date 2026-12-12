@@ -78,26 +78,18 @@ export function isNavItemActive(pathname: string, item: AppNavItem): boolean {
   )
 }
 
-export interface CreditLabelInput {
-  authenticated: boolean
-  isUnlimited: boolean
-  creditBalance: number
-  freeUsed: number
-  freeLimit: number
+export interface RailProfileUser {
+  name?: string
+  email?: string
 }
 
-/**
- * Sidebar credits line. Returns null when we do not have a signed-in
- * balance — callers must omit the block rather than show a placeholder.
- * Unlimited plans have no remaining count. Everyone else sees free
- * allowance plus paid credits, the same pool the header pill uses.
- */
-export function formatCreditsLabel(
-  state: CreditLabelInput | null | undefined,
-): string | null {
-  if (!state || state.authenticated !== true) return null
-  if (state.isUnlimited) return "Unlimited"
-  const freeLeft = Math.max(0, state.freeLimit - state.freeUsed)
-  const total = freeLeft + Math.max(0, state.creditBalance)
-  return `${total} left`
+/** First letter of the name, else of the email. */
+export function profileInitial(user: RailProfileUser | null | undefined): string {
+  const source = (user?.name || user?.email || "").trim()
+  return source ? source[0].toUpperCase() : "?"
+}
+
+/** What the sidebar's profile row shows as the person's name. */
+export function profileName(user: RailProfileUser | null | undefined): string {
+  return user?.name?.trim() || user?.email?.split("@")[0] || "Your profile"
 }
