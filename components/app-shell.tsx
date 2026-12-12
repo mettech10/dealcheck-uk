@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { Menu } from "lucide-react"
-import { AppRail } from "@/components/app-rail"
+import { AppRail, type RailProfileUser } from "@/components/app-rail"
 import { useAppShell } from "@/components/app-shell-context"
 import {
   Sheet,
@@ -22,7 +22,7 @@ const COLLAPSED_KEY = "mz-rail-collapsed"
  * globals.css, which the footer and beta banner also use. Narrower
  * viewports: the rail is a drawer behind a menu button.
  */
-export function SignedInAppShell({ children }: { children: React.ReactNode }) {
+export function SignedInAppShell({ children, profile }: { children: React.ReactNode; profile?: RailProfileUser | null }) {
   const { setActive } = useAppShell()
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
@@ -65,7 +65,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
         data-app-rail-aside
         className="fixed bottom-3 left-3 top-3 z-40 hidden w-[var(--rail-panel)] transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex print:hidden"
       >
-        <AppRail collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+        <AppRail collapsed={collapsed} onToggleCollapsed={toggleCollapsed} profile={profile} />
       </aside>
 
       <button
@@ -88,7 +88,7 @@ export function SignedInAppShell({ children }: { children: React.ReactNode }) {
           <SheetDescription className="sr-only">
             Move between Metalyzi tools
           </SheetDescription>
-          <AppRail onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} />
+          <AppRail onNavigate={() => setOpen(false)} onClose={() => setOpen(false)} profile={profile} />
         </SheetContent>
       </Sheet>
 
