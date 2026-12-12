@@ -69,7 +69,7 @@ async function fetchImageDataUri(url: string | null | undefined): Promise<string
 
 async function loadLogoDataUri(): Promise<string | null> {
   try {
-    const file = await readFile(path.join(process.cwd(), "public", "logo-navy.png"))
+    const file = await readFile(path.join(process.cwd(), "public", "logo-mark-navy.png"))
     return `data:image/png;base64,${file.toString("base64")}`
   } catch {
     return null
