@@ -7,7 +7,7 @@
  * scoreDeal engine) — no re-calculation, no re-generation of AI text.
  *
  * Pages:
- *   1 Cover (navy) — photo/gradient, address, strategy badge, headline
+ *   1 Cover — photo or placeholder, address, strategy badge, headline
  *     metrics, deal score
  *   2 Investment summary — property overview, acquisition costs incl.
  *     SDLT bands, finance structure, score breakdown + flags
@@ -102,14 +102,14 @@ const pct = (n: number | null | undefined, dp = 1) =>
 
 const s = StyleSheet.create({
   // Pages
-  darkPage: {
-    backgroundColor: B.navy,
+  coverPage: {
+    backgroundColor: B.paper,
     padding: 40,
     fontFamily: "Helvetica",
-    color: B.white,
+    color: B.ink,
   },
   lightPage: {
-    backgroundColor: B.white,
+    backgroundColor: B.paper,
     padding: 40,
     paddingBottom: 56,
     fontFamily: "Helvetica",
@@ -120,7 +120,7 @@ const s = StyleSheet.create({
   h2: {
     fontSize: 15,
     fontFamily: "Helvetica-Bold",
-    color: B.navy2,
+    color: B.ink,
     marginBottom: 8,
   },
   sectionLabel: {
@@ -135,19 +135,19 @@ const s = StyleSheet.create({
   bodyMuted: { fontSize: 9, lineHeight: 1.5, color: B.textSecondary },
   // Structural
   hr: { height: 1, backgroundColor: B.border, marginVertical: 12 },
-  hrOnNavy: {
-    height: 1,
-    backgroundColor: "#1d3050",
+  hrStrong: {
+    height: 0.75,
+    backgroundColor: B.ink,
     marginVertical: 16,
   },
   row: { flexDirection: "row" },
   spaceBetween: { flexDirection: "row", justifyContent: "space-between" },
+  // No filled cards (site rule): a figure block is a hairline on top.
   card: {
-    backgroundColor: B.greyCard,
-    borderWidth: 1,
-    borderColor: B.border,
-    borderRadius: 6,
-    padding: 10,
+    borderTopWidth: 0.75,
+    borderTopColor: B.ink,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
   // Data rows
   kvRow: {
@@ -205,7 +205,7 @@ function SectionTitle({ children }: { children: string }) {
   return (
     <View style={{ marginBottom: 8, marginTop: 4 }}>
       <Text style={s.h2}>{children}</Text>
-      <View style={{ height: 2, width: 42, backgroundColor: B.teal }} />
+      <View style={{ height: 2, width: 32, backgroundColor: B.teal, borderRadius: 1 }} />
     </View>
   )
 }
@@ -220,12 +220,10 @@ function ScoreCircle({
   score,
   label,
   size = 96,
-  dark = false,
 }: {
   score: number
   label: string
   size?: number
-  dark?: boolean
 }) {
   const colour = scoreColor(score)
   return (
@@ -239,7 +237,6 @@ function ScoreCircle({
           borderColor: colour,
           alignItems: "center",
           justifyContent: "center",
-          backgroundColor: dark ? "#0f2440" : B.greyCard,
         }}
       >
         <Text
@@ -254,7 +251,7 @@ function ScoreCircle({
         <Text
           style={{
             fontSize: 8,
-            color: dark ? B.textOnNavyMuted : B.textSecondary,
+            color: B.textSecondary,
           }}
         >
           /100
@@ -297,13 +294,13 @@ function Table({
       ? "Helvetica-Bold"
       : "Helvetica"
   return (
-    <View style={{ borderWidth: 1, borderColor: B.border, borderRadius: 4 }}>
+    <View>
       <View
         style={{
           flexDirection: "row",
-          backgroundColor: B.greyLight,
           paddingVertical: 5,
-          paddingHorizontal: 8,
+          borderBottomWidth: 0.75,
+          borderBottomColor: B.ink,
         }}
       >
         {headers.map((h, i) => (
@@ -329,11 +326,9 @@ function Table({
           style={{
             flexDirection: "row",
             paddingVertical: 4.5,
-            paddingHorizontal: 8,
-            borderTopWidth: 0.5,
-            borderTopColor: B.border,
-            backgroundColor:
-              ri === rows.length - 1 && emphasiseLast ? B.greyCard : B.white,
+            borderTopWidth: ri === 0 ? 0 : ri === rows.length - 1 && emphasiseLast ? 0.75 : 0.5,
+            borderTopColor:
+              ri === rows.length - 1 && emphasiseLast ? B.ink : B.border,
           }}
         >
           {r.map((c, ci) => (
@@ -369,24 +364,23 @@ function CoverPage({ input }: { input: DealPackageInput }) {
   })
 
   return (
-    <Page size="A4" style={s.darkPage}>
+    <Page size="A4" style={s.coverPage}>
       {/* Logo row */}
       <View style={s.spaceBetween}>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           {logoImage ? (
             <Image
               src={logoImage}
-              style={{ width: 34, height: 34, borderRadius: 7, marginRight: 8 }}
+              style={{ width: 30, height: 30, marginRight: 8 }}
             />
           ) : null}
-          <Text style={{ fontSize: 18, fontFamily: "Helvetica-Bold" }}>
+          <Text style={{ fontSize: 17, fontFamily: "Helvetica-Bold", color: B.ink }}>
             Metalyzi
           </Text>
         </View>
         <View
           style={{
-            borderWidth: 1.5,
-            borderColor: B.teal,
+            backgroundColor: B.teal,
             borderRadius: 14,
             paddingVertical: 5,
             paddingHorizontal: 14,
@@ -395,9 +389,9 @@ function CoverPage({ input }: { input: DealPackageInput }) {
         >
           <Text
             style={{
-              fontSize: 10,
+              fontSize: 9,
               fontFamily: "Helvetica-Bold",
-              color: B.teal,
+              color: B.tealText,
               letterSpacing: 1,
             }}
           >
@@ -411,9 +405,9 @@ function CoverPage({ input }: { input: DealPackageInput }) {
         style={{
           marginTop: 26,
           height: 250,
-          borderRadius: 10,
+          borderRadius: 8,
           overflow: "hidden",
-          backgroundColor: "#0f2440",
+          backgroundColor: B.track,
         }}
       >
         {coverImage ? (
@@ -427,14 +421,10 @@ function CoverPage({ input }: { input: DealPackageInput }) {
               flex: 1,
               alignItems: "center",
               justifyContent: "center",
-              borderWidth: 1,
-              borderColor: "#1d3050",
-              borderRadius: 10,
             }}
           >
-            <Text style={{ fontSize: 40, color: B.teal, opacity: 0.5 }}>M</Text>
-            <Text style={{ fontSize: 9, color: B.textOnNavyMuted, marginTop: 6 }}>
-              Property photo not available
+            <Text style={{ fontSize: 9, color: B.textSecondary }}>
+              No photo available
             </Text>
           </View>
         )}
@@ -446,14 +436,14 @@ function CoverPage({ input }: { input: DealPackageInput }) {
           style={{
             fontSize: 9,
             letterSpacing: 2.5,
-            color: B.teal,
+            color: B.accentInk,
             fontFamily: "Helvetica-Bold",
           }}
         >
           DEAL ANALYSIS REPORT
         </Text>
-        <Text style={[s.h1, { marginTop: 8 }]}>{data.address || "UK Property"}</Text>
-        <Text style={{ fontSize: 11, color: B.textOnNavyMuted, marginTop: 6 }}>
+        <Text style={[s.h1, { marginTop: 8, color: B.ink }]}>{data.address || "UK Property"}</Text>
+        <Text style={{ fontSize: 11, color: B.textSecondary, marginTop: 6 }}>
           {[
             data.postcode,
             data.propertyTypeDetail ?? data.propertyType,
@@ -464,7 +454,7 @@ function CoverPage({ input }: { input: DealPackageInput }) {
         </Text>
       </View>
 
-      <View style={s.hrOnNavy} />
+      <View style={s.hrStrong} />
 
       {/* Headline metrics + score */}
       <View style={[s.spaceBetween, { alignItems: "center" }]}>
@@ -476,7 +466,7 @@ function CoverPage({ input }: { input: DealPackageInput }) {
                   fontSize: 7,
                   letterSpacing: 0.8,
                   textTransform: "uppercase",
-                  color: B.textOnNavyMuted,
+                  color: B.textSecondary,
                 }}
               >
                 {m.label}
@@ -488,10 +478,10 @@ function CoverPage({ input }: { input: DealPackageInput }) {
                   marginTop: 3,
                   color:
                     m.isPositive === true
-                      ? "#34d399"
+                      ? B.positive
                       : m.isPositive === false
-                      ? "#f87171"
-                      : B.white,
+                      ? B.negative
+                      : B.ink,
                 }}
               >
                 {m.value}
@@ -503,7 +493,6 @@ function CoverPage({ input }: { input: DealPackageInput }) {
           score={scoreResult.total}
           label={scoreResult.label}
           size={86}
-          dark
         />
       </View>
 
@@ -515,25 +504,25 @@ function CoverPage({ input }: { input: DealPackageInput }) {
           left: 40,
           right: 40,
           borderTopWidth: 0.5,
-          borderTopColor: "#1d3050",
+          borderTopColor: B.border,
           paddingTop: 10,
           flexDirection: "row",
           justifyContent: "space-between",
         }}
       >
         <View>
-          <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>
+          <Text style={{ fontSize: 8, color: B.textSecondary }}>
             Analysed by Metalyzi · {COMPANY.site}
           </Text>
           {input.meta.preparedFor ? (
-            <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 2 }}>
+            <Text style={{ fontSize: 8, color: B.textSecondary, marginTop: 2 }}>
               Prepared for: {input.meta.preparedFor}
             </Text>
           ) : null}
         </View>
         <View style={{ alignItems: "flex-end" }}>
-          <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>{dateLabel}</Text>
-          <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 2 }}>
+          <Text style={{ fontSize: 8, color: B.textSecondary }}>{dateLabel}</Text>
+          <Text style={{ fontSize: 8, color: B.textSecondary, marginTop: 2 }}>
             Report ID: {meta.reportId}
           </Text>
         </View>
@@ -633,10 +622,10 @@ function InvestmentSummaryPage({ input }: { input: DealPackageInput }) {
             <KV label="Refurb budget" value={money(data.refurbishmentBudget)} />
           ) : null}
           <View style={[s.kvRow, { borderBottomWidth: 0 }]}>
-            <Text style={[s.kvLabel, { fontFamily: "Helvetica-Bold", color: B.navy2 }]}>
+            <Text style={[s.kvLabel, { fontFamily: "Helvetica-Bold", color: B.ink }]}>
               TOTAL CAPITAL REQUIRED
             </Text>
-            <Text style={[s.kvValue, { color: B.navy2, fontSize: 11 }]}>
+            <Text style={[s.kvValue, { color: B.ink, fontSize: 11 }]}>
               {money(results.totalCapitalRequired)}
             </Text>
           </View>
@@ -686,7 +675,7 @@ function InvestmentSummaryPage({ input }: { input: DealPackageInput }) {
                 <View
                   style={{
                     height: 5,
-                    backgroundColor: B.greyLight,
+                    backgroundColor: B.track,
                     borderRadius: 3,
                     marginTop: 2.5,
                   }}
@@ -963,7 +952,7 @@ function FinancialAnalysisPage({ input }: { input: DealPackageInput }) {
               style={{
                 fontSize: 13,
                 fontFamily: "Helvetica-Bold",
-                color: B.navy2,
+                color: B.ink,
                 marginTop: 3,
               }}
             >
@@ -1144,7 +1133,7 @@ function CompGrid({
           >
             {c.line1}
           </Text>
-          <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: B.navy2, marginTop: 3 }}>
+          <Text style={{ fontSize: 10, fontFamily: "Helvetica-Bold", color: B.ink, marginTop: 3 }}>
             {c.line2}
           </Text>
           <Text style={{ fontSize: 7.5, color: B.textSecondary, marginTop: 3 }}>
@@ -1560,7 +1549,7 @@ function RefurbPage({ input }: { input: DealPackageInput }) {
               <Text style={{ fontSize: 7, textTransform: "uppercase", color: B.textSecondary }}>
                 Entered budget
               </Text>
-              <Text style={{ fontSize: 13, fontFamily: "Helvetica-Bold", color: B.navy2, marginTop: 3 }}>
+              <Text style={{ fontSize: 13, fontFamily: "Helvetica-Bold", color: B.ink, marginTop: 3 }}>
                 {money(budget)}
               </Text>
             </View>
@@ -1568,7 +1557,7 @@ function RefurbPage({ input }: { input: DealPackageInput }) {
               <Text style={{ fontSize: 7, textTransform: "uppercase", color: B.textSecondary }}>
                 AI essential range
               </Text>
-              <Text style={{ fontSize: 13, fontFamily: "Helvetica-Bold", color: B.navy2, marginTop: 3 }}>
+              <Text style={{ fontSize: 13, fontFamily: "Helvetica-Bold", color: B.ink, marginTop: 3 }}>
                 {money(ai.totals.essentialOnlyLow)}–{money(ai.totals.essentialOnlyHigh)}
               </Text>
             </View>
@@ -1659,20 +1648,20 @@ function RefurbPage({ input }: { input: DealPackageInput }) {
 function BackCoverPage({ input }: { input: DealPackageInput }) {
   const { logoImage, meta } = input
   const p = (t: string) => (
-    <Text style={{ fontSize: 9, lineHeight: 1.6, color: B.textOnNavyMuted, marginBottom: 8 }}>
+    <Text style={{ fontSize: 9, lineHeight: 1.6, color: B.textSecondary, marginBottom: 8 }}>
       {t}
     </Text>
   )
   return (
-    <Page size="A4" style={s.darkPage}>
+    <Page size="A4" style={s.coverPage}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         {logoImage ? (
           <Image
             src={logoImage}
-            style={{ width: 30, height: 30, borderRadius: 6, marginRight: 8 }}
+            style={{ width: 26, height: 26, marginRight: 8 }}
           />
         ) : null}
-        <Text style={{ fontSize: 16, fontFamily: "Helvetica-Bold" }}>Metalyzi</Text>
+        <Text style={{ fontSize: 15, fontFamily: "Helvetica-Bold", color: B.ink }}>Metalyzi</Text>
       </View>
 
       <Text
@@ -1681,7 +1670,7 @@ function BackCoverPage({ input }: { input: DealPackageInput }) {
           fontSize: 12,
           fontFamily: "Helvetica-Bold",
           letterSpacing: 2,
-          color: B.teal,
+          color: B.ink,
         }}
       >
         DISCLAIMER
@@ -1706,7 +1695,7 @@ function BackCoverPage({ input }: { input: DealPackageInput }) {
           ].map((li, i) => (
             <Text
               key={i}
-              style={{ fontSize: 9, lineHeight: 1.6, color: B.textOnNavyMuted }}
+              style={{ fontSize: 9, lineHeight: 1.6, color: B.textSecondary }}
             >
               •  {li}
             </Text>
@@ -1717,14 +1706,14 @@ function BackCoverPage({ input }: { input: DealPackageInput }) {
         )}
       </View>
 
-      <View style={s.hrOnNavy} />
-      <Text style={{ fontSize: 9, color: B.white, fontFamily: "Helvetica-Bold" }}>
+      <View style={s.hrStrong} />
+      <Text style={{ fontSize: 9, color: B.ink, fontFamily: "Helvetica-Bold" }}>
         {COMPANY.name}
       </Text>
-      <Text style={{ fontSize: 8.5, color: B.textOnNavyMuted, marginTop: 3 }}>
+      <Text style={{ fontSize: 8.5, color: B.textSecondary, marginTop: 3 }}>
         {COMPANY.address}
       </Text>
-      <Text style={{ fontSize: 8.5, color: B.textOnNavyMuted, marginTop: 2 }}>
+      <Text style={{ fontSize: 8.5, color: B.textSecondary, marginTop: 2 }}>
         {COMPANY.email} · {COMPANY.site}
       </Text>
 
@@ -1736,14 +1725,14 @@ function BackCoverPage({ input }: { input: DealPackageInput }) {
           right: 40,
         }}
       >
-        <Text style={{ fontSize: 8, color: B.textOnNavyMuted }}>
+        <Text style={{ fontSize: 8, color: B.textSecondary }}>
           Report generated: {new Date(meta.generatedAt).toLocaleString("en-GB")}
         </Text>
-        <Text style={{ fontSize: 8, color: B.textOnNavyMuted, marginTop: 2 }}>
+        <Text style={{ fontSize: 8, color: B.textSecondary, marginTop: 2 }}>
           Report ID: {meta.reportId}
         </Text>
-        <View style={[s.hrOnNavy, { marginVertical: 10 }]} />
-        <Text style={{ fontSize: 8.5, color: B.teal, textAlign: "center" }}>
+        <View style={{ height: 0.5, backgroundColor: B.border, marginVertical: 10 }} />
+        <Text style={{ fontSize: 8.5, color: B.accentInk, textAlign: "center" }}>
           Powered by Metalyzi AI · {COMPANY.site}
         </Text>
       </View>
