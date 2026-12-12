@@ -39,10 +39,19 @@ export interface DealReview {
   counts: Record<ReviewStatus, number>
 }
 
-/** Room-rent evidence the page already holds for HMO deals. */
+/** Evidence the results page fetched itself (not part of the backend payload). */
 export interface ReviewEvidence {
+  /** HMO room rents (SpareRoom). */
   roomRents?: { monthlyRent: number; source: string }[]
+  /** Sold prices behind the Market Comparables sold tab (Rightmove sold or Land Registry). */
+  soldPrices?: { price: number; source: string }[]
+  /** The average those sales give, as the House Valuation card shows it. */
+  soldAverage?: number | null
+  /** Whole-property asking rents behind the Market Comparables rental tab. */
+  wholeRents?: { monthlyRent: number; source: string }[]
 }
+
+const sourceName = (list: { source: string }[]) => list.find((x) => x.source)?.source || ""
 
 /** Targets every strategy is judged against. */
 export const REVIEW_TARGETS = {
@@ -87,6 +96,7 @@ const isRentToSa = (d: PropertyFormData) =>
 /** Market value of the property as it stands, with where it came from. */
 export function marketValueOf(
   backend: BackendResults | null | undefined,
+  ev: ReviewEvidence = {},
 ): { value: number; source: string; evidenced: boolean } | null {
   const hv = backend?.house_valuation
   if (hv && hv.estimate > 0) {
@@ -102,6 +112,16 @@ export function marketValueOf(
   if (m && sold.length >= 3) {
     return { value: m, source: `median of ${sold.length} sold comparables`, evidenced: true }
   }
+  // Same order as the page's House Valuation: its own sold comparables next.
+  const pagePrices = (ev.soldPrices ?? []).map((c) => c.price).filter((p) => p > 0)
+  if (pagePrices.length >= 3) {
+    const avg = ev.soldAverage && ev.soldAverage > 0 ? ev.soldAverage : null
+    const from = sourceName(ev.soldPrices ?? [])
+    const of = `${pagePrices.length} ${from ? `${from} ` : ""}prices nearby`
+    return avg
+      ? { value: avg, source: `average of ${of}`, evidenced: true }
+      : { value: median(pagePrices)!, source: `median of ${of}`, evidenced: true }
+  }
   const pb = backend?.postcode_benchmark
   if (pb?.median_sold_price && pb.median_sold_price > 0) {
     return {
@@ -116,11 +136,17 @@ export function marketValueOf(
 /** Local whole-property rent median, with its source. */
 export function localRentOf(
   backend: BackendResults | null | undefined,
+  ev: ReviewEvidence = {},
 ): { value: number; source: string } | null {
   const comps = (backend?.rent_comparables ?? []).map((c) => c.monthly_rent)
   const m = median(comps)
   if (m && comps.length >= 3) {
     return { value: m, source: `median of ${comps.length} rental comparables` }
+  }
+  const page = (ev.wholeRents ?? []).map((c) => c.monthlyRent).filter((n) => n > 0)
+  const pm = median(page)
+  if (pm && page.length >= 3) {
+    return { value: pm, source: `median of ${page.length} local rental listings` }
   }
   const pb = backend?.postcode_benchmark
   if (pb?.median_monthly_rent && pb.median_monthly_rent > 0) {
@@ -159,7 +185,7 @@ function roiOf(data: PropertyFormData, r: CalculationResults): {
 
 // ── item builders ────────────────────────────────────────────────────────
 
-function targetItems(data: PropertyFormData, r: CalculationResults, b: BackendResults | null | undefined): ReviewItem[] {
+function targetItems(data: PropertyFormData, r: CalculationResults, b: BackendResults | null | undefined, ev: ReviewEvidence): ReviewItem[] {
   const out: ReviewItem[] = []
 
   if (data.investmentType === "development") {
@@ -198,7 +224,7 @@ function targetItems(data: PropertyFormData, r: CalculationResults, b: BackendRe
 
   // Below market value — not for rent-to-SA (nothing is bought)
   if (!isRentToSa(data)) {
-    const mv = marketValueOf(b)
+    const mv = marketValueOf(b, ev)
     const bmvLabel = `Bought at least ${REVIEW_TARGETS.belowMarketPct}% below market value`
     if (!mv || !(data.purchasePrice > 0)) {
       out.push({ id: "target.bmv", group: "targets", label: bmvLabel, status: "missing", detail: "No market value was found for this property, so the discount can't be worked out." })
@@ -316,7 +342,7 @@ function evidenceItems(data: PropertyFormData, r: CalculationResults, b: Backend
 
   // Whole-property rent against the local median (BTL, and BRRRR let as a BTL).
   if (s === "btl" || (s === "brr" && (data.brrrExitStrategy ?? "btl") === "btl")) {
-    const local = localRentOf(b)
+    const local = localRentOf(b, ev)
     if (!local) {
       out.push({ id: "evidence.rent", group: "evidence", label: "Rent against local rents", status: "missing", detail: "No local rent evidence was found for this postcode." })
     } else if (data.monthlyRent > 0) {
@@ -378,7 +404,8 @@ function evidenceItems(data: PropertyFormData, r: CalculationResults, b: Backend
 
   // Sold comparables behind the price.
   if (!isRentToSa(data) && s !== "development") {
-    const n = b?.sold_comparables?.length ?? 0
+    // Whichever source the page used: the backend's list or its own sold tab.
+    const n = Math.max(b?.sold_comparables?.length ?? 0, (ev.soldPrices ?? []).filter((c) => c.price > 0).length)
     out.push({
       id: "evidence.sold-comps",
       group: "evidence",
@@ -525,7 +552,7 @@ export function reviewDeal(
   evidence: ReviewEvidence = {},
 ): DealReview {
   const items = [
-    ...targetItems(data, results, backend),
+    ...targetItems(data, results, backend, evidence),
     ...sumItems(data, results),
     ...evidenceItems(data, results, backend, evidence),
     ...inputItems(data),

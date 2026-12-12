@@ -144,6 +144,7 @@ export function HmoComparables({ postcode, onEvidence }: HmoComparablesProps) {
         if (roomEvidence.roomComps.length || roomEvidence.roomSummary.length) {
           onEvidence?.({
             roomComps: roomEvidence.roomComps.slice(0, 9),
+            roomRents: roomEvidence.roomComps.map((c) => c.monthlyRent),
             roomSummary: roomEvidence.roomSummary,
           })
         }

@@ -209,6 +209,9 @@ export function PropertyComparables({
                     : "Land Registry",
               })),
             soldAverage: d.average ?? null,
+            soldPrices: (d.sales ?? [])
+              .map((sale: ComparableSale) => sale.price)
+              .filter((p: number) => p > 0),
           })
         }
 
@@ -276,6 +279,7 @@ export function PropertyComparables({
           // Lift the rental list for the Deal Package PDF.
           const d: RentalData = json.data
           onEvidence?.({
+            rentalRents: (d.listings ?? []).map((l) => l.monthlyRent).filter((n) => n > 0),
             rentalComps: (d.listings ?? []).slice(0, 6).map((l) => ({
               address: l.address,
               monthlyRent: l.monthlyRent,

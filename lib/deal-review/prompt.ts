@@ -62,6 +62,9 @@ export function keyFigures(data: PropertyFormData, r: CalculationResults): strin
   const s = data.investmentType
   if (data.purchasePrice > 0) add("Purchase price", gbp(data.purchasePrice))
   if (r.sdltAmount > 0) add(r.sdltTaxName ?? "SDLT", gbp(r.sdltAmount))
+  // Fees are part of the total below; without them the parts don't add up.
+  if (data.legalFees > 0) add("Legal fees", gbp(data.legalFees))
+  if (data.surveyCosts > 0) add("Survey costs", gbp(data.surveyCosts))
   if (r.totalPurchaseCost > 0) add("Total acquisition cost", gbp(r.totalPurchaseCost))
   if (data.refurbishmentBudget > 0) add("Refurbishment", gbp(data.refurbishmentBudget))
   if (r.totalCapitalRequired) add(s === "brr" ? "Money left in after refinance" : "Money invested", gbp(r.totalCapitalRequired))

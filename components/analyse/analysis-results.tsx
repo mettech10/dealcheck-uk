@@ -846,7 +846,7 @@ function HouseValuationCard({
     fetch(`/api/comparables/spareroom`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ postcode: postcode.toUpperCase(), maxResults: 12 }),
+      body: JSON.stringify({ postcode: postcode.toUpperCase(), maxResults: 20 }),
     })
       .then((r) => r.json())
       .then((data) => {
@@ -1677,13 +1677,24 @@ export function AnalysisResults({
     [data, results],
   )
 
-  // HMO room rents the page has already fetched, for the review's rent check.
-  const reviewEvidence = useMemo(
-    () => ({
-      roomRents: (pdfEvidence.roomComps ?? []).map((c) => ({ monthlyRent: c.monthlyRent, source: c.source })),
-    }),
-    [pdfEvidence.roomComps],
-  )
+  // Evidence the page fetched itself (room rents, sold and rental tabs), so the
+  // review judges the same comparables the page shows.
+  const reviewEvidence = useMemo(() => {
+    const soldSource = pdfEvidence.soldComps?.[0]?.source ?? ""
+    return {
+      roomRents: (pdfEvidence.roomRents ?? pdfEvidence.roomComps?.map((c) => c.monthlyRent) ?? []).map(
+        (monthlyRent) => ({ monthlyRent, source: pdfEvidence.roomComps?.[0]?.source ?? "" }),
+      ),
+      soldPrices: (pdfEvidence.soldPrices ?? pdfEvidence.soldComps?.map((c) => c.price) ?? []).map((price) => ({
+        price,
+        source: soldSource,
+      })),
+      soldAverage: pdfEvidence.soldAverage ?? null,
+      wholeRents: (pdfEvidence.rentalRents ?? pdfEvidence.rentalComps?.map((c) => c.monthlyRent) ?? []).map(
+        (monthlyRent) => ({ monthlyRent, source: "rental tab" }),
+      ),
+    }
+  }, [pdfEvidence.roomComps, pdfEvidence.roomRents, pdfEvidence.soldComps, pdfEvidence.soldPrices, pdfEvidence.soldAverage, pdfEvidence.rentalComps, pdfEvidence.rentalRents])
 
   const dealSummary = useMemo(
     () => dealSummaryText(data, results, scoreResult),
