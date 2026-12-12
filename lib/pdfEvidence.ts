@@ -49,8 +49,12 @@ export interface DealPdfEvidence {
   /** Land Registry / PropertyData sold sales (Market Comparables sold tab). */
   soldComps?: PdfSoldComp[]
   soldAverage?: number | null
+  /** Every sold price behind soldAverage (soldComps keeps only 6 for the PDF). */
+  soldPrices?: number[]
   /** Live rental listings (Market Comparables rental tab). */
   rentalComps?: PdfRentalComp[]
+  /** Every asking rent on the rental tab (rentalComps keeps only 6). */
+  rentalRents?: number[]
   rentalSummary?: {
     averageRent: number
     minRent: number
@@ -70,6 +74,8 @@ export interface DealPdfEvidence {
   /** HMO room rents (PropertyData /rents-hmo or SpareRoom) — the rental
    *  evidence for room-let deals, which never use whole-property lets. */
   roomComps?: PdfRoomComp[]
+  /** Every room rent behind roomComps (roomComps keeps only 9 for the PDF). */
+  roomRents?: number[]
   roomSummary?: PdfRoomSummary[]
 }
 

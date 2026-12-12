@@ -56,7 +56,7 @@ export function SpareRoomListings({ postcode }: SpareRoomListingsProps) {
     fetch(`/api/comparables/spareroom`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ postcode: postcode.toUpperCase(), maxResults: 12 }),
+      body: JSON.stringify({ postcode: postcode.toUpperCase(), maxResults: 20 }),
     })
       .then((r) => r.json())
       .then((data) => {

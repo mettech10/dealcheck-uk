@@ -85,12 +85,19 @@ export async function POST(request: Request) {
   try {
     const results = calculateAll(data)
     const evidence: ReviewEvidence = {}
-    const rooms = (body.evidence as ReviewEvidence | undefined)?.roomRents
-    if (Array.isArray(rooms)) {
-      evidence.roomRents = rooms
-        .filter((x) => x && Number.isFinite(x.monthlyRent) && x.monthlyRent > 0)
-        .slice(0, 60)
-        .map((x) => ({ monthlyRent: x.monthlyRent, source: String(x.source ?? "").slice(0, 40) }))
+    const ev = (body.evidence ?? {}) as ReviewEvidence
+    const amounts = <T extends string>(list: unknown, key: T) =>
+      Array.isArray(list)
+        ? (list as Record<string, unknown>[])
+            .filter((x) => x && typeof x[key] === "number" && Number.isFinite(x[key] as number) && (x[key] as number) > 0)
+            .slice(0, 60)
+            .map((x) => ({ [key]: x[key] as number, source: String(x.source ?? "").slice(0, 40) }) as Record<T, number> & { source: string })
+        : undefined
+    evidence.roomRents = amounts(ev.roomRents, "monthlyRent")
+    evidence.wholeRents = amounts(ev.wholeRents, "monthlyRent")
+    evidence.soldPrices = amounts(ev.soldPrices, "price")
+    if (typeof ev.soldAverage === "number" && Number.isFinite(ev.soldAverage) && ev.soldAverage > 0) {
+      evidence.soldAverage = ev.soldAverage
     }
     const review = reviewDeal(data, results, (body.backend as BackendResults | null) ?? null, evidence)
     facts = buildFacts(data, results, review)

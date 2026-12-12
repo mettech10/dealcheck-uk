@@ -83,3 +83,21 @@ describe("parsing the reply", () => {
     expect(figuresNotInFacts(writeUpText(w), facts)).toEqual([])
   })
 })
+
+describe("key figures", () => {
+  test("fees are listed, so the parts add up to the total", () => {
+    const d = {
+      address: "1 Test Street", postcode: "BL2 1AA", purchasePrice: 120000, propertyType: "house", investmentType: "btl",
+      bedrooms: 2, condition: "good", buyerType: "additional", refurbishmentBudget: 7525, legalFees: 1500, surveyCosts: 500,
+      purchaseType: "mortgage", depositPercentage: 25, interestRate: 5, mortgageTerm: 25, mortgageType: "interest-only",
+      monthlyRent: 900, voidWeeks: 2, managementFeePercent: 10, insurance: 300, maintenance: 0, maintenancePercent: 10,
+      groundRent: 0, bills: 0, annualRentIncrease: 3,
+    } as unknown as PropertyFormData
+    const results = calculateAll(d)
+    const facts = buildFacts(d, results, reviewDeal(d, results))
+    expect(facts).toContain("Legal fees: £1,500")
+    expect(facts).toContain("Survey costs: £500")
+    expect(results.totalPurchaseCost).toBe(120000 + results.sdltAmount + 1500 + 500 + 7525)
+  })
+})
+

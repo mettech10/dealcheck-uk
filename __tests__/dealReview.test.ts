@@ -194,3 +194,39 @@ describe("inputs and helpers", () => {
     expect(marketValueOf(b)).toMatchObject({ value: 110, evidenced: true })
   })
 })
+
+describe("evidence the page fetched itself", () => {
+  const sold = [190000, 200000, 210000, 240000].map((price) => ({ price, source: "Rightmove sold" }))
+  const item = (review: ReturnType<typeof reviewDeal>, id: string) => review.items.find((i) => i.id === id)!
+
+  test("sold comparables on the page count, and give the market value", () => {
+    const d = deal({ purchasePrice: 150000 })
+    const without = reviewDeal(d, calculateAll(d), null, {})
+    expect(item(without, "evidence.sold-comps")).toMatchObject({ status: "missing", detail: "No sold comparables found." })
+    expect(item(without, "target.bmv").status).toBe("missing")
+
+    const withSold = reviewDeal(d, calculateAll(d), null, { soldPrices: sold, soldAverage: 210000 })
+    expect(item(withSold, "evidence.sold-comps")).toMatchObject({ status: "pass", detail: "4 sold comparables found." })
+    // The House Valuation card's average, so the review quotes the page's figure.
+    expect(item(withSold, "target.bmv")).toMatchObject({ status: "pass" })
+    expect(item(withSold, "target.bmv").detail).toContain("£210,000 (average of 4 Rightmove sold prices nearby)")
+  })
+
+  test("falls back to the median without an average, and needs 3 sales", () => {
+    expect(marketValueOf(null, { soldPrices: sold })).toMatchObject({ value: 205000, evidenced: true })
+    expect(marketValueOf(null, { soldPrices: sold.slice(0, 2), soldAverage: 195000 })).toBeNull()
+  })
+
+  test("the backend's own valuation still comes first, as on the page", () => {
+    const b = { house_valuation: { estimate: 180000, confidence: "high", source: "PropertyData" } } as unknown as BackendResults
+    expect(marketValueOf(b, { soldPrices: sold, soldAverage: 210000 })).toMatchObject({ value: 180000 })
+  })
+
+  test("rental listings on the page give the local rent", () => {
+    const d = deal({ monthlyRent: 1300 })
+    const wholeRents = [950, 1000, 1050].map((monthlyRent) => ({ monthlyRent, source: "rental tab" }))
+    const review = reviewDeal(d, calculateAll(d), null, { wholeRents })
+    expect(item(review, "evidence.rent")).toMatchObject({ status: "fail" })
+    expect(item(review, "evidence.rent").detail).toContain("median of 3 local rental listings of £1,000")
+  })
+})
